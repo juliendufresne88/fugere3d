@@ -98,3 +98,8 @@ lanceurs-*/rendu-icones
 # Musique lourde (decision Julien 2026-12-02) - restee sur le disque
 macos/music/
 macos/music-v4/
+
+# Sorties de build (2026-12-02). .gitignore, .github et .swiftpm restent suivis.
+dist/
+.swiftpm/build/
+.swiftpm/xcode/
