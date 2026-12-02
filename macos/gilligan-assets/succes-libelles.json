@@ -1,0 +1,11 @@
+{
+  "titre": "SUCCÈS",
+  "bouton": "Succès",
+  "secret_nom": "Succès secret",
+  "secret_desc": "Encore un secret de l'île.",
+  "verrouille": "Verrouillé",
+  "debloque": "Débloqué",
+  "progression": "débloqués",
+  "aide": "Échap : retour à Bloc-Fugeur",
+  "vide": "Aucun succès listé."
+}

@@ -1,0 +1,94 @@
+--- logs-gilligan/backup-avant-feuilles-122554/macos/Sources/BlocFugeur3D/Globe/GlobeRenderer.swift	2026-11-26 12:16:40
++++ macos/Sources/BlocFugeur3D/Globe/GlobeRenderer.swift	2026-11-26 12:33:17
+@@ -43,6 +43,11 @@
+     private(set) var storyFX: GilliganStoryFX?
+     /// Personnages v2 (nil si les fichiers manquent : l'histoire continue sans eux).
+     private(set) var persos: GilliganPersoGPU?
++    /// Feuilles tropicales (contrib/feuilles). nil si désactivées (TG_FEUILLES=0) ou si Metal refuse : la scène continue sans.
++    private var feu: FeuFeuilles?
++    private var feuPipe: MTLRenderPipelineState?
++    private var feuCouronnes: [(base: SIMD3<Float>, height: Float, lean: SIMD3<Float>, seed: Int)] = []
++    private var feuDernierT: Float = -1
+     /// ECL (contrib/eclairage) : soleil ombré, ciel, lave, éclairs.
+     let ecl: EclairageGPU
+     private var pPerso: MTLRenderPipelineState!, pPersoT: MTLRenderPipelineState!
+@@ -196,6 +201,15 @@
+         storyFX = GilliganStoryFX(device: device, layout: layout, island: island)
+         pComposite[MTLPixelFormat.bgra8Unorm.rawValue] = compositeBGRA
+         compositeFactory = makeComposite
++        // Feuilles tropicales (contrib/feuilles) : 500 feuilles par défaut ; interrupteur FeuConfig.enabled / TG_FEUILLES=0
++        let feuCfg = FeuConfig()
++        if feuCfg.enabled {
++            feu = try? FeuFeuilles(device: device, config: feuCfg)
++            feuPipe = try? feu?.drawPipeline(color: hdrFormat, depth: depthFormat)
++            if feuPipe == nil { feu = nil }
++            feuCouronnes = GlobeRenderer.feuCocotiers(island: island, layout: layout)
++        }
++        tgLog("feuilles : \(feu != nil ? "actives, \(feuCfg.count) feuilles, \(feuCouronnes.count) cocotiers" : "désactivées")")
+     }
+ 
+     private var compositeFactory: ((MTLPixelFormat) throws -> MTLRenderPipelineState)?
+@@ -316,6 +330,24 @@
+                     e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: palmVertCount)
+                 }
+             }
++        }
++
++        // --- Feuilles tropicales : simulation GPU (île seulement, avant la passe scène)
++        if f.mode == .island, let feu {
++            let t = f.time
++            let dt: Float = feuDernierT < 0 || t <= feuDernierT ? 1.0 / 60 : min(t - feuDernierT, 1.0 / 20)
++            feuDernierT = t
++            // les 16 cocotiers les plus proches de la caméra : les feuilles tombent là où l'on regarde
++            let feuEm = FeuFeuilles.emitters(palms: feuCouronnes, model: u.islandModel)
++            feu.setEmitters(Array(feuEm.sorted { simd_length_squared(SIMD3($0.x, $0.y, $0.z) - f.eye) < simd_length_squared(SIMD3($1.x, $1.y, $1.z) - f.eye) }.prefix(16)))
++            feu.sunDir = f.sunDir
++            feu.sunIntensity = u.sunDir.w * 0.6                           // la passe HDR est plus lumineuse que le banc
++            feu.flash = storyFX?.fx.flashIntensity ?? 0
++            feu.config.ambientShare = f.eye.y > 120 ? 0 : 0.30          // pas de feuilles « ambiantes » en altitude
++            feu.config.ambientGround = 0
++            feu.config.opacity = max(0, 1 - u.story.x / 15)               // l'île s'enfonce : les feuilles s'effacent
++            feu.encodeSimulation(commandBuffer: cb, camera: FeuCamera(eye: f.eye, target: f.target, up: f.up, fovY: f.fovY,
++                                                                      aspect: aspect, near: f.near, far: f.far), time: t, dt: dt)
+         }
+ 
+         // --- passe scène HDR
+@@ -400,6 +432,13 @@
+                 e.setRenderPipelineState(pPalm)
+                 e.setVertexBuffer(palmVB, offset: 0, index: 0)
+                 e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: palmVertCount)
++            }
++
++            // Feuilles tropicales (contrib/feuilles) : après les opaques, avant l'eau → cachées par les cocotiers et le relief
++            if let feu, let feuPipe, feu.config.opacity > 0.001 {
++                feu.encodeDraw(into: e, pipeline: feuPipe)
++                e.setDepthStencilState(dsWrite); e.setCullMode(.none)
++                e.setVertexBytes(&u, length: us, index: 1)                 // rétablit GU (tampon 1) pour l'océan
+             }
+ 
+             e.setRenderPipelineState(pOcean)
+@@ -605,3 +644,24 @@
+     var tint: SIMD4<Float>
+     var params: SIMD4<Float>
+ }
++
++
++// MARK: - Feuilles tropicales (contrib/feuilles) : couronnes des cocotiers réellement dessinés (mêmes règles que buildIslandProps)
++extension GlobeRenderer {
++    static func feuCocotiers(island: GlobeIslandModel, layout L: StLayout) -> [(base: SIMD3<Float>, height: Float, lean: SIMD3<Float>, seed: Int)] {
++        var out: [(base: SIMD3<Float>, height: Float, lean: SIMD3<Float>, seed: Int)] = []
++        for p in island.palmSpecs {
++            if simd_length(SIMD2(p.base.x - L.beach.x, p.base.z - L.beach.z)) < 16 { continue }
++            if simd_length(SIMD2(p.base.x - L.hut.x, p.base.z - L.hut.z)) < 7 { continue }
++            out.append(p)
++        }
++        for i in 0..<5 {
++            let off = L.r * (Float(i) * 7 - 16) - L.f * (12 + Float(i % 2) * 6)
++            var base = L.beach + off
++            base.y = island.heightAt(base.x, base.z) - 0.3
++            let lean = (L.f * 0.25 + L.r * (stHash(i, 3) - 0.5) * 0.3)
++            out.append((base: base, height: 7.5 + 3 * stHash(i, 5), lean: lean, seed: 500 + i))
++        }
++        return out
++    }
++}

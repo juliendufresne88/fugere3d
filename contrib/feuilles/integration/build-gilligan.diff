@@ -1,0 +1,13 @@
+--- logs-gilligan/backup-avant-feuilles-122554/build-gilligan.sh	2026-11-26 12:25:54
++++ build-gilligan.sh	2026-11-26 12:25:54
+@@ -41,6 +41,10 @@
+     CLTL=/Library/Developer/CommandLineTools/Library/Developer/usr/lib
+     (cd contrib/camera-gags-3d/_harness && swift test --scratch-path "$OLDPWD/logs-gilligan/gags3d-build" --disable-xctest --enable-swift-testing -Xswiftc -F -Xswiftc "$CLTF" -Xlinker -F -Xlinker "$CLTF" -Xlinker -rpath -Xlinker "$CLTF" -Xlinker -rpath -Xlinker "$CLTL" 2>&1 | tee "$OLDPWD/logs-gilligan/gags3d-tests.log" | grep -E "Test run with|error|failed" )
+     grep -qE "Test run with [0-9]+ tests? .*passed" logs-gilligan/gags3d-tests.log
++    echo "=== tests du module feuilles tropicales (copie dans $S/Feuilles, banc de contrib/feuilles) ==="
++    mkdir -p logs-gilligan/feuilles-build
++    swiftc -swift-version 5 -O -module-name FeuBanc $S/Feuilles/*.swift contrib/feuilles/harness/main.swift -o logs-gilligan/feuilles-build/feu-banc
++    ./logs-gilligan/feuilles-build/feu-banc contrib/feuilles/harness/fond-plage.png logs-gilligan/feuilles-build/captures
+     echo "=== textures story : toutes en 1024×1024 (tableau de textures Metal) ==="
+     for f in macos/globe-assets/story/*.jpg; do
+         wh=$(sips -g pixelWidth -g pixelHeight "$f" | awk '/pixel/{printf "%s ", $2}')

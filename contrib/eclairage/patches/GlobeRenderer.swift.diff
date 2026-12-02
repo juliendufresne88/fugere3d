@@ -1,0 +1,96 @@
+--- macos/Sources/BlocFugeur3D/Globe/GlobeRenderer.swift
++++ macos/Sources/BlocFugeur3D/Globe/GlobeRenderer.swift
+@@ -41,6 +41,8 @@
+     private(set) var storyFX: GilliganStoryFX?
+     /// Personnages v2 (nil si les fichiers manquent : l'histoire continue sans eux).
+     private(set) var persos: GilliganPersoGPU?
++    /// ECL (contrib/eclairage) : soleil ombré, ciel, lave, éclairs.
++    let ecl: EclairageGPU
+     private var pPerso: MTLRenderPipelineState!, pPersoT: MTLRenderPipelineState!
+     private var bright: MTLTexture?, blurA: MTLTexture?, blurB: MTLTexture?, rays: MTLTexture?
+     private var size = (0, 0)
+@@ -120,6 +122,9 @@
+             try pipe("globe_fsVS", "globe_compositeFS", fmt, depth: false, blend: .none)
+         }
+         let compositeBGRA = try makeComposite(.bgra8Unorm)
++        // ECL : pipelines « profondeur seule » sur les vertex shaders de l'île (passe d'ombre du soleil).
++        do { ecl = try EclairageGPU(device: device, library: lib, fonctionsSommet: ["globe_meshVS", "globe_persoVS", "globe_palmVS"]) }
++        catch { throw GlobeError.metal("éclairage : \(error)") }
+ 
+         // Sphère : grille lon/lat 1024 x 512 (sommets dupliqués à la couture).
+         let W = 1024, Hh = 512
+@@ -249,7 +254,7 @@
+             u.fissure = SIMD4(layout.beach.x, layout.beach.z, layout.f.x, layout.f.z)
+             if let sfx = storyFX {
+                 sfx.update(story: st)
+-                u.sunDir.w *= 1 + 1.4 * sfx.fx.flashIntensity       // éclairs : la scène s'illumine
++                u.sunDir.w *= 1 + ecl.reglages.eclairDansSoleil * sfx.fx.flashIntensity   // ECL : le reste de l'éclair = lumière bleutée à part
+             }
+         }
+         // Soleil à l'écran (pour les rayons).
+@@ -268,6 +273,48 @@
+             } else { vis *= 0.35 }
+         }
+         u.sunScreen = SIMD4(suv.x, suv.y, vis, aspect)
++
++        // --- ECL : état d'éclairage + passe d'ombre du soleil (avant la scène, même command buffer)
++        if f.mode == .island {
++            ecl.preparer(EclEntrees(frame: f, cratere: layout.crater, fx: storyFX?.fx))
++            if let st = f.story {
++                for d in st.draws { _ = protoRange(d.key) }
++                if protoDirty { uploadProtos() }
++                if let pg = persos, !st.persos.isEmpty { pg.prepare(st.persos, cam: f.eye) }
++            }
++            var su = u
++            ecl.encoderOmbres(cb) { e, passe in
++                su.viewProj = passe.lumiereVP
++                e.setVertexBytes(&su, length: MemoryLayout<GlobeGPUUniforms>.stride, index: 1)
++                if let p = passe.pipeline("globe_meshVS") {
++                    e.setRenderPipelineState(p)
++                    if let staticVB {
++                        var du = GlobeRenderer.drawUniforms(su.islandModel, SIMD3(1, 1, 1), -1, 0)
++                        e.setVertexBuffer(staticVB, offset: 0, index: 0)
++                        e.setVertexBytes(&du, length: MemoryLayout<StDrawGPU>.stride, index: 2)
++                        e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: staticCount)
++                    }
++                    if let st = f.story, let pvb = protoVB {
++                        e.setVertexBuffer(pvb, offset: 0, index: 0)
++                        for d in st.draws {
++                            guard let r = protoRanges[d.key] else { continue }
++                            var du = GlobeRenderer.drawUniforms(d.model, d.tint, d.mat, d.emis)
++                            e.setVertexBytes(&du, length: MemoryLayout<StDrawGPU>.stride, index: 2)
++                            e.drawPrimitives(type: .triangle, vertexStart: r.start, vertexCount: r.count)
++                        }
++                    }
++                }
++                if let st = f.story, let pg = persos, !st.persos.isEmpty, let p = passe.pipeline("globe_persoVS") {
++                    e.setRenderPipelineState(p)
++                    pg.draw(e, persos: st.persos, cam: f.eye, translucent: false)   // personnages + radeau-Sam
++                }
++                if let palmVB, let p = passe.pipeline("globe_palmVS") {
++                    e.setRenderPipelineState(p)
++                    e.setVertexBuffer(palmVB, offset: 0, index: 0)
++                    e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: palmVertCount)
++                }
++            }
++        }
+ 
+         // --- passe scène HDR
+         let rp = MTLRenderPassDescriptor()
+@@ -306,6 +353,7 @@
+             e.setRenderPipelineState(pAtmo); e.setDepthStencilState(dsOff)
+             e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+         } else {
++            ecl.lier(e)                                   // ECL : EclU (tampon 7) + shadow map (texture 7)
+             e.setRenderPipelineState(pIslandSky); e.setDepthStencilState(dsOff)
+             e.setFragmentBytes(&u, length: us, index: 0)
+             e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+@@ -340,7 +388,7 @@
+                     }
+                 }
+                 if let pg = persos, !st.persos.isEmpty {
+-                    pg.prepare(st.persos, cam: f.eye)
++                    // ECL : pg.prepare(...) est maintenant appelé avant la passe d'ombre
+                     e.setRenderPipelineState(pPerso)
+                     pg.draw(e, persos: st.persos, cam: f.eye, translucent: false)
+                 }

@@ -1,0 +1,58 @@
+--- a/macos/Sources/BlocFugeur3D/Globe/GlobeScene.swift	2026-11-26 15:10:56
++++ b/macos/Sources/BlocFugeur3D/Globe/GlobeScene.swift	2026-11-26 15:10:56
+@@ -126,7 +126,7 @@
+             gags3DSons?.update(lensTime: lt)
+         }
+         perf.frame(phase: "\(f.phase)", now: CACurrentMediaTime(), tris: renderer.persos?.trianglesLastFrame ?? 0, cb: commandBuffer,
+-                   w: target.width, h: target.height)
++                   w: target.width, h: target.height, lens: director.lastStory?.lensTime, story: director.lastStory?.time)
+     }
+     let perf = GlobePerf()
+ }
+@@ -142,19 +142,45 @@
+     }
+     private var phase = "", last = 0.0, frames = 0, sumDt = 0.0, maxDt = 0.0, maxTris = 0, slow = 0, size = ""
+     private let gpu = Gpu()
+-    func frame(phase p: String, now: Double, tris: Int, cb: MTLCommandBuffer, w: Int, h: Int) {
++    // Mesure en jeu (contrib/camera-gags-3d/v3/mesure-en-jeu, optionnel) : TG_PERF_IMAGES=1 → une ligne « perfimg » par image,
++    // écrite d'un bloc au changement de phase (aucune écriture disque par image). Sans la variable : comportement inchangé.
++    final class GpuImages: @unchecked Sendable {
++        let lock = NSLock(); var d: [Int: Double] = [:]
++        func put(_ k: Int, _ v: Double) { lock.lock(); d[k] = v; lock.unlock() }
++        func take(_ ks: [Int]) -> [Int: Double] {
++            lock.lock(); defer { lock.unlock() }
++            var r: [Int: Double] = [:]; for k in ks { r[k] = d.removeValue(forKey: k) }; return r
++        }
++    }
++    private let perImage = ProcessInfo.processInfo.environment["TG_PERF_IMAGES"] == "1"
++    private let gpuImages = GpuImages()
++    private var imageIndex = 0
++    private var imageRows: [(k: Int, now: Double, dt: Double, lens: Float?, story: Float?)] = []
++    func frame(phase p: String, now: Double, tris: Int, cb: MTLCommandBuffer, w: Int, h: Int, lens: Float? = nil, story: Float? = nil) {
+         let g = gpu
+         cb.addCompletedHandler { c in let d = c.gpuEndTime - c.gpuStartTime; if d > 0 { g.add(d) } }
++        let k = imageIndex; imageIndex += 1
++        if perImage { let gi = gpuImages; cb.addCompletedHandler { c in let d = c.gpuEndTime - c.gpuStartTime; if d > 0 { gi.put(k, d) } } }
+         if p != phase { flush(); phase = p; last = now; size = "\(w)×\(h)"; return }
+         let dt = now - last; last = now
+         frames += 1; sumDt += dt; maxDt = Swift.max(maxDt, dt); maxTris = Swift.max(maxTris, tris)
+         if dt > 1.0 / 50 { slow += 1 }
++        if perImage { imageRows.append((k, now, dt, lens, story)) }
+     }
+     func flush() {
+         let (gs, gm, gn) = gpu.take()
+         guard frames > 0 else { return }
+         tgLog(String(format: "perf %@ (%@) : %.1f i/s moy, pire image %.1f ms, %d images > 20 ms sur %d, GPU moy %.2f ms max %.2f ms, triangles personnages max %d",
+                      phase, size, Double(frames) / sumDt, maxDt * 1000, slow, frames, gn > 0 ? gs / Double(gn) * 1000 : 0, gm * 1000, maxTris))
++        if perImage, !imageRows.isEmpty {
++            let gd = gpuImages.take(imageRows.map { $0.k })
++            func f3(_ x: Float?) -> String { x.map { String(format: "%.3f", $0) } ?? "na" }
++            tgLog(imageRows.map { r in
++                String(format: "perfimg phase=%@ k=%d t=%.4f dt_ms=%.3f gpu_ms=%@ lentille=%@ histoire=%@", phase, r.k, r.now, r.dt * 1000,
++                       gd[r.k].map { String(format: "%.3f", $0 * 1000) } ?? "na", f3(r.lens), f3(r.story))
++            }.joined(separator: "\n"))
++        }
++        imageRows.removeAll(keepingCapacity: true)
+         frames = 0; sumDt = 0; maxDt = 0; maxTris = 0; slow = 0
+     }
+ }

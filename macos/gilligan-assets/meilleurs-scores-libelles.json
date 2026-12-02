@@ -1,0 +1,15 @@
+{
+  "titre": "MEILLEURS SCORES",
+  "rang": "#",
+  "nom": "NOM",
+  "score": "SCORE",
+  "lignes": "LIGNES",
+  "niveau": "NIV.",
+  "date": "DATE",
+  "vide": "Personne encore… à toi !",
+  "nouveau": "NOUVEAU RECORD ! Bravo !",
+  "ta_place": "Ta place :",
+  "aide": "Entrée : rejouer  Échap : sortir",
+  "naufrage": "NAUFRAGE !",
+  "vide_champ": "—"
+}

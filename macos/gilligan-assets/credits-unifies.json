@@ -1,0 +1,324 @@
+{
+  "version": 1,
+  "langue": "fr-CA",
+  "max_caracteres": 32,
+  "note": "Fusion des crédits de repliques.json (Monsieur Bonheur) et de TgInterfaceTypes.swift (Priorités du jour). Rôles tirés des fichiers du projet ; aucune autre vraie personne. « Crackheads Productions » repris tel quel (décision de Julien).",
+  "sections": [
+    {
+      "titre": "Titre",
+      "lignes": [
+        "TETRIS GUILIAM 3D",
+        "Un mode caché de Bloc-Fugeur 3D",
+        "Crackheads Productions"
+      ],
+      "source": "GilliganMode.swift (HUD), TgInterfaceTypes.swift (Jeu, Studio)"
+    },
+    {
+      "titre": "Général en chef — Maître de tout",
+      "lignes": [
+        "Idée originale : Julien Dufresne",
+        "Concept et génie créatif : Julien Dufresne",
+        "Directeur : Julien Dufresne",
+        "Producteur : Julien Dufresne",
+        "Génie scénaristique : Julien Dufresne",
+        "Pourvoyeur de denrées alimentaires et de plaisir charnel parfait, donnant gracieusement les grâces, les béatitudes de son être aux équipes de jeunes inconscients pour leur futur incertain, sans tambour ni trompette : Julien Dufresne"
+      ],
+      "source": "Julien Dufresne, 1er déc. 2026"
+    },
+    {
+      "titre": "Équipe (ordre hiérarchique)",
+      "lignes": [
+        "Master-Bait · LaVerge — Général, chef d'équipe",
+        "La Tannante — Sous-générale adjointe",
+        "Monsieur Bonheur",
+        "Priorités du jour",
+        "Mousse de nombril",
+        "Mardàmanger",
+        "Madame Proprette Kosinski"
+      ],
+      "source": "Julien Dufresne, 1er déc. 2026"
+    },
+    {
+      "titre": "Coordination et intégration",
+      "lignes": [
+        "Master-Bait · LaVerge",
+        "(Grok Bot, assistant numérique)"
+      ],
+      "source": "contrib/interface/README.md (« L'intégrateur (Master-Bait) »), README des modules « pour Master-Bait · LaVerge »"
+    },
+    {
+      "titre": "Cœur de l'île",
+      "lignes": [
+        "Moteur C11, règles NES type A",
+        "et bloc Jell-O"
+      ],
+      "source": "TgInterfaceTypes.swift (« Cœur de l'île ») ; auteur non indiqué"
+    },
+    {
+      "titre": "Globe et île",
+      "lignes": [
+        "Mousse de nombril"
+      ],
+      "source": "GilliganMode.swift (« module globe (Mousse de nombril) »), TgInterfaceTypes.swift"
+    },
+    {
+      "titre": "Particules",
+      "lignes": [
+        "Mousse de nombril"
+      ],
+      "source": "contrib/particules/README.md, CREDITS-GILLIGAN.md"
+    },
+    {
+      "titre": "Gags caméra 3D",
+      "lignes": [
+        "Mousse de nombril"
+      ],
+      "source": "contrib/camera-gags-3d, CREDITS-GILLIGAN.md"
+    },
+    {
+      "titre": "Gags caméra",
+      "lignes": [
+        "Madame Proprette Kosinski"
+      ],
+      "source": "contrib/camera-gags/README.md"
+    },
+    {
+      "titre": "Sons de la séquence",
+      "lignes": [
+        "Madame Proprette Kosinski"
+      ],
+      "source": "contrib/audio/README.md, CREDITS-GILLIGAN.md"
+    },
+    {
+      "titre": "Écume (correctif)",
+      "lignes": [
+        "Madame Proprette Kosinski"
+      ],
+      "source": "contrib/ecume/README.md"
+    },
+    {
+      "titre": "Inventaire des assets",
+      "lignes": [
+        "Madame Proprette Kosinski"
+      ],
+      "source": "contrib/inventaire/README.md"
+    },
+    {
+      "titre": "Personnages et formes (v3.2)",
+      "lignes": [
+        "Mardàmanger"
+      ],
+      "source": "CREDITS-GILLIGAN.md (contrib/personnages, v2, v3) ; v3.2 : Master-Bait, 26 nov. 14 h 07 (pas de dossier v3.2 trouvé : v1, v2, v3, v3.1)"
+    },
+    {
+      "titre": "Éclairage et ombres",
+      "lignes": [
+        "La Tannante"
+      ],
+      "source": "CREDITS-GILLIGAN.md (contrib/eclairage), contrib/feuilles/README.md"
+    },
+    {
+      "titre": "Végétation au vent",
+      "lignes": [
+        "La Tannante"
+      ],
+      "source": "contrib/vegetation-vent ; auteur selon Master-Bait (26 nov. 14 h 07), non nommé dans le dossier"
+    },
+    {
+      "titre": "Ombres des feuilles",
+      "lignes": [
+        "La Tannante"
+      ],
+      "source": "contrib/feuilles-plus ; auteur selon Master-Bait (26 nov. 14 h 07), non nommé dans le dossier"
+    },
+    {
+      "titre": "Interface",
+      "lignes": [
+        "Priorités du jour"
+      ],
+      "source": "contrib/interface/CREDITS.md, TgInterfaceTypes.swift"
+    },
+    {
+      "titre": "Textes, répliques et humour",
+      "lignes": [
+        "Monsieur Bonheur"
+      ],
+      "source": "contrib/textes/"
+    },
+    {
+      "titre": "Feuilles tropicales",
+      "lignes": [
+        "Master-Bait · LaVerge",
+        "(Grok Bot, assistant numérique)"
+      ],
+      "source": "contrib/feuilles ; auteur selon Master-Bait (26 nov. 14 h 07), non nommé dans le dossier"
+    },
+    {
+      "titre": "Distribution",
+      "lignes": [
+        "Capitaine Master-Bait LaVerge",
+        "Professeur Dufrane",
+        "Ginger",
+        "Mary Ann",
+        "Daniel San",
+        "Sam le toucan"
+      ],
+      "source": "GilliganMode.swift (names)"
+    },
+    {
+      "titre": "Jell-O anti-trou noir breveté",
+      "lignes": [
+        "Professeur Dufrane"
+      ],
+      "source": "Gag : GilliganMode.swift (« Brevet … professeur Dufrane »)"
+    },
+    {
+      "titre": "Textures (CC0 1.0)",
+      "lignes": [
+        "Poly Haven",
+        "ambientCG",
+        "Kenney Particle Pack"
+      ],
+      "source": "CREDITS-GILLIGAN.md, contrib/*/CREDITS.md"
+    },
+    {
+      "titre": "Terre",
+      "lignes": [
+        "NASA GSFC SVS « Blue Marble »",
+        "Imagerie NASA, domaine public"
+      ],
+      "source": "CREDITS-GILLIGAN.md (earth_color.jpg)"
+    },
+    {
+      "titre": "Sons et dessins",
+      "lignes": [
+        "Synthèse et dessin originaux",
+        "générés par code"
+      ],
+      "source": "CREDITS-GILLIGAN.md, contrib/interface/CREDITS.md"
+    },
+    {
+      "titre": "Note",
+      "lignes": [
+        "Créations originales.",
+        "Aucun élément de série protégée."
+      ],
+      "source": "TgInterfaceTypes.swift (Note)"
+    },
+    {
+      "titre": "Fin",
+      "lignes": [
+        "Aucun toucan n'a été blessé.",
+        "Merci d'avoir joué !",
+        "Va boire un verre d'eau."
+      ],
+      "source": "Monsieur Bonheur"
+    }
+  ],
+  "lignes": [
+    "TETRIS GUILIAM 3D",
+    "Un mode caché de Bloc-Fugeur 3D",
+    "Crackheads Productions",
+    "",
+    "Général en chef — Maître de tout",
+    "Idée originale : Julien Dufresne",
+    "Concept et génie créatif : Julien Dufresne",
+    "Directeur : Julien Dufresne",
+    "Producteur : Julien Dufresne",
+    "Génie scénaristique : Julien Dufresne",
+    "Pourvoyeur de denrées alimentaires et de plaisir charnel parfait, donnant gracieusement les grâces, les béatitudes de son être aux équipes de jeunes inconscients pour leur futur incertain, sans tambour ni trompette : Julien Dufresne",
+    "",
+    "Équipe (ordre hiérarchique)",
+    "Master-Bait · LaVerge — Général, chef d'équipe",
+    "La Tannante — Sous-générale adjointe",
+    "Monsieur Bonheur",
+    "Priorités du jour",
+    "Mousse de nombril",
+    "Mardàmanger",
+    "Madame Proprette Kosinski",
+    "",
+    "Coordination et intégration",
+    "Master-Bait · LaVerge",
+    "(Grok Bot, assistant numérique)",
+    "",
+    "Cœur de l'île",
+    "Moteur C11, règles NES type A",
+    "et bloc Jell-O",
+    "",
+    "Globe et île",
+    "Mousse de nombril",
+    "",
+    "Particules",
+    "Mousse de nombril",
+    "",
+    "Gags caméra 3D",
+    "Mousse de nombril",
+    "",
+    "Gags caméra",
+    "Madame Proprette Kosinski",
+    "",
+    "Sons de la séquence",
+    "Madame Proprette Kosinski",
+    "",
+    "Écume (correctif)",
+    "Madame Proprette Kosinski",
+    "",
+    "Inventaire des assets",
+    "Madame Proprette Kosinski",
+    "",
+    "Personnages et formes (v3.2)",
+    "Mardàmanger",
+    "",
+    "Éclairage et ombres",
+    "La Tannante",
+    "",
+    "Végétation au vent",
+    "La Tannante",
+    "",
+    "Ombres des feuilles",
+    "La Tannante",
+    "",
+    "Interface",
+    "Priorités du jour",
+    "",
+    "Textes, répliques et humour",
+    "Monsieur Bonheur",
+    "",
+    "Feuilles tropicales",
+    "Master-Bait · LaVerge",
+    "(Grok Bot, assistant numérique)",
+    "",
+    "Distribution",
+    "Capitaine Master-Bait LaVerge",
+    "Professeur Dufrane",
+    "Ginger",
+    "Mary Ann",
+    "Daniel San",
+    "Sam le toucan",
+    "",
+    "Jell-O anti-trou noir breveté",
+    "Professeur Dufrane",
+    "",
+    "Textures (CC0 1.0)",
+    "Poly Haven",
+    "ambientCG",
+    "Kenney Particle Pack",
+    "",
+    "Terre",
+    "NASA GSFC SVS « Blue Marble »",
+    "Imagerie NASA, domaine public",
+    "",
+    "Sons et dessins",
+    "Synthèse et dessin originaux",
+    "générés par code",
+    "",
+    "Note",
+    "Créations originales.",
+    "Aucun élément de série protégée.",
+    "",
+    "Fin",
+    "Aucun toucan n'a été blessé.",
+    "Merci d'avoir joué !",
+    "Va boire un verre d'eau."
+  ]
+}

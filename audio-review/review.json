@@ -1,0 +1,1266 @@
+{
+ "rows": [
+  {
+   "scene": "01-trou-noir-jello",
+   "item": "gilligan_blackhole",
+   "type": "son",
+   "loop": false,
+   "prompt": "A black hole opening: deep cosmic sub-bass swell, swirling gravitational whoosh sucking everything in, metallic stretched shimmer. Cinematic sound design, wide stereo.",
+   "v": [
+    {
+     "file": "01-trou-noir-jello/gilligan_blackhole_v1.mp3",
+     "dur": 3.0,
+     "lufs": -17.3,
+     "tp": -3.4
+    },
+    {
+     "file": "01-trou-noir-jello/gilligan_blackhole_v2.mp3",
+     "dur": 3.0,
+     "lufs": -17.3,
+     "tp": -7.5
+    }
+   ]
+  },
+  {
+   "scene": "01-trou-noir-jello",
+   "item": "music_blackhole_jello",
+   "type": "musique",
+   "loop": false,
+   "prompt": "Ominous cosmic orchestral swell turning into a heroic 1980s adventure film fanfare: French horns, trumpets, timpani rolls, strings, playful comic twist at the end. Original composition, no existing melodies, rich and well-produced, real acoustic instruments, cinematic mix, instrumental only.",
+   "v": [
+    {
+     "file": "01-trou-noir-jello/music_blackhole_jello_v1.mp3",
+     "dur": 10.06,
+     "lufs": -16.3,
+     "tp": -4.7
+    },
+    {
+     "file": "01-trou-noir-jello/music_blackhole_jello_v2.mp3",
+     "dur": 10.03,
+     "lufs": -16.3,
+     "tp": -4.7
+    }
+   ]
+  },
+  {
+   "scene": "01-trou-noir-jello",
+   "item": "gilligan_transition",
+   "type": "musique",
+   "loop": false,
+   "prompt": "Heroic 1980s adventure film fanfare, 7 seconds: bold brass section (trumpets, French horns, trombones), timpani, snare roll, soaring strings, triumphant final chord. Original composition, no existing melodies, rich and well-produced, real acoustic instruments, cinematic mix, instrumental only.",
+   "v": [
+    {
+     "file": "01-trou-noir-jello/gilligan_transition_v1.mp3",
+     "dur": 8.07,
+     "lufs": -16.2,
+     "tp": -2.6
+    },
+    {
+     "file": "01-trou-noir-jello/gilligan_transition_v2.mp3",
+     "dur": 8.02,
+     "lufs": -16.2,
+     "tp": -3.6
+    }
+   ]
+  },
+  {
+   "scene": "01-trou-noir-jello",
+   "item": "gilligan_jello",
+   "type": "son",
+   "loop": false,
+   "prompt": "A big wobbly gelatin dessert jiggling and wobbling: wet squishy bouncy jelly sounds, a soft glassy shimmer. Realistic foley.",
+   "v": [
+    {
+     "file": "01-trou-noir-jello/gilligan_jello_v1.mp3",
+     "dur": 1.48,
+     "lufs": -22.5,
+     "tp": -1.3
+    },
+    {
+     "file": "01-trou-noir-jello/gilligan_jello_v2.mp3",
+     "dur": 1.48,
+     "lufs": -20.7,
+     "tp": -1.3
+    }
+   ]
+  },
+  {
+   "scene": "02-pets-flaque",
+   "item": "gilligan_fart_big",
+   "type": "son",
+   "loop": false,
+   "prompt": "One huge long loud cartoon fart, very wet and rumbling, flapping trumpet-like texture, realistic close-miked foley.",
+   "v": [
+    {
+     "file": "02-pets-flaque/gilligan_fart_big_v1.mp3",
+     "dur": 1.76,
+     "lufs": -15.3,
+     "tp": -5.1
+    },
+    {
+     "file": "02-pets-flaque/gilligan_fart_big_v2.mp3",
+     "dur": 1.76,
+     "lufs": -15.2,
+     "tp": -4.7
+    }
+   ]
+  },
+  {
+   "scene": "02-pets-flaque",
+   "item": "gilligan_fart_small",
+   "type": "son",
+   "loop": false,
+   "prompt": "One tiny short high-pitched wet squeaky fart, comedic, realistic close-miked foley.",
+   "v": [
+    {
+     "file": "02-pets-flaque/gilligan_fart_small_v1.mp3",
+     "dur": 0.6,
+     "lufs": -16.2,
+     "tp": -1.2
+    },
+    {
+     "file": "02-pets-flaque/gilligan_fart_small_v2.mp3",
+     "dur": 0.6,
+     "lufs": -16.3,
+     "tp": -7.6
+    }
+   ]
+  },
+  {
+   "scene": "03-fondu-blocs",
+   "item": "music_block_wipe",
+   "type": "musique",
+   "loop": false,
+   "prompt": "Short reggae-flavoured transition sting: one-drop drum groove, offbeat skank guitar, warm bass, organ bubble, Jamaican vibe, building quickly. Original composition, no existing melodies, rich and well-produced, real acoustic instruments, cinematic mix, instrumental only.",
+   "v": [
+    {
+     "file": "03-fondu-blocs/music_block_wipe_v1.mp3",
+     "dur": 10.03,
+     "lufs": -16.2,
+     "tp": -2.2
+    },
+    {
+     "file": "03-fondu-blocs/music_block_wipe_v2.mp3",
+     "dur": 10.06,
+     "lufs": -16.7,
+     "tp": -1.3
+    }
+   ]
+  },
+  {
+   "scene": "04-globe-espace",
+   "item": "music_globe_space",
+   "type": "musique",
+   "loop": false,
+   "prompt": "Majestic ambient space orchestral cue: shimmering strings, choir pads, celesta, slow swelling brass, sense of awe looking at Earth from orbit, then descending through the atmosphere. Original composition, no existing melodies, rich and well-produced, real acoustic instruments, cinematic mix, instrumental only.",
+   "v": [
+    {
+     "file": "04-globe-espace/music_globe_space_v1.mp3",
+     "dur": 24.01,
+     "lufs": -16.3,
+     "tp": -3.1
+    },
+    {
+     "file": "04-globe-espace/music_globe_space_v2.mp3",
+     "dur": 24.06,
+     "lufs": -16.3,
+     "tp": -4.2
+    }
+   ]
+  },
+  {
+   "scene": "04-globe-espace",
+   "item": "atmosphereWind",
+   "type": "son",
+   "loop": true,
+   "prompt": "High-altitude wind rushing past while descending through clouds: airy whoosh, buffeting gusts, smooth whistling turbulence, wide stereo. high-fidelity stereo field recording, 24-bit, close-miked, natural room/outdoor ambience, no music, no voices",
+   "v": [
+    {
+     "file": "04-globe-espace/atmosphereWind_v1.mp3",
+     "dur": 9.65,
+     "lufs": -22.3,
+     "tp": -9.8
+    },
+    {
+     "file": "04-globe-espace/atmosphereWind_v2.mp3",
+     "dur": 9.65,
+     "lufs": -26.4,
+     "tp": -1.2
+    }
+   ]
+  },
+  {
+   "scene": "05-arrivee-ile",
+   "item": "music_island_arrival",
+   "type": "musique",
+   "loop": false,
+   "prompt": "Lush tropical arrival theme: steel drums, marimba, ukulele, warm strings, gentle hand percussion, sunny and adventurous as a helicopter reaches a paradise island. Original composition, no existing melodies, rich and well-produced, real acoustic instruments, cinematic mix, instrumental only.",
+   "v": [
+    {
+     "file": "05-arrivee-ile/music_island_arrival_v1.mp3",
+     "dur": 12.02,
+     "lufs": -16.3,
+     "tp": -2.8
+    },
+    {
+     "file": "05-arrivee-ile/music_island_arrival_v2.mp3",
+     "dur": 12.02,
+     "lufs": -16.3,
+     "tp": -3.4
+    }
+   ]
+  },
+  {
+   "scene": "05-arrivee-ile",
+   "item": "oceanWaves",
+   "type": "son",
+   "loop": true,
+   "prompt": "Gentle turquoise ocean waves rolling onto a white sand beach: wave build-up, soft break, foam hissing, backwash over the sand, wide stereo. high-fidelity stereo field recording, 24-bit, close-miked, natural room/outdoor ambience, no music, no voices",
+   "v": [
+    {
+     "file": "05-arrivee-ile/oceanWaves_v1.mp3",
+     "dur": 11.65,
+     "lufs": -21.2,
+     "tp": -9.2
+    },
+    {
+     "file": "05-arrivee-ile/oceanWaves_v2.mp3",
+     "dur": 11.65,
+     "lufs": -21.3,
+     "tp": -8.3
+    }
+   ]
+  },
+  {
+   "scene": "05-arrivee-ile",
+   "item": "waterfall",
+   "type": "son",
+   "loop": true,
+   "prompt": "Tropical jungle waterfall: dense curtain of water falling into a deep rock pool, rich white-noise roar with splashes and droplets, birds faint in the distance. high-fidelity stereo field recording, 24-bit, close-miked, natural room/outdoor ambience, no music, no voices",
+   "v": [
+    {
+     "file": "05-arrivee-ile/waterfall_v1.mp3",
+     "dur": 7.65,
+     "lufs": -21.2,
+     "tp": -12.2
+    },
+    {
+     "file": "05-arrivee-ile/waterfall_v2.mp3",
+     "dur": 7.65,
+     "lufs": -21.4,
+     "tp": -12.6
+    }
+   ]
+  },
+  {
+   "scene": "05-arrivee-ile",
+   "item": "rotorStart",
+   "type": "son",
+   "loop": true,
+   "prompt": "Helicopter flying overhead: steady thumping rotor blades and turbine whine, wide stereo. high-fidelity stereo field recording, 24-bit, close-miked, natural room/outdoor ambience, no music, no voices",
+   "v": [
+    {
+     "file": "05-arrivee-ile/rotorStart_v1.mp3",
+     "dur": 5.65,
+     "lufs": -19.3,
+     "tp": -7.8
+    },
+    {
+     "file": "05-arrivee-ile/rotorStart_v2.mp3",
+     "dur": 5.65,
+     "lufs": -19.2,
+     "tp": -6.3
+    }
+   ]
+  },
+  {
+   "scene": "05-arrivee-ile",
+   "item": "windGust",
+   "type": "son",
+   "loop": false,
+   "prompt": "Strong gust of tropical wind blowing past, palm leaves rustling. high-fidelity stereo field recording, 24-bit, close-miked, natural room/outdoor ambience, no music, no voices",
+   "v": [
+    {
+     "file": "05-arrivee-ile/windGust_v1.mp3",
+     "dur": 2.0,
+     "lufs": -20.9,
+     "tp": -5.8
+    },
+    {
+     "file": "05-arrivee-ile/windGust_v2.mp3",
+     "dur": 2.0,
+     "lufs": -20.7,
+     "tp": -4.0
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "music_camera_gags",
+   "type": "musique",
+   "loop": false,
+   "prompt": "Playful comedic slapstick cue: pizzicato strings, bassoon, xylophone, muted trumpet, tropical percussion, mischievous and bouncy. Original composition, no existing melodies, rich and well-produced, real acoustic instruments, cinematic mix, instrumental only.",
+   "v": [
+    {
+     "file": "06-gags-camera/music_camera_gags_v1.mp3",
+     "dur": 12.02,
+     "lufs": -16.3,
+     "tp": -1.5
+    },
+    {
+     "file": "06-gags-camera/music_camera_gags_v2.mp3",
+     "dur": 12.02,
+     "lufs": -16.3,
+     "tp": -2.1
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "pigeonFlap",
+   "type": "son",
+   "loop": false,
+   "prompt": "A city pigeon flapping its wings hard while landing, feathers beating. high-fidelity stereo field recording, 24-bit, close-miked, natural room/outdoor ambience, no music, no voices",
+   "v": [
+    {
+     "file": "06-gags-camera/pigeonFlap_v1.mp3",
+     "dur": 1.2,
+     "lufs": -22.3,
+     "tp": -1.4
+    },
+    {
+     "file": "06-gags-camera/pigeonFlap_v2.mp3",
+     "dur": 1.2,
+     "lufs": -20.0,
+     "tp": -1.4
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "bonk",
+   "type": "son",
+   "loop": false,
+   "prompt": "A pigeon crashing beak-first into a camera lens: sharp hollow knock on glass. Realistic foley.",
+   "v": [
+    {
+     "file": "06-gags-camera/bonk_v1.mp3",
+     "dur": 0.8,
+     "lufs": -26.6,
+     "tp": -1.3
+    },
+    {
+     "file": "06-gags-camera/bonk_v2.mp3",
+     "dur": 0.8,
+     "lufs": -19.8,
+     "tp": -1.5
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "gilligan_bonk",
+   "type": "son",
+   "loop": false,
+   "prompt": "Cartoon bonk on a forehead: hollow coconut-like knock with a short ringing tone. Realistic foley.",
+   "v": [
+    {
+     "file": "06-gags-camera/gilligan_bonk_v1.mp3",
+     "dur": 0.8,
+     "lufs": -20.6,
+     "tp": -1.2
+    },
+    {
+     "file": "06-gags-camera/gilligan_bonk_v2.mp3",
+     "dur": 0.8,
+     "lufs": -17.3,
+     "tp": -2.4
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "glassCrack",
+   "type": "son",
+   "loop": false,
+   "prompt": "Camera lens glass cracking: crisp spidering crack of thin glass. Realistic foley.",
+   "v": [
+    {
+     "file": "06-gags-camera/glassCrack_v1.mp3",
+     "dur": 1.0,
+     "lufs": -18.4,
+     "tp": -2.8
+    },
+    {
+     "file": "06-gags-camera/glassCrack_v2.mp3",
+     "dur": 1.0,
+     "lufs": -19.4,
+     "tp": -1.3
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "featherPuff",
+   "type": "son",
+   "loop": false,
+   "prompt": "A soft puff of loose feathers flying in the air, gentle fluttering. Realistic foley.",
+   "v": [
+    {
+     "file": "06-gags-camera/featherPuff_v1.mp3",
+     "dur": 1.0,
+     "lufs": -22.1,
+     "tp": -8.5
+    },
+    {
+     "file": "06-gags-camera/featherPuff_v2.mp3",
+     "dur": 1.0,
+     "lufs": -22.3,
+     "tp": -10.1
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "dizzyTweet",
+   "type": "son",
+   "loop": false,
+   "prompt": "Dazed little bird chirping weakly in a dizzy circle, cartoon style tweets.",
+   "v": [
+    {
+     "file": "06-gags-camera/dizzyTweet_v1.mp3",
+     "dur": 1.48,
+     "lufs": -20.3,
+     "tp": -13.0
+    },
+    {
+     "file": "06-gags-camera/dizzyTweet_v2.mp3",
+     "dur": 1.48,
+     "lufs": -20.3,
+     "tp": -10.0
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "pigeonSlide",
+   "type": "son",
+   "loop": false,
+   "prompt": "A pigeon sliding slowly down a wet glass surface: squeaky feathers and claws scraping on glass. Foley.",
+   "v": [
+    {
+     "file": "06-gags-camera/pigeonSlide_v1.mp3",
+     "dur": 1.48,
+     "lufs": -19.2,
+     "tp": -11.2
+    },
+    {
+     "file": "06-gags-camera/pigeonSlide_v2.mp3",
+     "dur": 1.48,
+     "lufs": -19.3,
+     "tp": -10.8
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "pigeonFall",
+   "type": "son",
+   "loop": false,
+   "prompt": "An object falling out of frame with a descending whistle and a soft distant thump.",
+   "v": [
+    {
+     "file": "06-gags-camera/pigeonFall_v1.mp3",
+     "dur": 1.2,
+     "lufs": -19.2,
+     "tp": -9.2
+    },
+    {
+     "file": "06-gags-camera/pigeonFall_v2.mp3",
+     "dur": 1.2,
+     "lufs": -20.9,
+     "tp": -1.4
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "punkEnter",
+   "type": "son",
+   "loop": false,
+   "prompt": "Heavy combat boots stomping in fast, chains jangling on a leather jacket. Realistic foley.",
+   "v": [
+    {
+     "file": "06-gags-camera/punkEnter_v1.mp3",
+     "dur": 1.2,
+     "lufs": -20.4,
+     "tp": -1.2
+    },
+    {
+     "file": "06-gags-camera/punkEnter_v2.mp3",
+     "dur": 1.2,
+     "lufs": -18.8,
+     "tp": -1.5
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "squeegeeSqueak",
+   "type": "son",
+   "loop": false,
+   "prompt": "Rubber squeegee squeaking on wet glass, two quick wipes. Realistic foley.",
+   "v": [
+    {
+     "file": "06-gags-camera/squeegeeSqueak_v1.mp3",
+     "dur": 1.2,
+     "lufs": -18.3,
+     "tp": -9.8
+    },
+    {
+     "file": "06-gags-camera/squeegeeSqueak_v2.mp3",
+     "dur": 1.2,
+     "lufs": -18.3,
+     "tp": -10.8
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "gilligan_squeegee",
+   "type": "son",
+   "loop": false,
+   "prompt": "Rubber squeegee wiping wet glass: long squeaky rubber-on-glass swipe with water droplets. Realistic foley.",
+   "v": [
+    {
+     "file": "06-gags-camera/gilligan_squeegee_v1.mp3",
+     "dur": 1.48,
+     "lufs": -18.3,
+     "tp": -10.0
+    },
+    {
+     "file": "06-gags-camera/gilligan_squeegee_v2.mp3",
+     "dur": 1.48,
+     "lufs": -18.3,
+     "tp": -11.2
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "wandSparkle",
+   "type": "son",
+   "loop": false,
+   "prompt": "Magic wand spell: shimmering crystal chimes swirling with a soft whoosh.",
+   "v": [
+    {
+     "file": "06-gags-camera/wandSparkle_v1.mp3",
+     "dur": 1.48,
+     "lufs": -20.4,
+     "tp": -8.2
+    },
+    {
+     "file": "06-gags-camera/wandSparkle_v2.mp3",
+     "dur": 1.48,
+     "lufs": -20.4,
+     "tp": -8.9
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "gilligan_sparkle",
+   "type": "son",
+   "loop": false,
+   "prompt": "Magical sparkle: delicate glass chimes and twinkling bells shimmering upward. High quality sound design.",
+   "v": [
+    {
+     "file": "06-gags-camera/gilligan_sparkle_v1.mp3",
+     "dur": 1.48,
+     "lufs": -20.3,
+     "tp": -5.8
+    },
+    {
+     "file": "06-gags-camera/gilligan_sparkle_v2.mp3",
+     "dur": 1.48,
+     "lufs": -20.3,
+     "tp": -10.4
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "lensRepaired",
+   "type": "son",
+   "loop": false,
+   "prompt": "Glass magically repairing itself: reversed crystalline crack resolving into a clean bright ding.",
+   "v": [
+    {
+     "file": "06-gags-camera/lensRepaired_v1.mp3",
+     "dur": 1.2,
+     "lufs": -19.3,
+     "tp": -8.1
+    },
+    {
+     "file": "06-gags-camera/lensRepaired_v2.mp3",
+     "dur": 1.2,
+     "lufs": -19.4,
+     "tp": -4.3
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "whoosh",
+   "type": "son",
+   "loop": false,
+   "prompt": "Strong cinematic whoosh as the camera is thrown through the air.",
+   "v": [
+    {
+     "file": "06-gags-camera/whoosh_v1.mp3",
+     "dur": 1.0,
+     "lufs": -18.3,
+     "tp": -8.1
+    },
+    {
+     "file": "06-gags-camera/whoosh_v2.mp3",
+     "dur": 1.0,
+     "lufs": -18.2,
+     "tp": -7.1
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "gilligan_whoosh",
+   "type": "son",
+   "loop": false,
+   "prompt": "Fast airy whoosh of an object flying past the camera, smooth doppler. High quality sound design.",
+   "v": [
+    {
+     "file": "06-gags-camera/gilligan_whoosh_v1.mp3",
+     "dur": 1.0,
+     "lufs": -21.8,
+     "tp": -1.3
+    },
+    {
+     "file": "06-gags-camera/gilligan_whoosh_v2.mp3",
+     "dur": 1.0,
+     "lufs": -18.3,
+     "tp": -5.4
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "drumHit0",
+   "type": "son",
+   "loop": false,
+   "prompt": "Single hit on a low conga drum, warm and resonant. Realistic studio recording.",
+   "v": [
+    {
+     "file": "06-gags-camera/drumHit0_v1.mp3",
+     "dur": 0.8,
+     "lufs": -17.3,
+     "tp": -2.0
+    },
+    {
+     "file": "06-gags-camera/drumHit0_v2.mp3",
+     "dur": 0.8,
+     "lufs": -18.1,
+     "tp": -1.3
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "drumHit1",
+   "type": "son",
+   "loop": false,
+   "prompt": "Single hit on a mid bongo drum, crisp. Realistic studio recording.",
+   "v": [
+    {
+     "file": "06-gags-camera/drumHit1_v1.mp3",
+     "dur": 0.6,
+     "lufs": -20.6,
+     "tp": -1.3
+    },
+    {
+     "file": "06-gags-camera/drumHit1_v2.mp3",
+     "dur": 0.6,
+     "lufs": -20.4,
+     "tp": -1.3
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "drumHit2",
+   "type": "son",
+   "loop": false,
+   "prompt": "Single hit on a high bongo drum, bright. Realistic studio recording.",
+   "v": [
+    {
+     "file": "06-gags-camera/drumHit2_v1.mp3",
+     "dur": 0.6,
+     "lufs": -17.2,
+     "tp": -1.9
+    },
+    {
+     "file": "06-gags-camera/drumHit2_v2.mp3",
+     "dur": 0.6,
+     "lufs": -17.3,
+     "tp": -2.2
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "drumHit3",
+   "type": "son",
+   "loop": false,
+   "prompt": "Single hit on a big floor tom with a slight rim, punchy. Realistic studio recording.",
+   "v": [
+    {
+     "file": "06-gags-camera/drumHit3_v1.mp3",
+     "dur": 0.8,
+     "lufs": -18.1,
+     "tp": -2.8
+    },
+    {
+     "file": "06-gags-camera/drumHit3_v2.mp3",
+     "dur": 0.8,
+     "lufs": -17.3,
+     "tp": -2.8
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "gilligan_percussion",
+   "type": "son",
+   "loop": false,
+   "prompt": "Single hit on a large tribal tom drum with skin resonance, in a wooden hut. Realistic recording.",
+   "v": [
+    {
+     "file": "06-gags-camera/gilligan_percussion_v1.mp3",
+     "dur": 1.2,
+     "lufs": -17.2,
+     "tp": -4.9
+    },
+    {
+     "file": "06-gags-camera/gilligan_percussion_v2.mp3",
+     "dur": 1.2,
+     "lufs": -17.3,
+     "tp": -5.2
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "drumCrash",
+   "type": "son",
+   "loop": false,
+   "prompt": "Drum fill ending on a big crash cymbal, bright and sustaining. Realistic studio recording.",
+   "v": [
+    {
+     "file": "06-gags-camera/drumCrash_v1.mp3",
+     "dur": 2.0,
+     "lufs": -17.3,
+     "tp": -6.9
+    },
+    {
+     "file": "06-gags-camera/drumCrash_v2.mp3",
+     "dur": 2.0,
+     "lufs": -17.3,
+     "tp": -6.4
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "gilliganYelp",
+   "type": "son",
+   "loop": false,
+   "prompt": "Cartoon man's short surprised yelp 'whoa!' falling backwards, comedic, no words other than whoa.",
+   "v": [
+    {
+     "file": "06-gags-camera/gilliganYelp_v1.mp3",
+     "dur": 1.0,
+     "lufs": -17.3,
+     "tp": -10.8
+    },
+    {
+     "file": "06-gags-camera/gilliganYelp_v2.mp3",
+     "dur": 1.0,
+     "lufs": -17.3,
+     "tp": -11.9
+    }
+   ]
+  },
+  {
+   "scene": "06-gags-camera",
+   "item": "cameraGrab",
+   "type": "son",
+   "loop": false,
+   "prompt": "Hands grabbing a camera body: plastic and metal rattling, strap jingle. Realistic foley.",
+   "v": [
+    {
+     "file": "06-gags-camera/cameraGrab_v1.mp3",
+     "dur": 0.8,
+     "lufs": -24.6,
+     "tp": -1.2
+    },
+    {
+     "file": "06-gags-camera/cameraGrab_v2.mp3",
+     "dur": 0.8,
+     "lufs": -29.3,
+     "tp": -1.4
+    }
+   ]
+  },
+  {
+   "scene": "07-plage",
+   "item": "music_beach",
+   "type": "musique",
+   "loop": false,
+   "prompt": "Relaxed carefree beach cue: acoustic guitar, ukulele, steel drum melody, shaker, soft bass, castaways on a sunny beach. Original composition, no existing melodies, rich and well-produced, real acoustic instruments, cinematic mix, instrumental only.",
+   "v": [
+    {
+     "file": "07-plage/music_beach_v1.mp3",
+     "dur": 8.02,
+     "lufs": -16.3,
+     "tp": -2.9
+    },
+    {
+     "file": "07-plage/music_beach_v2.mp3",
+     "dur": 8.07,
+     "lufs": -17.7,
+     "tp": -1.2
+    }
+   ]
+  },
+  {
+   "scene": "08-seisme-engloutissement",
+   "item": "music_seisme",
+   "type": "musique",
+   "loop": false,
+   "prompt": "Intense disaster action cue: pounding taiko and timpani, low brass stabs, tremolo strings, choir, urgency as an island is swallowed by an earthquake and volcano. Original composition, no existing melodies, rich and well-produced, real acoustic instruments, cinematic mix, instrumental only.",
+   "v": [
+    {
+     "file": "08-seisme-engloutissement/music_seisme_v1.mp3",
+     "dur": 16.07,
+     "lufs": -16.3,
+     "tp": -3.5
+    },
+    {
+     "file": "08-seisme-engloutissement/music_seisme_v2.mp3",
+     "dur": 16.01,
+     "lufs": -16.2,
+     "tp": -3.3
+    }
+   ]
+  },
+  {
+   "scene": "08-seisme-engloutissement",
+   "item": "earthquakeRumble",
+   "type": "son",
+   "loop": true,
+   "prompt": "Deep powerful earthquake rumble on a tropical island: low-frequency ground roar, rocks grinding and shifting underground, distant debris clattering, sustained trembling. high-fidelity stereo field recording, 24-bit, close-miked, natural room/outdoor ambience, no music, no voices",
+   "v": [
+    {
+     "file": "08-seisme-engloutissement/earthquakeRumble_v1.mp3",
+     "dur": 7.65,
+     "lufs": -20.9,
+     "tp": -1.3
+    },
+    {
+     "file": "08-seisme-engloutissement/earthquakeRumble_v2.mp3",
+     "dur": 7.65,
+     "lufs": -18.3,
+     "tp": -6.2
+    }
+   ]
+  },
+  {
+   "scene": "08-seisme-engloutissement",
+   "item": "tectonicCrack",
+   "type": "son",
+   "loop": false,
+   "prompt": "Massive tectonic rock fracture: a huge slab of volcanic bedrock groaning under stress then splitting with a sharp deep crack and a rolling boom, gravel and dust falling. high-fidelity stereo field recording, 24-bit, close-miked, natural room/outdoor ambience, no music, no voices",
+   "v": [
+    {
+     "file": "08-seisme-engloutissement/tectonicCrack_v1.mp3",
+     "dur": 3.0,
+     "lufs": -17.3,
+     "tp": -3.2
+    },
+    {
+     "file": "08-seisme-engloutissement/tectonicCrack_v2.mp3",
+     "dur": 3.0,
+     "lufs": -17.3,
+     "tp": -2.0
+    }
+   ]
+  },
+  {
+   "scene": "08-seisme-engloutissement",
+   "item": "volcanoEruption",
+   "type": "son",
+   "loop": false,
+   "prompt": "Volcanic eruption explosion: enormous blast with a deep concussive boom, roaring jet of gas and ash, lava bombs and rocks raining down around, from about 500 meters away. high-fidelity stereo field recording, 24-bit, close-miked, natural room/outdoor ambience, no music, no voices",
+   "v": [
+    {
+     "file": "08-seisme-engloutissement/volcanoEruption_v1.mp3",
+     "dur": 6.0,
+     "lufs": -16.3,
+     "tp": -8.4
+    },
+    {
+     "file": "08-seisme-engloutissement/volcanoEruption_v2.mp3",
+     "dur": 6.0,
+     "lufs": -16.3,
+     "tp": -3.3
+    }
+   ]
+  },
+  {
+   "scene": "08-seisme-engloutissement",
+   "item": "volcanoRumble",
+   "type": "son",
+   "loop": true,
+   "prompt": "Active volcano heard from a nearby beach: continuous deep rumble, bubbling lava lake, occasional small rock bursts and hissing steam vents. high-fidelity stereo field recording, 24-bit, close-miked, natural room/outdoor ambience, no music, no voices",
+   "v": [
+    {
+     "file": "08-seisme-engloutissement/volcanoRumble_v1.mp3",
+     "dur": 9.65,
+     "lufs": -19.3,
+     "tp": -5.2
+    },
+    {
+     "file": "08-seisme-engloutissement/volcanoRumble_v2.mp3",
+     "dur": 9.65,
+     "lufs": -19.3,
+     "tp": -1.6
+    }
+   ]
+  },
+  {
+   "scene": "08-seisme-engloutissement",
+   "item": "islandSinking",
+   "type": "son",
+   "loop": false,
+   "prompt": "A whole island collapsing and sinking into the sea: deep subterranean groan, mud and sand sucking and gurgling, sea water rushing in and boiling with bubbles, a final huge underwater gulp. high-fidelity stereo field recording, 24-bit, close-miked, natural room/outdoor ambience, no music, no voices",
+   "v": [
+    {
+     "file": "08-seisme-engloutissement/islandSinking_v1.mp3",
+     "dur": 6.0,
+     "lufs": -18.2,
+     "tp": -2.6
+    },
+    {
+     "file": "08-seisme-engloutissement/islandSinking_v2.mp3",
+     "dur": 6.0,
+     "lufs": -18.2,
+     "tp": -3.8
+    }
+   ]
+  },
+  {
+   "scene": "09-radeau-sam",
+   "item": "music_radeau_sam",
+   "type": "musique",
+   "loop": false,
+   "prompt": "Heroic rescue cue: rising strings and brass, hopeful melody breaking through danger, tropical percussion underneath, a giant bird becomes a life raft. Original composition, no existing melodies, rich and well-produced, real acoustic instruments, cinematic mix, instrumental only.",
+   "v": [
+    {
+     "file": "09-radeau-sam/music_radeau_sam_v1.mp3",
+     "dur": 12.07,
+     "lufs": -16.2,
+     "tp": -5.4
+    },
+    {
+     "file": "09-radeau-sam/music_radeau_sam_v2.mp3",
+     "dur": 12.02,
+     "lufs": -16.3,
+     "tp": -4.8
+    }
+   ]
+  },
+  {
+   "scene": "09-radeau-sam",
+   "item": "samRaftStretch",
+   "type": "son",
+   "loop": false,
+   "prompt": "Cartoon rubbery elastic skin stretching out like a giant balloon being pulled flat: squeaky latex stretching, creaking rubber, ending with a springy boing. Foley, comedic but realistic texture.",
+   "v": [
+    {
+     "file": "09-radeau-sam/samRaftStretch_v1.mp3",
+     "dur": 2.0,
+     "lufs": -17.3,
+     "tp": -1.2
+    },
+    {
+     "file": "09-radeau-sam/samRaftStretch_v2.mp3",
+     "dur": 2.0,
+     "lufs": -17.3,
+     "tp": -2.2
+    }
+   ]
+  },
+  {
+   "scene": "10-orbite-360-radeau",
+   "item": "music_raft_360",
+   "type": "musique",
+   "loop": false,
+   "prompt": "Joyful celebratory cue: steel drums, marimba, brass section, hand claps, uplifting strings, happy castaways saved on a raft at sea. Original composition, no existing melodies, rich and well-produced, real acoustic instruments, cinematic mix, instrumental only.",
+   "v": [
+    {
+     "file": "10-orbite-360-radeau/music_raft_360_v1.mp3",
+     "dur": 12.02,
+     "lufs": -16.3,
+     "tp": -4.5
+    },
+    {
+     "file": "10-orbite-360-radeau/music_raft_360_v2.mp3",
+     "dur": 12.02,
+     "lufs": -16.3,
+     "tp": -4.8
+    }
+   ]
+  },
+  {
+   "scene": "11-debarquement",
+   "item": "music_debarquement",
+   "type": "musique",
+   "loop": false,
+   "prompt": "Warm gentle landing cue: acoustic guitar, marimba, soft strings, calm ocean feeling, arriving on a tiny sandbank. Original composition, no existing melodies, rich and well-produced, real acoustic instruments, cinematic mix, instrumental only.",
+   "v": [
+    {
+     "file": "11-debarquement/music_debarquement_v1.mp3",
+     "dur": 10.06,
+     "lufs": -16.3,
+     "tp": -4.2
+    },
+    {
+     "file": "11-debarquement/music_debarquement_v2.mp3",
+     "dur": 10.03,
+     "lufs": -16.3,
+     "tp": -5.1
+    }
+   ]
+  },
+  {
+   "scene": "11-debarquement",
+   "item": "landing",
+   "type": "son",
+   "loop": false,
+   "prompt": "People jumping from an inflatable raft onto wet sand: splash of shallow water, thud of bare feet landing in sand, sand puff, a few footsteps in sand. high-fidelity stereo field recording, 24-bit, close-miked, natural room/outdoor ambience, no music, no voices",
+   "v": [
+    {
+     "file": "11-debarquement/landing_v1.mp3",
+     "dur": 2.0,
+     "lufs": -19.2,
+     "tp": -3.4
+    },
+    {
+     "file": "11-debarquement/landing_v2.mp3",
+     "dur": 2.0,
+     "lufs": -21.7,
+     "tp": -1.3
+    }
+   ]
+  },
+  {
+   "scene": "12-retour-toucan",
+   "item": "music_retour_toucan",
+   "type": "musique",
+   "loop": false,
+   "prompt": "Whimsical magical transformation cue: celesta, harp glissandi, flutes, light percussion, a toucan returns to its normal shape. Original composition, no existing melodies, rich and well-produced, real acoustic instruments, cinematic mix, instrumental only.",
+   "v": [
+    {
+     "file": "12-retour-toucan/music_retour_toucan_v1.mp3",
+     "dur": 10.03,
+     "lufs": -16.3,
+     "tp": -1.9
+    },
+    {
+     "file": "12-retour-toucan/music_retour_toucan_v2.mp3",
+     "dur": 10.03,
+     "lufs": -16.3,
+     "tp": -1.8
+    }
+   ]
+  },
+  {
+   "scene": "12-retour-toucan",
+   "item": "samToToucan",
+   "type": "son",
+   "loop": false,
+   "prompt": "Magical cartoon transformation: rubbery body snapping back into shape with a whoosh, a bright pop, sparkly chimes, then a cheerful tropical toucan bird call. High quality foley.",
+   "v": [
+    {
+     "file": "12-retour-toucan/samToToucan_v1.mp3",
+     "dur": 3.0,
+     "lufs": -18.2,
+     "tp": -7.3
+    },
+    {
+     "file": "12-retour-toucan/samToToucan_v2.mp3",
+     "dur": 3.0,
+     "lufs": -18.3,
+     "tp": -9.0
+    }
+   ]
+  },
+  {
+   "scene": "13-coup-de-fesses-grille",
+   "item": "music_coup_de_fesses",
+   "type": "musique",
+   "loop": false,
+   "prompt": "Comic finale sting into a game: brass hit, slide whistle, timpani boom, then an upbeat tropical groove with steel drums and bass that leads into a puzzle game. Original composition, no existing melodies, rich and well-produced, real acoustic instruments, cinematic mix, instrumental only.",
+   "v": [
+    {
+     "file": "13-coup-de-fesses-grille/music_coup_de_fesses_v1.mp3",
+     "dur": 14.05,
+     "lufs": -16.3,
+     "tp": -2.1
+    },
+    {
+     "file": "13-coup-de-fesses-grille/music_coup_de_fesses_v2.mp3",
+     "dur": 14.03,
+     "lufs": -16.3,
+     "tp": -3.0
+    }
+   ]
+  },
+  {
+   "scene": "13-coup-de-fesses-grille",
+   "item": "cameraButtKick",
+   "type": "son",
+   "loop": false,
+   "prompt": "A heavy camera smacking into a soft padded behind: meaty slap, hollow thump, comedic rubbery boing rising in pitch. Foley, realistic textures, comedic timing.",
+   "v": [
+    {
+     "file": "13-coup-de-fesses-grille/cameraButtKick_v1.mp3",
+     "dur": 1.48,
+     "lufs": -19.0,
+     "tp": -0.3
+    },
+    {
+     "file": "13-coup-de-fesses-grille/cameraButtKick_v2.mp3",
+     "dur": 1.48,
+     "lufs": -16.4,
+     "tp": -2.7
+    }
+   ]
+  },
+  {
+   "scene": "13-coup-de-fesses-grille",
+   "item": "buttThump",
+   "type": "son",
+   "loop": false,
+   "prompt": "Someone falling on their behind onto soft sand: dull heavy thump with sand spray. Foley.",
+   "v": [
+    {
+     "file": "13-coup-de-fesses-grille/buttThump_v1.mp3",
+     "dur": 1.0,
+     "lufs": -17.4,
+     "tp": -8.7
+    },
+    {
+     "file": "13-coup-de-fesses-grille/buttThump_v2.mp3",
+     "dur": 1.0,
+     "lufs": -19.1,
+     "tp": -1.1
+    }
+   ]
+  },
+  {
+   "scene": "13-coup-de-fesses-grille",
+   "item": "cameraDrop",
+   "type": "son",
+   "loop": false,
+   "prompt": "A camera tumbling and falling through the air with a descending whoosh.",
+   "v": [
+    {
+     "file": "13-coup-de-fesses-grille/cameraDrop_v1.mp3",
+     "dur": 1.2,
+     "lufs": -18.3,
+     "tp": -3.5
+    },
+    {
+     "file": "13-coup-de-fesses-grille/cameraDrop_v2.mp3",
+     "dur": 1.2,
+     "lufs": -18.3,
+     "tp": -5.4
+    }
+   ]
+  },
+  {
+   "scene": "13-coup-de-fesses-grille",
+   "item": "sandThud",
+   "type": "son",
+   "loop": false,
+   "prompt": "A camera landing face down in dry sand: deep soft thud, sand settling. Foley.",
+   "v": [
+    {
+     "file": "13-coup-de-fesses-grille/sandThud_v1.mp3",
+     "dur": 1.0,
+     "lufs": -18.4,
+     "tp": -7.9
+    },
+    {
+     "file": "13-coup-de-fesses-grille/sandThud_v2.mp3",
+     "dur": 1.0,
+     "lufs": -18.5,
+     "tp": -7.9
+    }
+   ]
+  },
+  {
+   "scene": "13-coup-de-fesses-grille",
+   "item": "gilligan_sand",
+   "type": "son",
+   "loop": false,
+   "prompt": "A heavy object falling into dry beach sand: soft deep thud and sand spraying and settling. high-fidelity stereo field recording, 24-bit, close-miked, natural room/outdoor ambience, no music, no voices",
+   "v": [
+    {
+     "file": "13-coup-de-fesses-grille/gilligan_sand_v1.mp3",
+     "dur": 1.2,
+     "lufs": -19.5,
+     "tp": -8.6
+    },
+    {
+     "file": "13-coup-de-fesses-grille/gilligan_sand_v2.mp3",
+     "dur": 1.2,
+     "lufs": -19.4,
+     "tp": -8.3
+    }
+   ]
+  },
+  {
+   "scene": "13-coup-de-fesses-grille",
+   "item": "tropicalLoop",
+   "type": "musique",
+   "loop": true,
+   "prompt": "Seamless looping tropical island groove at 120 BPM: steel drum melody, marimba offbeats, plucked bass, bongos, shaker, sunny and laid-back. Original composition, no existing melodies, rich and well-produced, real acoustic instruments, cinematic mix, instrumental only.",
+   "v": [
+    {
+     "file": "13-coup-de-fesses-grille/tropicalLoop_v1.mp3",
+     "dur": 15.72,
+     "lufs": -16.3,
+     "tp": -2.9
+    },
+    {
+     "file": "13-coup-de-fesses-grille/tropicalLoop_v2.mp3",
+     "dur": 15.72,
+     "lufs": -16.3,
+     "tp": -1.3
+    }
+   ]
+  }
+ ],
+ "fails": [],
+ "unassigned": []
+}

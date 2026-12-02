@@ -1,0 +1,69 @@
+{
+ "plage_base": {
+  "q": 1.0,
+  "sommets": 63262,
+  "triangles": 87216,
+  "pieces": {
+   "sable": 2496,
+   "rochers": 784,
+   "eau": 1760,
+   "palmier0_tronc": 1960,
+   "palmier0_couronne": 11736,
+   "palmier1_tronc": 1960,
+   "palmier1_couronne": 11736,
+   "palmier2_tronc": 1960,
+   "palmier2_couronne": 11736,
+   "palmier3_tronc": 1960,
+   "palmier3_couronne": 11736,
+   "palmier4_tronc": 1960,
+   "palmier4_couronne": 11736,
+   "palmier5_tronc": 1960,
+   "palmier5_couronne": 11736
+  }
+ },
+ "plage_haute": {
+  "q": 3.0,
+  "sommets": 503370,
+  "triangles": 791160,
+  "pieces": {
+   "sable": 22464,
+   "rochers": 7728,
+   "eau": 15840,
+   "palmier0_tronc": 18312,
+   "palmier0_couronne": 105876,
+   "palmier1_tronc": 18312,
+   "palmier1_couronne": 105876,
+   "palmier2_tronc": 18312,
+   "palmier2_couronne": 105876,
+   "palmier3_tronc": 18312,
+   "palmier3_couronne": 105876,
+   "palmier4_tronc": 18312,
+   "palmier4_couronne": 105876,
+   "palmier5_tronc": 18312,
+   "palmier5_couronne": 105876
+  }
+ },
+ "facteur": 9.07,
+ "textures": [
+  [
+   "Poly Haven — Coast Sand 01",
+   "https://polyhaven.com/a/coast_sand_01",
+   "plage_sable.png"
+  ],
+  [
+   "Pack mardamanger — eau-lac (procédural CC0)",
+   "pack eau/eau-lac_albedo.jpg",
+   "plage_eau.png"
+  ],
+  [
+   "Poly Haven — Palm Tree Bark",
+   "https://polyhaven.com/a/palm_tree_bark",
+   "plage_tronc.png"
+  ],
+  [
+   "Pack mardamanger — feuille-arbre (ambientCG Leaf001)",
+   "https://ambientcg.com/a/Leaf001",
+   "plage_palme.png"
+  ]
+ ]
+}

@@ -1,0 +1,145 @@
+// GlobeScene.swift — point d'entrée public sans fenêtre : pilote + rendu.
+// À utiliser si l'app a déjà sa propre boucle MTKView ; sinon voir GlobeView.
+import Foundation
+import Metal
+import QuartzCore
+import simd
+
+@MainActor
+public final class GlobeScene {
+    public let device: MTLDevice
+    public let config: GlobeConfig
+    private let director: GlobeDirector
+    private let renderer: GlobeRenderer
+
+    /* Accès options (contrib/interface) : correspond à renderer.vent.reglages.actif, etc. */
+    var ventActif: Bool {
+        get { renderer.vent.reglages.actif }
+        set { renderer.vent.reglages.actif = newValue }
+    }
+    var ombresFeuillesActives: Bool {
+        get { renderer.feuillesOmbres?.reglages.actif ?? false }
+        set { renderer.feuillesOmbres?.reglages.actif = newValue }
+    }
+    var feuillesActives: Bool {
+        get { renderer.feuillesActives }
+        set { renderer.feuillesActives = newValue }
+    }
+
+    /// Gags de lentille en vrais objets 3D (contrib/camera-gags-3d, Mousse de nombril) ; nil = repli sur le calque 2D.
+    private let gags3D: CameraGags3DRenderer?
+    /// Vrai quand la passe 3D des gags remplace le calque 2D (TgOverlayView ne dessine alors plus LensOverlay).
+    var gags3DActive: Bool { gags3D != nil }
+
+    /// Appelé une seule fois quand la scène de l'île est terminée (après le fondu au noir).
+    public var onFinished: (() -> Void)? {
+        get { director.onFinished }
+        set { director.onFinished = newValue }
+    }
+    /// Appelé à chaque changement de phase.
+    public var onPhaseChange: ((GlobePhase) -> Void)? {
+        get { director.onPhaseChange }
+        set { director.onPhaseChange = newValue }
+    }
+    public var phase: GlobePhase { director.phase }
+    /// Jalon D : sons de l'histoire (accroche contrib/audio) et temps des gags de lentille (calque CG).
+    var onCue: ((StoryCue) -> Void)? {
+        get { director.onCue }
+        set { director.onCue = newValue }
+    }
+    var lensTime: Float? { director.lastStory?.lensTime }
+    var storyTime: Float? { director.lastStory?.time }
+    var storyPhase: StoryPhase? { director.lastStory?.phase }
+    func seekStory(_ s: Double, now t: Double) { director.seekStory(s, now: t) }
+
+    /// Charge les shaders et les textures. Lance une erreur GlobeError si un asset manque.
+    public init(device: MTLDevice, config: GlobeConfig = GlobeConfig()) throws {
+        self.device = device
+        self.config = config
+        let dir = try GlobeAssetLoader.resolveDirectory(config.assetsDirectory)
+        director = GlobeDirector(config: config)
+        renderer = try GlobeRenderer(device: device, assetsDirectory: dir, island: director.island)
+        renderer.reliefExaggeration = config.reliefExaggeration
+        renderer.atmosphereStrength = config.atmosphereStrength
+        renderer.exposure = config.exposure
+        renderer.bloomStrength = config.bloomStrength
+        renderer.raysStrength = config.sunRaysStrength
+        if ProcessInfo.processInfo.environment["TG_GAGS_2D"] == "1" {
+            gags3D = nil
+        } else {
+            do {
+                let g = try CameraGags3DRenderer(device: device, assetsDirectory: Bundle.main.resourceURL?.appendingPathComponent("camera-gags-3d"))
+                gags3D = g
+                tgLog("gags 3D : prêts\(g.usingFallbackAtlas ? " (atlas de secours)" : "")")
+            } catch {
+                gags3D = nil
+                tgLog("gags 3D : indisponibles (\(error)), calque 2D conservé")
+            }
+        }
+    }
+
+    /// Démarre la séquence (ciel étoilé, petite Terre au loin). `time` en secondes (horloge libre, ex. CACurrentMediaTime()).
+    public func start(at time: Double) { director.start(at: time) }
+    /// Zoom caméra jusqu'à `distance` rayons terrestres (3.2 = la Terre remplit l'écran).
+    public func zoom(toDistance distance: Float, duration: Double, at time: Double) {
+        director.zoom(to: distance, duration: duration, at: time)
+    }
+    /// Descente vers l'île (puis scène de l'île et onFinished).
+    public func beginDescent(at time: Double) { director.beginDescent(at: time) }
+    /// Saute directement à la scène de l'île.
+    public func skipToIsland(at time: Double) { director.skipToIsland(at: time) }
+    /// Avance la chronologie sans dessiner (utile hors écran ou pour sauter des images).
+    public func advance(to time: Double) { _ = director.update(time: time) }
+
+    /// Encode une image complète dans `target` (couleur, ex. drawable .bgra8Unorm).
+    public func encode(to target: MTLTexture, commandBuffer: MTLCommandBuffer, time: Double) {
+        let f = director.update(time: time)
+        renderer.encode(frame: f, target: target, commandBuffer: commandBuffer)
+        if let g = gags3D, let lt = director.lastStory?.lensTime {
+            // après la scène, même command buffer ; sceneColor nil (drawable framebufferOnly : pas de réfraction le long des craques)
+            var li = G3DLighting(sunDirection: f.sunDir, sunColor: SIMD3(1, 0.95, 0.85), sunIntensity: 1,
+                                 ambientSky: SIMD3(0.38, 0.45, 0.55), ambientGround: SIMD3(0.28, 0.24, 0.18))
+            li.flashIntensity = renderer.storyFX?.fx.flashIntensity ?? 0
+            li.lavaIntensity = renderer.storyFX?.fx.lavaGlow ?? 0
+            let dl = renderer.craterWorld - f.eye
+            if simd_length(dl) > 1e-3 { li.lavaDirection = simd_normalize(dl) }
+            do {
+                try g.encode(commandBuffer: commandBuffer, target: target, sceneColor: nil, t: lt,
+                             view: g3dLookAt(eye: f.eye, target: f.target, up: f.up), lighting: li)
+            } catch {
+                tgLog("gags 3D : erreur d'encodage \(error)")
+            }
+        }
+        perf.frame(phase: "\(f.phase)", now: CACurrentMediaTime(), tris: renderer.persos?.trianglesLastFrame ?? 0, cb: commandBuffer,
+                   w: target.width, h: target.height)
+    }
+    let perf = GlobePerf()
+}
+
+
+/// Jalon E : mesure des images par seconde (intervalle CPU entre images + temps GPU) par phase, journalisée à chaque changement.
+@MainActor
+final class GlobePerf {
+    final class Gpu: @unchecked Sendable {
+        let lock = NSLock(); var sum = 0.0, max = 0.0, n = 0
+        func add(_ d: Double) { lock.lock(); sum += d; if d > max { max = d }; n += 1; lock.unlock() }
+        func take() -> (Double, Double, Int) { lock.lock(); defer { sum = 0; max = 0; n = 0; lock.unlock() }; return (sum, max, n) }
+    }
+    private var phase = "", last = 0.0, frames = 0, sumDt = 0.0, maxDt = 0.0, maxTris = 0, slow = 0, size = ""
+    private let gpu = Gpu()
+    func frame(phase p: String, now: Double, tris: Int, cb: MTLCommandBuffer, w: Int, h: Int) {
+        let g = gpu
+        cb.addCompletedHandler { c in let d = c.gpuEndTime - c.gpuStartTime; if d > 0 { g.add(d) } }
+        if p != phase { flush(); phase = p; last = now; size = "\(w)×\(h)"; return }
+        let dt = now - last; last = now
+        frames += 1; sumDt += dt; maxDt = Swift.max(maxDt, dt); maxTris = Swift.max(maxTris, tris)
+        if dt > 1.0 / 50 { slow += 1 }
+    }
+    func flush() {
+        let (gs, gm, gn) = gpu.take()
+        guard frames > 0 else { return }
+        tgLog(String(format: "perf %@ (%@) : %.1f i/s moy, pire image %.1f ms, %d images > 20 ms sur %d, GPU moy %.2f ms max %.2f ms, triangles personnages max %d",
+                     phase, size, Double(frames) / sumDt, maxDt * 1000, slow, frames, gn > 0 ? gs / Double(gn) * 1000 : 0, gm * 1000, maxTris))
+        frames = 0; sumDt = 0; maxDt = 0; maxTris = 0; slow = 0
+    }
+}

@@ -1,0 +1,639 @@
+{
+ "version": "3.2.0",
+ "personnages": {
+  "capitaineMasterBaitLaVerge": {
+   "reference_triangles": 21444,
+   "tuiles": [
+    "peau",
+    "visage",
+    "chandail_bleu",
+    "pantalon_beige",
+    "bottes",
+    "semelle",
+    "casquette_blanche",
+    "visiere_noire",
+    "bande_noire",
+    "insigne_or",
+    "oeil",
+    "ceinture",
+    "sourcils",
+    "levres",
+    "bouche_int"
+   ],
+   "pieces": [
+    "bassin",
+    "torse",
+    "tete",
+    "casquette",
+    "bras_g_haut",
+    "bras_g_bas",
+    "main_g",
+    "bras_d_haut",
+    "bras_d_bas",
+    "main_d",
+    "jambe_g_haut",
+    "jambe_g_bas",
+    "pied_g",
+    "jambe_d_haut",
+    "jambe_d_bas",
+    "pied_d",
+    "sourcil_g",
+    "sourcil_d",
+    "paupiere_g",
+    "paupiere_d",
+    "bouche",
+    "levre_inf"
+   ],
+   "elements": [
+    "corps_rond_bleu",
+    "pantalon_beige",
+    "visage_rase",
+    "casquette_capitaine",
+    "calotte_blanche",
+    "visiere_noire",
+    "insigne_dore",
+    "mains_a_doigts",
+    "sourcils",
+    "paupieres",
+    "narines",
+    "levres",
+    "bouche_ouvrable"
+   ],
+   "details": {
+    "bords": [
+     "bas_du_chandail",
+     "cordon_de_casquette",
+     "poignets"
+    ],
+    "coutures": [
+     "cotes_du_chandail",
+     "calotte",
+     "cotes_de_pantalon"
+    ],
+    "plis": [
+     "taille",
+     "manches",
+     "bas_de_pantalon"
+    ],
+    "doigts": {
+     "main_g": 5,
+     "main_d": 5
+    },
+    "traits_visage": [
+     "yeux",
+     "paupieres",
+     "sourcils",
+     "nez",
+     "narines",
+     "bouche",
+     "levres"
+    ]
+   },
+   "tete": {
+    "centre": [
+     0.0,
+     1.76,
+     0.0
+    ],
+    "rayon": 0.235,
+    "demi_hauteur": 0.255
+   },
+   "lod0": {
+    "sommets": 102807,
+    "triangles": 191634
+   },
+   "lod1": {
+    "sommets": 7183,
+    "triangles": 11168
+   },
+   "lod2": {
+    "sommets": 4857,
+    "triangles": 7156
+   },
+   "facteur_lod0": 8.94
+  },
+  "professeurDufrane": {
+   "reference_triangles": 21740,
+   "tuiles": [
+    "peau",
+    "visage",
+    "chemise_blanche",
+    "pantalon_fonce",
+    "souliers",
+    "semelle",
+    "cheveux_gris",
+    "oeil",
+    "monture",
+    "jello",
+    "cerise",
+    "creme",
+    "levres",
+    "bouche_int"
+   ],
+   "pieces": [
+    "bassin",
+    "torse",
+    "tete",
+    "bras_g_haut",
+    "bras_g_bas",
+    "main_g",
+    "bras_d_haut",
+    "bras_d_bas",
+    "main_d",
+    "jello",
+    "cerise",
+    "jambe_g_haut",
+    "jambe_g_bas",
+    "pied_g",
+    "jambe_d_haut",
+    "jambe_d_bas",
+    "pied_d",
+    "sourcil_g",
+    "sourcil_d",
+    "paupiere_g",
+    "paupiere_d",
+    "bouche",
+    "levre_inf"
+   ],
+   "elements": [
+    "haut_blanc",
+    "pantalon_fonce",
+    "lunettes_rondes",
+    "mains_a_doigts",
+    "jello_dans_les_mains",
+    "sourcils",
+    "paupieres",
+    "narines",
+    "levres",
+    "bouche_ouvrable"
+   ],
+   "details": {
+    "bords": [
+     "patte_de_boutonnage",
+     "ceinture",
+     "poignets"
+    ],
+    "coutures": [
+     "cotes_de_chemise",
+     "cotes_de_pantalon"
+    ],
+    "plis": [
+     "chemise_rentree",
+     "manches",
+     "bas_de_pantalon"
+    ],
+    "doigts": {
+     "main_g": 5,
+     "main_d": 5
+    },
+    "traits_visage": [
+     "yeux",
+     "paupieres",
+     "sourcils",
+     "nez",
+     "narines",
+     "bouche",
+     "levres"
+    ]
+   },
+   "tete": {
+    "centre": [
+     0.0,
+     1.82,
+     0.01
+    ],
+    "rayon": 0.2,
+    "demi_hauteur": 0.27
+   },
+   "lod0": {
+    "sommets": 106535,
+    "triangles": 197944
+   },
+   "lod1": {
+    "sommets": 7819,
+    "triangles": 11896
+   },
+   "lod2": {
+    "sommets": 5540,
+    "triangles": 8008
+   },
+   "facteur_lod0": 9.11
+  },
+  "ginger": {
+   "reference_triangles": 23280,
+   "tuiles": [
+    "peau",
+    "visage",
+    "robe_verte",
+    "cheveux_roux",
+    "or",
+    "sandale",
+    "semelle",
+    "oeil",
+    "sourcils",
+    "levres",
+    "bouche_int"
+   ],
+   "pieces": [
+    "bassin",
+    "torse",
+    "tete",
+    "bras_g_haut",
+    "bras_g_bas",
+    "main_g",
+    "bras_d_haut",
+    "bras_d_bas",
+    "main_d",
+    "jambe_g_haut",
+    "jambe_g_bas",
+    "pied_g",
+    "jambe_d_haut",
+    "jambe_d_bas",
+    "pied_d",
+    "sourcil_g",
+    "sourcil_d",
+    "paupiere_g",
+    "paupiere_d",
+    "bouche",
+    "levre_inf"
+   ],
+   "elements": [
+    "robe_verte_courte",
+    "tete_nue",
+    "cheveux_roux_volumineux",
+    "mains_a_doigts",
+    "sourcils",
+    "paupieres",
+    "narines",
+    "levres",
+    "bouche_ouvrable"
+   ],
+   "details": {
+    "plis": [
+     "jupe"
+    ],
+    "bords": [
+     "ourlet_de_robe",
+     "encolure"
+    ],
+    "coutures": [
+     "taille",
+     "cotes_du_corsage"
+    ],
+    "doigts": {
+     "main_g": 5,
+     "main_d": 5
+    },
+    "traits_visage": [
+     "yeux",
+     "paupieres",
+     "sourcils",
+     "nez",
+     "narines",
+     "bouche",
+     "levres"
+    ]
+   },
+   "tete": {
+    "centre": [
+     0.0,
+     1.74,
+     0.01
+    ],
+    "rayon": 0.205,
+    "demi_hauteur": 0.24
+   },
+   "lod0": {
+    "sommets": 129345,
+    "triangles": 242172
+   },
+   "lod1": {
+    "sommets": 7896,
+    "triangles": 12132
+   },
+   "lod2": {
+    "sommets": 5154,
+    "triangles": 7462
+   },
+   "facteur_lod0": 10.4
+  },
+  "maryAnn": {
+   "reference_triangles": 23784,
+   "tuiles": [
+    "peau",
+    "visage",
+    "haut_rose",
+    "jean",
+    "cheveux_bruns",
+    "elastiques",
+    "souliers",
+    "semelle",
+    "oeil",
+    "osier",
+    "coco",
+    "mangue",
+    "banane",
+    "levres",
+    "bouche_int"
+   ],
+   "pieces": [
+    "bassin",
+    "torse",
+    "tete",
+    "couette_g",
+    "couette_d",
+    "bras_g_haut",
+    "bras_g_bas",
+    "main_g",
+    "bras_d_haut",
+    "bras_d_bas",
+    "main_d",
+    "panier",
+    "jambe_g_haut",
+    "jambe_g_bas",
+    "pied_g",
+    "jambe_d_haut",
+    "jambe_d_bas",
+    "pied_d",
+    "sourcil_g",
+    "sourcil_d",
+    "paupiere_g",
+    "paupiere_d",
+    "bouche",
+    "levre_inf"
+   ],
+   "elements": [
+    "haut_rose",
+    "jean_bleu",
+    "couettes",
+    "mains_a_doigts",
+    "sourcils",
+    "paupieres",
+    "narines",
+    "levres",
+    "bouche_ouvrable"
+   ],
+   "details": {
+    "coutures": [
+     "braguette",
+     "cotes_du_jean",
+     "cotes_du_haut",
+     "cotes_de_pantalon"
+    ],
+    "plis": [
+     "bas_du_haut",
+     "manches",
+     "bas_de_pantalon"
+    ],
+    "bords": [
+     "ourlet_du_haut",
+     "encolure",
+     "revers_de_pantalon"
+    ],
+    "doigts": {
+     "main_g": 5,
+     "main_d": 5
+    },
+    "traits_visage": [
+     "yeux",
+     "paupieres",
+     "sourcils",
+     "nez",
+     "narines",
+     "bouche",
+     "levres"
+    ]
+   },
+   "tete": {
+    "centre": [
+     0.0,
+     1.73,
+     0.01
+    ],
+    "rayon": 0.205,
+    "demi_hauteur": 0.24
+   },
+   "lod0": {
+    "sommets": 117922,
+    "triangles": 219912
+   },
+   "lod1": {
+    "sommets": 8296,
+    "triangles": 12928
+   },
+   "lod2": {
+    "sommets": 5605,
+    "triangles": 8288
+   },
+   "facteur_lod0": 9.25
+  },
+  "danielSan": {
+   "reference_triangles": 22372,
+   "tuiles": [
+    "peau",
+    "visage",
+    "haut_blanc",
+    "pantalon_blanc",
+    "revers",
+    "ceinture_noire",
+    "bandeau_rouge",
+    "espadrille",
+    "semelle",
+    "cheveux",
+    "oeil",
+    "levres",
+    "bouche_int"
+   ],
+   "pieces": [
+    "bassin",
+    "torse",
+    "ceinture",
+    "tete",
+    "bandeau",
+    "bras_g_haut",
+    "bras_g_bas",
+    "main_g",
+    "bras_d_haut",
+    "bras_d_bas",
+    "main_d",
+    "jambe_g_haut",
+    "jambe_g_bas",
+    "pied_g",
+    "jambe_d_haut",
+    "jambe_d_bas",
+    "pied_d",
+    "sourcil_g",
+    "sourcil_d",
+    "paupiere_g",
+    "paupiere_d",
+    "bouche",
+    "levre_inf"
+   ],
+   "elements": [
+    "haut_blanc",
+    "pantalon_blanc_long",
+    "ceinture_noire",
+    "mains_libres",
+    "bandeau_rouge",
+    "mains_a_doigts",
+    "sourcils",
+    "paupieres",
+    "narines",
+    "levres",
+    "bouche_ouvrable"
+   ],
+   "details": {
+    "bords": [
+     "bas_du_kimono",
+     "poignets"
+    ],
+    "coutures": [
+     "cotes_du_kimono",
+     "cotes_de_pantalon"
+    ],
+    "plis": [
+     "kimono",
+     "manches",
+     "bas_de_pantalon"
+    ],
+    "doigts": {
+     "main_g": 5,
+     "main_d": 5
+    },
+    "traits_visage": [
+     "yeux",
+     "paupieres",
+     "sourcils",
+     "nez",
+     "narines",
+     "bouche",
+     "levres"
+    ]
+   },
+   "tete": {
+    "centre": [
+     0.0,
+     1.77,
+     0.01
+    ],
+    "rayon": 0.21,
+    "demi_hauteur": 0.245
+   },
+   "lod0": {
+    "sommets": 112108,
+    "triangles": 209232
+   },
+   "lod1": {
+    "sommets": 7715,
+    "triangles": 11976
+   },
+   "lod2": {
+    "sommets": 5355,
+    "triangles": 7892
+   },
+   "facteur_lod0": 9.35
+  },
+  "samLeToucan": {
+   "reference_triangles": 21160,
+   "tuiles": [
+    "plumes_noires",
+    "bavette_blanche",
+    "sous_queue",
+    "bec",
+    "bec_bas",
+    "tour_oeil",
+    "oeil",
+    "pattes",
+    "griffes",
+    "chandail_rouge",
+    "bob_blanc"
+   ],
+   "pieces": [
+    "corps",
+    "chandail",
+    "tete",
+    "paupiere_g",
+    "sourcil_g",
+    "paupiere_d",
+    "sourcil_d",
+    "bob",
+    "aile_g",
+    "aile_d",
+    "queue",
+    "patte_g_haut",
+    "patte_g_bas",
+    "pied_g",
+    "patte_d_haut",
+    "patte_d_bas",
+    "pied_d"
+   ],
+   "elements": [
+    "chandail_rouge",
+    "bavette_blanche",
+    "gros_bec_orange",
+    "sourcils",
+    "paupieres",
+    "narines",
+    "bob_blanc_sur_la_tete"
+   ],
+   "details": {
+    "plis": [
+     "cotes_du_chandail"
+    ],
+    "traits_visage": [
+     "yeux",
+     "paupieres",
+     "sourcils",
+     "bec",
+     "narines"
+    ],
+    "bords": [
+     "ruban_du_bob"
+    ],
+    "coutures": [
+     "bord_du_bob"
+    ]
+   },
+   "tete": {
+    "centre": [
+     0.0,
+     1.34,
+     0.08
+    ],
+    "rayon": 0.2,
+    "echelle_z": 1.05
+   },
+   "lod0": {
+    "sommets": 100574,
+    "triangles": 188216
+   },
+   "ancres": [
+    "capitaine",
+    "professeur",
+    "ginger",
+    "maryAnn",
+    "danielSan"
+   ],
+   "lod1": {
+    "sommets": 7371,
+    "triangles": 11366
+   },
+   "lod2": {
+    "sommets": 5849,
+    "triangles": 8698
+   },
+   "facteur_lod0": 8.89
+  }
+ },
+ "sources_utilisees": [
+  "boucle",
+  "cuir",
+  "cuir2",
+  "denim",
+  "jersey",
+  "lin",
+  "osier",
+  "satin",
+  "tricot"
+ ]
+}

@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "langue": "fr-CA",
+  "max_caracteres": 32,
+  "note": "Le jeu ne sauvegarde pas encore de succès : il faudra un stockage (comme gilligan-scores.txt). « Partie » = de startPlay() au TG_EV_OVER.",
+  "succes": [
+    {
+      "id": "premier_naufrage",
+      "nom": "Premier naufrage",
+      "description": "Ton premier game over.",
+      "condition": "Premier TG_EV_OVER reçu (toutes parties confondues).",
+      "statut": "existant",
+      "secret": false,
+      "longueur_nom": 16,
+      "longueur_description": 22
+    },
+    {
+      "id": "premiere_ligne",
+      "nom": "Un pas vers la maison",
+      "description": "Efface ta première ligne.",
+      "condition": "Premier TG_EV_CLEAR (game.lines >= 1).",
+      "statut": "existant",
+      "secret": false,
+      "longueur_nom": 21,
+      "longueur_description": 25
+    },
+    {
+      "id": "tout_le_monde_sur_le_pont",
+      "nom": "Tout le monde sur le pont !",
+      "description": "Réussis un Tetris.",
+      "condition": "TG_EV_CLEAR avec game.last_clear == 4.",
+      "statut": "existant",
+      "secret": false,
+      "longueur_nom": 27,
+      "longueur_description": 18
+    },
+    {
+      "id": "quatre_tetris",
+      "nom": "Capitaine de la flotte",
+      "description": "4 Tetris dans une partie.",
+      "condition": "Compteur Swift des TG_EV_CLEAR avec last_clear == 4 >= 4 dans la même partie (remis à 0 dans startPlay).",
+      "statut": "existant",
+      "secret": false,
+      "longueur_nom": 22,
+      "longueur_description": 25
+    },
+    {
+      "id": "cent_lignes",
+      "nom": "Cent planches de radeau",
+      "description": "100 lignes en une partie.",
+      "condition": "game.lines >= 100.",
+      "statut": "existant",
+      "secret": false,
+      "longueur_nom": 23,
+      "longueur_description": 25
+    },
+    {
+      "id": "niveau_5",
+      "nom": "Moussaillon gradé",
+      "description": "Atteins le niveau 5.",
+      "condition": "game.level >= 5 (vérifié sur TG_EV_LEVEL).",
+      "statut": "existant",
+      "secret": false,
+      "longueur_nom": 17,
+      "longueur_description": 20
+    },
+    {
+      "id": "niveau_10",
+      "nom": "Loup de mer",
+      "description": "Atteins le niveau 10.",
+      "condition": "game.level >= 10 (vérifié sur TG_EV_LEVEL).",
+      "statut": "existant",
+      "secret": false,
+      "longueur_nom": 11,
+      "longueur_description": 21
+    },
+    {
+      "id": "cent_mille",
+      "nom": "Cent mille noix de coco",
+      "description": "Fais 100 000 points.",
+      "condition": "game.score >= 100000.",
+      "statut": "existant",
+      "secret": false,
+      "longueur_nom": 23,
+      "longueur_description": 20
+    },
+    {
+      "id": "plafond_ile",
+      "nom": "Le plafond de l'île",
+      "description": "Atteins 999 999 points.",
+      "condition": "game.score == TG_SCORE_CAP (999999).",
+      "statut": "existant",
+      "secret": false,
+      "longueur_nom": 19,
+      "longueur_description": 23
+    },
+    {
+      "id": "brevete",
+      "nom": "Breveté !",
+      "description": "Un Jell-O bouche un trou.",
+      "condition": "TG_EV_JELLO avec game.last_jello_fill > 0.",
+      "statut": "existant",
+      "secret": false,
+      "longueur_nom": 9,
+      "longueur_description": 25
+    },
+    {
+      "id": "plombier_jello",
+      "nom": "Plombier du Jell-O",
+      "description": "5 trous bouchés d'un coup.",
+      "condition": "TG_EV_JELLO avec game.last_jello_fill >= 5.",
+      "statut": "existant",
+      "secret": false,
+      "longueur_nom": 18,
+      "longueur_description": 26
+    },
+    {
+      "id": "dessert_complet",
+      "nom": "Dessert complet",
+      "description": "10 Jell-O dans une partie.",
+      "condition": "game.jello_locked >= 10.",
+      "statut": "existant",
+      "secret": false,
+      "longueur_nom": 15,
+      "longueur_description": 26
+    },
+    {
+      "id": "la_grue",
+      "nom": "Le coup de la grue",
+      "description": "Un combo de 3.",
+      "condition": "TG_EV_COMBO avec le nouveau champ combo >= 3 (lignes effacées sur 3 verrouillages de suite).",
+      "statut": "nécessite événement proposé",
+      "secret": false,
+      "longueur_nom": 18,
+      "longueur_description": 14
+    },
+    {
+      "id": "hissez_le_pavillon",
+      "nom": "Hissez le pavillon !",
+      "description": "Bats ton record.",
+      "condition": "TG_EV_RECORD (game.score > bestScore, bestScore > 0).",
+      "statut": "nécessite événement proposé",
+      "secret": false,
+      "longueur_nom": 20,
+      "longueur_description": 16
+    },
+    {
+      "id": "sueurs_froides",
+      "nom": "Sueurs froides",
+      "description": "Sauve une pile presque pleine.",
+      "condition": "Après un TG_EV_DANGER, faire redescendre la pile sous TG_VISIBLE − 6 (réarmement de danger_armed) sans game over.",
+      "statut": "nécessite événement proposé",
+      "secret": false,
+      "longueur_nom": 14,
+      "longueur_description": 30
+    },
+    {
+      "id": "mary_ann_approuve",
+      "nom": "Mary Ann approuve",
+      "description": "50 pièces sans faire de trou.",
+      "condition": "50 verrouillages de suite (TG_EV_LOCK) sans aucun TG_EV_HOLE.",
+      "statut": "nécessite événement proposé",
+      "secret": false,
+      "longueur_nom": 17,
+      "longueur_description": 29
+    },
+    {
+      "id": "pause_hydratation",
+      "nom": "Pause hydratation",
+      "description": "Une pause d'au moins 1 minute.",
+      "condition": "TG_EV_PAUSE puis TG_EV_RESUME au moins 60 s plus tard (on espère que t'as bu de l'eau).",
+      "statut": "nécessite événement proposé",
+      "secret": true,
+      "longueur_nom": 17,
+      "longueur_description": 30
+    },
+    {
+      "id": "cest_pas_moi",
+      "nom": "C'est pas moi, Capitaine !",
+      "description": "10 lignes simples.",
+      "condition": "10 TG_EV_CLEAR avec last_clear == 1 dans la même partie (la réplique de Sam).",
+      "statut": "existant",
+      "secret": true,
+      "longueur_nom": 26,
+      "longueur_description": 18
+    },
+    {
+      "id": "quelle_performance",
+      "nom": "Quelle performance, chéri !",
+      "description": "5 triples dans une partie.",
+      "condition": "5 TG_EV_CLEAR avec last_clear == 3 dans la même partie (la réplique de Ginger).",
+      "statut": "existant",
+      "secret": true,
+      "longueur_nom": 27,
+      "longueur_description": 26
+    },
+    {
+      "id": "trois_heures",
+      "nom": "Croisière de trois heures",
+      "description": "Naufrage en moins de 20 pièces.",
+      "condition": "TG_EV_OVER avec game.spawns <= 20.",
+      "statut": "existant",
+      "secret": true,
+      "longueur_nom": 25,
+      "longueur_description": 31
+    }
+  ]
+}

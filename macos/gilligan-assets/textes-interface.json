@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "langue": "fr-CA",
+  "max_caracteres": 32,
+  "titre": {
+    "slogan": "Empile, efface, rentre chez nous",
+    "sous_titre": "Avec le Jell-O anti-trou noir",
+    "options": {
+      "slogan": [
+        "Empile, efface, rentre chez nous",
+        "Un radeau, bloc par bloc",
+        "Trois heures de croisière… oups"
+      ],
+      "sous_titre": [
+        "Avec le Jell-O anti-trou noir",
+        "Naufragés sur l'île des blocs",
+        "Un mode caché de Bloc-Fugeur 3D"
+      ],
+      "recommandation": "slogan[0] + sous_titre[0]"
+    }
+  },
+  "hud": {
+    "score": "SCORE",
+    "lignes": "LIGNES",
+    "niveau": "NIVEAU",
+    "prochaine_piece": "PROCHAINE PIÈCE",
+    "prochaine_piece_court": "SUIVANT",
+    "prochaine_jello": "SUIVANT : JELL-O !",
+    "record": "RECORD",
+    "jello": "JELL-O"
+  },
+  "menu": {
+    "jouer": "Jouer",
+    "reprendre": "Reprendre",
+    "quitter": "Quitter",
+    "credits": "Crédits",
+    "meilleurs_scores": "Meilleurs scores",
+    "retour": "Retour"
+  },
+  "pause": [
+    "Pause ! On jette l'ancre.",
+    "Un verre d'eau, matelot ?",
+    "Le radeau t'attend sur la plage.",
+    "Le Jell-O refroidit au frigo.",
+    "Sam fait une sieste. Chut !",
+    "Mary Ann sort une tarte du four.",
+    "Le Professeur prend des notes.",
+    "Ginger se repoudre le nez.",
+    "Daniel San médite sur le sable.",
+    "P pour repartir, à ton goût."
+  ],
+  "game_over": [
+    "NAUFRAGE ! Le radeau a coulé.",
+    "Encore pris sur l'île… cui !",
+    "La pile a touché le ciel.",
+    "Pas grave, on rebâtit demain.",
+    "Le Capitaine ôte sa casquette.",
+    "Même le Jell-O a rien pu faire.",
+    "Tombe sept fois, relève-toi huit",
+    "Mary Ann te garde de la tarte.",
+    "Entrée pour rejouer, matelot !",
+    "L'île te dit : à la prochaine !"
+  ],
+  "record": [
+    "NOUVEAU RECORD ! Bravo !",
+    "Record ! Hissez le pavillon !",
+    "Le meilleur score de l'île !",
+    "Ginger veut ton autographe !",
+    "Sam chante pour toi : cuiii !",
+    "Mary Ann cuit un gâteau géant.",
+    "Le Professeur publie ton score !",
+    "Ceinture noire des blocs !",
+    "Tapis rouge sur la plage !",
+    "Le radeau est presque fini !"
+  ],
+  "astuces": [
+    "Le Jell-O bouche les trous.",
+    "Il coule aussi à côté de lui.",
+    "Surveille « SUIVANT : JELL-O ! »",
+    "Jamais 2 Jell-O de suite.",
+    "Un Jell-O garanti aux 15 pièces.",
+    "4 lignes d'un coup = TETRIS !",
+    "Un Tetris vaut 30 fois 1 ligne.",
+    "Plus de points à haut niveau.",
+    "Niveau suivant aux 10 lignes.",
+    "Plus le niveau monte, plus vite.",
+    "↓ descend : 1 point par rangée.",
+    "Espace : chute rapide.",
+    "X ou ↑ tourne, Z à l'envers.",
+    "P : pause. M : musique.",
+    "Échap : retour à Bloc-Fugeur 3D."
+  ]
+}

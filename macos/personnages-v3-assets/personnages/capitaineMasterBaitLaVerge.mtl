@@ -1,0 +1,15 @@
+newmtl atlas
+Kd 1 1 1
+Ka 0 0 0
+Ks 0.05 0.05 0.05
+Ns 20
+d 1
+map_Kd capitaineMasterBaitLaVerge_atlas.png
+
+newmtl translucide
+Kd 1 1 1
+Ks 0.4 0.4 0.4
+Ns 80
+d 0.78
+map_Kd capitaineMasterBaitLaVerge_atlas.png
+map_d -imfchan m capitaineMasterBaitLaVerge_atlas.png

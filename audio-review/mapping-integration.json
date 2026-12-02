@@ -1,0 +1,582 @@
+{
+ "version": 1,
+ "note": "Correspondance des 60 éléments de la revue ElevenLabs avec les sons du jeu. Préparation seulement : rien n'est branché.",
+ "items": [
+  {
+   "item": "gilligan_blackhole",
+   "scene": "01-trou-noir-jello",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GilliganSounds",
+   "cle": "gilligan_blackhole",
+   "remplace": "nouveau : trou noir au 6e appui (aujourd'hui couvert par gilligan_transition)"
+  },
+  {
+   "item": "music_blackhole_jello",
+   "scene": "01-trou-noir-jello",
+   "type": "musique",
+   "boucle": false,
+   "systeme": "MusiqueScene",
+   "cle": "music_blackhole_jello",
+   "horloge": "GilliganMode",
+   "debut": 0.0,
+   "fin": 6.7,
+   "remplace": "nouveau : trou noir → bouclier Jell-O → pets (tHole → tGrid)"
+  },
+  {
+   "item": "gilligan_transition",
+   "scene": "01-trou-noir-jello",
+   "type": "musique",
+   "boucle": false,
+   "systeme": "GilliganSounds",
+   "cle": "gilligan_transition",
+   "remplace": "Resources/gilligan/gilligan_transition.wav — GilliganMode.begin (6e appui, t=0)"
+  },
+  {
+   "item": "gilligan_jello",
+   "scene": "01-trou-noir-jello",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GilliganSounds",
+   "cle": "gilligan_jello",
+   "remplace": "Resources/gilligan/gilligan_jello.wav — Jell-O verrouillé (partie)"
+  },
+  {
+   "item": "gilligan_fart_big",
+   "scene": "02-pets-flaque",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GilliganSounds",
+   "cle": "gilligan_fart_big",
+   "remplace": "Resources/gilligan/gilligan_fart_big.wav — GilliganMode t=4,2 s"
+  },
+  {
+   "item": "gilligan_fart_small",
+   "scene": "02-pets-flaque",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GilliganSounds",
+   "cle": "gilligan_fart_small",
+   "remplace": "Resources/gilligan/gilligan_fart_small.wav — GilliganMode t=6,0 s"
+  },
+  {
+   "item": "music_block_wipe",
+   "scene": "03-fondu-blocs",
+   "type": "musique",
+   "boucle": false,
+   "systeme": "MusiqueScene",
+   "cle": "music_block_wipe",
+   "horloge": "GilliganMode",
+   "debut": 6.7,
+   "fin": 8.7,
+   "remplace": "nouveau : fondu en blocs jamaïcains (tGrid → tWipeEnd)"
+  },
+  {
+   "item": "music_globe_space",
+   "scene": "04-globe-espace",
+   "type": "musique",
+   "boucle": false,
+   "systeme": "MusiqueScene",
+   "cle": "music_globe_space",
+   "horloge": "GlobePhase",
+   "debut": null,
+   "fin": null,
+   "remplace": "nouveau : globe : stars → zoom → orbit → descent"
+  },
+  {
+   "item": "atmosphereWind",
+   "scene": "04-globe-espace",
+   "type": "son",
+   "boucle": true,
+   "systeme": "TgSfxEvent",
+   "cle": "atmosphereWind",
+   "remplace": "son synthétisé TgSfxSynth.atmosphereWind"
+  },
+  {
+   "item": "music_island_arrival",
+   "scene": "05-arrivee-ile",
+   "type": "musique",
+   "boucle": false,
+   "systeme": "MusiqueScene",
+   "cle": "music_island_arrival",
+   "horloge": "StoryTimeline",
+   "debut": 0,
+   "fin": 10,
+   "remplace": "nouveau : arrivee-ile"
+  },
+  {
+   "item": "oceanWaves",
+   "scene": "05-arrivee-ile",
+   "type": "son",
+   "boucle": true,
+   "systeme": "TgSfxEvent",
+   "cle": "oceanWaves",
+   "remplace": "son synthétisé TgSfxSynth.oceanWaves"
+  },
+  {
+   "item": "waterfall",
+   "scene": "05-arrivee-ile",
+   "type": "son",
+   "boucle": true,
+   "systeme": "TgSfxEvent",
+   "cle": "waterfall",
+   "remplace": "son synthétisé TgSfxSynth.waterfall"
+  },
+  {
+   "item": "rotorStart",
+   "scene": "05-arrivee-ile",
+   "type": "son",
+   "boucle": true,
+   "systeme": "GagAudioEvent",
+   "cle": "rotorStart",
+   "remplace": "son synthétisé GagAudio (camera-gags et repli StoryTimeline.cues)"
+  },
+  {
+   "item": "windGust",
+   "scene": "05-arrivee-ile",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "windGust",
+   "remplace": "son synthétisé GagAudio (camera-gags et repli StoryTimeline.cues)"
+  },
+  {
+   "item": "music_camera_gags",
+   "scene": "06-gags-camera",
+   "type": "musique",
+   "boucle": false,
+   "systeme": "MusiqueScene",
+   "cle": "music_camera_gags",
+   "horloge": "StoryTimeline",
+   "debut": 10,
+   "fin": 20,
+   "remplace": "nouveau : vol-stationnaire-gags (actuellement tropicalLoop à 10 s)"
+  },
+  {
+   "item": "pigeonFlap",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "pigeonFlap",
+   "remplace": "son synthétisé GagAudio (camera-gags et repli StoryTimeline.cues)"
+  },
+  {
+   "item": "bonk",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "bonk",
+   "remplace": "son synthétisé GagAudio (camera-gags et repli StoryTimeline.cues)"
+  },
+  {
+   "item": "gilligan_bonk",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GilliganSounds",
+   "cle": "gilligan_bonk",
+   "remplace": "Resources/gilligan/gilligan_bonk.wav (présent mais non joué ; doublon de GagAudio.bonk)"
+  },
+  {
+   "item": "glassCrack",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "glassCrack",
+   "remplace": "son synthétisé GagAudio (camera-gags et repli StoryTimeline.cues)"
+  },
+  {
+   "item": "featherPuff",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "featherPuff",
+   "remplace": "son synthétisé GagAudio (camera-gags et repli StoryTimeline.cues)"
+  },
+  {
+   "item": "dizzyTweet",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "dizzyTweet",
+   "remplace": "son synthétisé GagAudio (camera-gags et repli StoryTimeline.cues)"
+  },
+  {
+   "item": "pigeonSlide",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "pigeonSlide",
+   "remplace": "son synthétisé GagAudio (camera-gags et repli StoryTimeline.cues)"
+  },
+  {
+   "item": "pigeonFall",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "pigeonFall",
+   "remplace": "son synthétisé GagAudio (camera-gags et repli StoryTimeline.cues)"
+  },
+  {
+   "item": "punkEnter",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "punkEnter",
+   "remplace": "son synthétisé GagAudio (camera-gags et repli StoryTimeline.cues)"
+  },
+  {
+   "item": "squeegeeSqueak",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "squeegeeSqueak",
+   "remplace": "son synthétisé GagAudio (camera-gags et repli StoryTimeline.cues)"
+  },
+  {
+   "item": "gilligan_squeegee",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GilliganSounds",
+   "cle": "gilligan_squeegee",
+   "remplace": "Resources/gilligan/gilligan_squeegee.wav (présent mais non joué ; doublon de GagAudio.squeegeeSqueak)"
+  },
+  {
+   "item": "wandSparkle",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "wandSparkle",
+   "remplace": "son synthétisé GagAudio (camera-gags et repli StoryTimeline.cues)"
+  },
+  {
+   "item": "gilligan_sparkle",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GilliganSounds",
+   "cle": "gilligan_sparkle",
+   "remplace": "Resources/gilligan/gilligan_sparkle.wav (présent mais non joué ; doublon de GagAudio.wandSparkle)"
+  },
+  {
+   "item": "lensRepaired",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "lensRepaired",
+   "remplace": "son synthétisé GagAudio (camera-gags et repli StoryTimeline.cues)"
+  },
+  {
+   "item": "whoosh",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "whoosh",
+   "remplace": "son synthétisé GagAudio (camera-gags et repli StoryTimeline.cues)"
+  },
+  {
+   "item": "gilligan_whoosh",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GilliganSounds",
+   "cle": "gilligan_whoosh",
+   "remplace": "Resources/gilligan/gilligan_whoosh.wav (présent mais non joué ; doublon de GagAudio.whoosh)"
+  },
+  {
+   "item": "drumHit0",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "drumHit(index: 0)",
+   "remplace": "percussion GagAudio index 0 (et 4, l'index va de 0 à 7 modulo 4)"
+  },
+  {
+   "item": "drumHit1",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "drumHit(index: 1)",
+   "remplace": "percussion GagAudio index 1 (et 5, l'index va de 0 à 7 modulo 4)"
+  },
+  {
+   "item": "drumHit2",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "drumHit(index: 2)",
+   "remplace": "percussion GagAudio index 2 (et 6, l'index va de 0 à 7 modulo 4)"
+  },
+  {
+   "item": "drumHit3",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "drumHit(index: 3)",
+   "remplace": "percussion GagAudio index 3 (et 7, l'index va de 0 à 7 modulo 4)"
+  },
+  {
+   "item": "gilligan_percussion",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GilliganSounds",
+   "cle": "gilligan_percussion",
+   "remplace": "Resources/gilligan/gilligan_percussion.wav (présent mais non joué ; doublon de GagAudio.drumHit)"
+  },
+  {
+   "item": "drumCrash",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "drumCrash",
+   "remplace": "son synthétisé GagAudio (camera-gags et repli StoryTimeline.cues)"
+  },
+  {
+   "item": "gilliganYelp",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "gilliganYelp",
+   "remplace": "son synthétisé GagAudio (camera-gags et repli StoryTimeline.cues)"
+  },
+  {
+   "item": "cameraGrab",
+   "scene": "06-gags-camera",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "cameraGrab",
+   "remplace": "son synthétisé GagAudio (camera-gags et repli StoryTimeline.cues)"
+  },
+  {
+   "item": "music_beach",
+   "scene": "07-plage",
+   "type": "musique",
+   "boucle": false,
+   "systeme": "MusiqueScene",
+   "cle": "music_beach",
+   "horloge": "StoryTimeline",
+   "debut": 20,
+   "fin": 23,
+   "remplace": "nouveau : plage-naufrages"
+  },
+  {
+   "item": "music_seisme",
+   "scene": "08-seisme-engloutissement",
+   "type": "musique",
+   "boucle": false,
+   "systeme": "MusiqueScene",
+   "cle": "music_seisme",
+   "horloge": "StoryTimeline",
+   "debut": 23,
+   "fin": 30,
+   "remplace": "nouveau : seisme-sauvetage, 1re moitié (séisme, éruption, étirement)"
+  },
+  {
+   "item": "earthquakeRumble",
+   "scene": "08-seisme-engloutissement",
+   "type": "son",
+   "boucle": true,
+   "systeme": "TgSfxEvent",
+   "cle": "earthquakeRumble",
+   "remplace": "son synthétisé TgSfxSynth.earthquakeRumble"
+  },
+  {
+   "item": "tectonicCrack",
+   "scene": "08-seisme-engloutissement",
+   "type": "son",
+   "boucle": false,
+   "systeme": "TgSfxEvent",
+   "cle": "tectonicCrack",
+   "remplace": "son synthétisé TgSfxSynth.tectonicCrack"
+  },
+  {
+   "item": "volcanoEruption",
+   "scene": "08-seisme-engloutissement",
+   "type": "son",
+   "boucle": false,
+   "systeme": "TgSfxEvent",
+   "cle": "volcanoEruption",
+   "remplace": "son synthétisé TgSfxSynth.volcanoEruption"
+  },
+  {
+   "item": "volcanoRumble",
+   "scene": "08-seisme-engloutissement",
+   "type": "son",
+   "boucle": true,
+   "systeme": "TgSfxEvent",
+   "cle": "volcanoRumble",
+   "remplace": "son synthétisé TgSfxSynth.volcanoRumble"
+  },
+  {
+   "item": "islandSinking",
+   "scene": "08-seisme-engloutissement",
+   "type": "son",
+   "boucle": false,
+   "systeme": "TgSfxEvent",
+   "cle": "islandSinking",
+   "remplace": "son synthétisé TgSfxSynth.islandSinking"
+  },
+  {
+   "item": "music_radeau_sam",
+   "scene": "09-radeau-sam",
+   "type": "musique",
+   "boucle": false,
+   "systeme": "MusiqueScene",
+   "cle": "music_radeau_sam",
+   "horloge": "StoryTimeline",
+   "debut": 30,
+   "fin": 37,
+   "remplace": "nouveau : seisme-sauvetage, 2e moitié (radeau pendant l'engloutissement)"
+  },
+  {
+   "item": "samRaftStretch",
+   "scene": "09-radeau-sam",
+   "type": "son",
+   "boucle": false,
+   "systeme": "TgSfxEvent",
+   "cle": "samRaftStretch",
+   "remplace": "son synthétisé TgSfxSynth.samRaftStretch"
+  },
+  {
+   "item": "music_raft_360",
+   "scene": "10-orbite-360-radeau",
+   "type": "musique",
+   "boucle": false,
+   "systeme": "MusiqueScene",
+   "cle": "music_raft_360",
+   "horloge": "StoryTimeline",
+   "debut": 37,
+   "fin": 43,
+   "remplace": "nouveau : orbite-radeau (actuellement tropicalLoop à 37 s)"
+  },
+  {
+   "item": "music_debarquement",
+   "scene": "11-debarquement",
+   "type": "musique",
+   "boucle": false,
+   "systeme": "MusiqueScene",
+   "cle": "music_debarquement",
+   "horloge": "StoryTimeline",
+   "debut": 43,
+   "fin": 48,
+   "remplace": "nouveau : debarquement-banc"
+  },
+  {
+   "item": "landing",
+   "scene": "11-debarquement",
+   "type": "son",
+   "boucle": false,
+   "systeme": "TgSfxEvent",
+   "cle": "landing",
+   "remplace": "son synthétisé TgSfxSynth.landing"
+  },
+  {
+   "item": "music_retour_toucan",
+   "scene": "12-retour-toucan",
+   "type": "musique",
+   "boucle": false,
+   "systeme": "MusiqueScene",
+   "cle": "music_retour_toucan",
+   "horloge": "StoryTimeline",
+   "debut": 48,
+   "fin": 53,
+   "remplace": "nouveau : orbite-sam"
+  },
+  {
+   "item": "samToToucan",
+   "scene": "12-retour-toucan",
+   "type": "son",
+   "boucle": false,
+   "systeme": "TgSfxEvent",
+   "cle": "samToToucan",
+   "remplace": "son synthétisé TgSfxSynth.samToToucan"
+  },
+  {
+   "item": "music_coup_de_fesses",
+   "scene": "13-coup-de-fesses-grille",
+   "type": "musique",
+   "boucle": false,
+   "systeme": "MusiqueScene",
+   "cle": "music_coup_de_fesses",
+   "horloge": "StoryTimeline",
+   "debut": 53,
+   "fin": 57,
+   "remplace": "nouveau : coup-de-fesses + fondu-noir"
+  },
+  {
+   "item": "cameraButtKick",
+   "scene": "13-coup-de-fesses-grille",
+   "type": "son",
+   "boucle": false,
+   "systeme": "TgSfxEvent",
+   "cle": "cameraButtKick",
+   "remplace": "son synthétisé TgSfxSynth.cameraButtKick"
+  },
+  {
+   "item": "buttThump",
+   "scene": "13-coup-de-fesses-grille",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "buttThump",
+   "remplace": "son synthétisé GagAudio (camera-gags et repli StoryTimeline.cues)"
+  },
+  {
+   "item": "cameraDrop",
+   "scene": "13-coup-de-fesses-grille",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "cameraDrop",
+   "remplace": "son synthétisé GagAudio (camera-gags et repli StoryTimeline.cues)"
+  },
+  {
+   "item": "sandThud",
+   "scene": "13-coup-de-fesses-grille",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GagAudioEvent",
+   "cle": "sandThud",
+   "remplace": "son synthétisé GagAudio (camera-gags et repli StoryTimeline.cues)"
+  },
+  {
+   "item": "gilligan_sand",
+   "scene": "13-coup-de-fesses-grille",
+   "type": "son",
+   "boucle": false,
+   "systeme": "GilliganSounds",
+   "cle": "gilligan_sand",
+   "remplace": "Resources/gilligan/gilligan_sand.wav (présent mais non joué ; doublon de GagAudio.sandThud)"
+  },
+  {
+   "item": "tropicalLoop",
+   "scene": "13-coup-de-fesses-grille",
+   "type": "musique",
+   "boucle": true,
+   "systeme": "TgSfxEvent",
+   "cle": "tropicalLoop",
+   "remplace": "son synthétisé TgSfxSynth.tropicalLoop"
+  }
+ ]
+}

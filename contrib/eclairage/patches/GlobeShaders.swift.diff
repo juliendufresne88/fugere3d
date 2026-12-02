@@ -1,0 +1,158 @@
+--- macos/Sources/BlocFugeur3D/Globe/GlobeShaders.swift
++++ macos/Sources/BlocFugeur3D/Globe/GlobeShaders.swift
+@@ -33,6 +33,8 @@
+ constexpr sampler gClamp(filter::linear, address::clamp_to_edge);
+ 
+ constant float2 gCorners[6] = { float2(-1,-1), float2(1,-1), float2(1,1), float2(-1,-1), float2(1,1), float2(-1,1) };
++
++\(eclMetalPrelude)
+ 
+ struct FsOut { float4 pos [[position]]; float2 uv; };
+ 
+@@ -331,8 +333,9 @@
+     return c;
+ }
+ 
+-fragment float4 globe_islandSkyFS(FsOut in [[stage_in]], constant GU& u [[buffer(0)]]) {
+-    return float4(gIslandSky(gRay(in.uv, u), u), 1.0);
++fragment float4 globe_islandSkyFS(FsOut in [[stage_in]], constant GU& u [[buffer(0)]], constant EclU& ecl [[buffer(7)]]) {
++    float3 d = gRay(in.uv, u);
++    return float4(ecl_ciel(ecl, d, gIslandSky(d, u)), 1.0);   // ECL : cendres, lueur de lave, éclairs
+ }
+ 
+ struct TIn { packed_float3 p; packed_float3 n; };
+@@ -367,7 +370,8 @@
+ }
+ 
+ fragment float4 globe_terrainFS(TOut in [[stage_in]], constant GU& u [[buffer(0)]],
+-                                texture2d_array<float> alb [[texture(0)]], texture2d_array<float> nrm [[texture(1)]]) {
++                                texture2d_array<float> alb [[texture(0)]], texture2d_array<float> nrm [[texture(1)]],
++                                constant EclU& ecl [[buffer(7)]], depth2d<float> eclCarte [[texture(7)]]) {
+     float3 n0 = normalize(in.n);
+     float3 lp = in.lp;
+     float h = lp.y;
+@@ -394,15 +398,15 @@
+     uint nl = rockK > 0.5 ? 3u : (grassK > 0.5 ? 2u : (wetK > 0.5 ? 1u : 0u));
+     float3 n = gPlanarNormal(nrm, nl == 3u ? lp.xz / 9.0 : (nl == 2u ? lp.xz / 4.0 : p), nl, n0, 0.9);
+     float3 S = u.sunDir.xyz;
+-    float diff = max(dot(n, S), 0.0);
+-    float3 amb = mix(float3(0.30, 0.26, 0.20), float3(0.45, 0.6, 0.85), n.y * 0.5 + 0.5) * 0.24;
+-    float3 col = a * (float3(1.0, 0.95, 0.85) * diff * u.sunDir.w + amb);
+-    // sable mouillé : reflet spéculaire ; sable sec : paillettes
+     float3 V = normalize(u.camPos.xyz - in.wp);
++    // ECL : soleil ombré + ciel + lave + éclairs (ambiance 0,8 × 0,30 = 0,24 comme avant)
++    EclLum el = ecl_eclairer(ecl, eclCarte, in.wp, n0, n, V, u.sunDir.w, 0.0, 0.0, 1.0, 0.8);
++    float3 col = a * el.diffus;
++    // sable mouillé : reflet spéculaire ; sable sec : paillettes (éteints dans l'ombre)
+     float3 Hh = normalize(V + S);
+-    col += float3(1.0, 0.95, 0.85) * pow(max(dot(n, Hh), 0.0), 90.0) * wetK * 0.8 * u.sunDir.w;
++    col += ecl.soleilCouleur.rgb * pow(max(dot(n, Hh), 0.0), 90.0) * wetK * 0.8 * u.sunDir.w * el.ombre;
+     float glint = step(0.985, gHash2(floor(lp.xz * 40.0))) * (1.0 - wetK) * (1.0 - grassK) * (1.0 - rockK);
+-    col += float3(1.2) * glint * pow(max(dot(n, Hh), 0.0), 8.0) * 0.6;
++    col += float3(1.2) * glint * pow(max(dot(n, Hh), 0.0), 8.0) * 0.6 * el.ombre;
+     // faille qui s'ouvre derrière la plage + lave du cratère
+     float2 fc = u.fissure.xy, fd = u.fissure.zw;
+     float across = dot(lp.xz - fc, fd) + 25.0 + (gNoise2(lp.xz * 0.05) - 0.5) * 30.0;
+@@ -467,7 +471,8 @@
+     return s * (1.0 / 0.9375);
+ }
+ 
+-fragment float4 globe_oceanFS(OOut in [[stage_in]], constant GU& u [[buffer(0)]], texture2d<float> isl [[texture(0)]]) {
++fragment float4 globe_oceanFS(OOut in [[stage_in]], constant GU& u [[buffer(0)]], texture2d<float> isl [[texture(0)]],
++                              constant EclU& ecl [[buffer(7)]], depth2d<float> eclCarte [[texture(7)]]) {
+     float t = u.island.x;
+     float dist = length(u.camPos.xyz - in.wp);
+     float2 g = gWaveGrad(in.wp.xz, t) / (1.0 + dist * 0.0015);
+@@ -479,13 +484,15 @@
+     float3 V = normalize(u.camPos.xyz - in.wp);
+     float3 R = reflect(-V, n);
+     R.y = abs(R.y);
+-    float3 sky = gIslandSky(R, u);
++    float3 sky = ecl_ciel(ecl, R, gIslandSky(R, u));
+     float fres = 0.02 + 0.98 * pow(1.0 - saturate(dot(n, V)), 5.0);
+     float sh = exp(-depth * 0.22);
+     float3 S = u.sunDir.xyz;
+-    float3 body = mix(float3(0.0, 0.035, 0.11), float3(0.04, 0.50, 0.52), sh) * (u.sunDir.w * 0.35 * max(S.y, 0.0) + 0.15);
++    float shO = mix(1.0, ecl_ombre(eclCarte, ecl, in.wp, float3(0.0, 1.0, 0.0)), ecl.soleil.w);   // ECL : ombre du radeau sur l'eau
++    float3 body = mix(float3(0.0, 0.035, 0.11), float3(0.04, 0.50, 0.52), sh) * (u.sunDir.w * 0.35 * max(S.y, 0.0) * shO + 0.15)
++                + (ecl_lave(ecl, in.wp, n) + ecl_eclair(ecl, n)) * 0.08;
+     float3 col = mix(body, sky, fres);
+-    col += float3(1.0, 0.92, 0.8) * pow(max(dot(R, S), 0.0), 600.0) * 30.0;
++    col += float3(1.0, 0.92, 0.8) * pow(max(dot(R, S), 0.0), 600.0) * 30.0 * shO;
+     // écume du rivage : bandes qui suivent la profondeur (vagues qui lèchent la plage), déformées
+     // par un fbm tourné à faible gain, dentelle continue, anticrénelage par fwidth().
+     float2 fp = in.wp.xz;
+@@ -577,12 +584,14 @@
+     return o;
+ }
+ 
+-fragment float4 globe_palmFS(POut in [[stage_in]], constant GU& u [[buffer(0)]], bool front [[front_facing]]) {
++fragment float4 globe_palmFS(POut in [[stage_in]], constant GU& u [[buffer(0)]], bool front [[front_facing]],
++                             constant EclU& ecl [[buffer(7)]], depth2d<float> eclCarte [[texture(7)]]) {
+     float3 n = normalize(in.n);
++    float3 V = normalize(u.camPos.xyz - in.wp);
+     float3 S = u.sunDir.xyz;
+-    float diff = abs(dot(n, S)) * 0.8 + 0.2 * max(dot(n, S), 0.0);
+-    float3 amb = float3(0.45, 0.6, 0.85) * 0.16;
+-    float3 col = in.c * (float3(1.0, 0.95, 0.85) * diff * u.sunDir.w + amb);
++    if (dot(n, S) < 0.0) n = -n;                      // feuilles translucides : éclairées des deux côtés (comme avant)
++    EclLum el = ecl_eclairer(ecl, eclCarte, in.wp, n, n, V, u.sunDir.w, 0.25, 0.0, 1.0, 0.55);
++    float3 col = in.c * el.diffus;
+     float dist = length(u.camPos.xyz - in.wp);
+     col = mix(col, float3(0.68, 0.80, 0.95) * 0.95, 1.0 - exp(-dist * 0.00006));
+     return float4(col, 1.0);
+@@ -607,7 +616,8 @@
+ }
+ 
+ fragment float4 globe_meshFS(SOut in [[stage_in]], constant GU& u [[buffer(0)]], bool front [[front_facing]],
+-                             texture2d_array<float> alb [[texture(0)]], texture2d_array<float> nrm [[texture(1)]]) {
++                             texture2d_array<float> alb [[texture(0)]], texture2d_array<float> nrm [[texture(1)]],
++                             constant EclU& ecl [[buffer(7)]], depth2d<float> eclCarte [[texture(7)]]) {
+     uint m = uint(in.mat + 0.5);
+     float3 N = normalize(in.n);
+     float3 V = normalize(u.camPos.xyz - in.wp);
+@@ -635,13 +645,11 @@
+         if (m == 5u) { specK = 0.08; shin = 30.0; wrap = 0.45; }
+         if (m == 6u || m == 8u) { specK = 0.02; shin = 8.0; wrap = 0.2; }
+     }
+-    float3 S = u.sunDir.xyz;
+-    float diff = max((dot(N, S) + wrap) / (1.0 + wrap), 0.0);
+-    float3 amb = mix(float3(0.32, 0.27, 0.2), float3(0.45, 0.6, 0.85), N.y * 0.5 + 0.5) * 0.28;
+-    float3 H = normalize(V + S);
+-    float spec = pow(max(dot(N, H), 0.0), shin) * specK * (shin + 8.0) / 8.0;
+     float rim = pow(1.0 - saturate(dot(N, V)), 3.0) * 0.12;
+-    float3 col = a * (float3(1.0, 0.95, 0.85) * diff * u.sunDir.w + amb + rim) + float3(1.0, 0.95, 0.85) * spec * u.sunDir.w;
++    float3 ng = normalize(in.n);
++    if (dot(ng, V) < 0.0 && m == 5u) ng = -ng;
++    EclLum el = ecl_eclairer(ecl, eclCarte, in.wp, ng, N, V, u.sunDir.w, wrap, specK, shin, 0.93);   // ECL
++    float3 col = a * (el.diffus + rim) + el.speculaire;
+     col += emis + a * in.emis * 2.0;
+     float dist = length(u.camPos.xyz - in.wp);
+     col = mix(col, float3(0.68, 0.80, 0.95) * 0.95, 1.0 - exp(-dist * 0.00006));
+@@ -663,22 +671,19 @@
+     return o;
+ }
+ 
+-fragment float4 globe_persoFS(PVOut in [[stage_in]], constant GU& u [[buffer(0)]], texture2d<float> atlas [[texture(0)]]) {
++fragment float4 globe_persoFS(PVOut in [[stage_in]], constant GU& u [[buffer(0)]], texture2d<float> atlas [[texture(0)]],
++                              constant EclU& ecl [[buffer(7)]], depth2d<float> eclCarte [[texture(7)]]) {
+     float4 t = atlas.sample(gAtlas, in.uv);
+     float3 a = t.rgb;
+     float3 N = normalize(in.n);
+     float3 V = normalize(u.camPos.xyz - in.wp);
+     if (dot(N, V) < 0.0) N = -N;                       // coques fines (vêtements, palmes) : deux faces
+-    float3 S = u.sunDir.xyz;
+     float wrap = 0.3;
+-    float diff = max((dot(N, S) + wrap) / (1.0 + wrap), 0.0);
+-    float3 amb = mix(float3(0.32, 0.27, 0.2), float3(0.45, 0.6, 0.85), N.y * 0.5 + 0.5) * 0.30;
+-    float3 H = normalize(V + S);
+     float gloss = in.alpha < 0.99 ? 0.5 : 0.06;         // Jell-O brillant
+     float shin = in.alpha < 0.99 ? 120.0 : 28.0;
+-    float spec = pow(max(dot(N, H), 0.0), shin) * gloss * (shin + 8.0) / 8.0;
+     float rim = pow(1.0 - saturate(dot(N, V)), 3.0) * 0.15;
+-    float3 col = a * (float3(1.0, 0.95, 0.85) * diff * u.sunDir.w + amb + rim) + float3(1.0, 0.95, 0.85) * spec * u.sunDir.w;
++    EclLum el = ecl_eclairer(ecl, eclCarte, in.wp, N, N, V, u.sunDir.w, wrap, gloss, shin, 1.0);   // ECL
++    float3 col = a * (el.diffus + rim) + el.speculaire;
+     float dist = length(u.camPos.xyz - in.wp);
+     col = mix(col, float3(0.68, 0.80, 0.95) * 0.95, 1.0 - exp(-dist * 0.00006));
+     float alpha = in.alpha * (in.alpha < 0.99 ? t.a : 1.0);

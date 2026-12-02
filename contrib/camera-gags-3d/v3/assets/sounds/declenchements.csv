@@ -1,0 +1,28 @@
+temps_s,gag,variante,gain,evenement_2D
+0.050,pigeon,0,0.80,pigeonFlap
+0.500,pigeon,0,0.80,pigeonFlap
+0.900,flash,0,1.00,bonk
+0.920,vitre,0,0.90,glassCrack
+0.930,salete,0,0.60,(nouveau v2)
+0.950,plumes,0,0.70,featherPuff
+1.100,etoiles,0,0.55,dizzyTweet
+4.000,punk,0,0.80,punkEnter
+4.800,raclette,0,0.60,squeegeeSqueak
+5.467,raclette,0,0.60,squeegeeSqueak
+6.133,raclette,0,0.60,squeegeeSqueak
+6.800,baguette,0,0.70,wandSparkle
+7.600,etincelles,0,0.60,wandSparkle
+8.400,reflet,0,0.70,lensRepaired
+8.600,vitesse,0,0.85,whoosh
+20.000,tambours,0,0.61,drumHit
+20.600,tambours,0,0.66,drumHit
+21.200,tambours,0,0.72,drumHit
+21.600,tambours,0,0.77,drumHit
+22.000,tambours,0,0.83,drumHit
+22.300,tambours,0,0.89,drumHit
+22.600,tambours,0,0.94,drumHit
+22.800,tambours,0,1.00,drumHit
+23.000,tambours,1,1.00,drumCrash
+23.150,ailes,0,0.80,cameraGrab
+25.750,sable,0,0.90,sandThud
+26.000,noir,0,0.50,(nouveau v2)

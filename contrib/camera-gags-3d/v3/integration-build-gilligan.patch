@@ -1,0 +1,15 @@
+--- a/build-gilligan.sh	2026-11-26 14:37:40
++++ b/build-gilligan.sh	2026-11-26 14:45:18
+@@ -44,10 +44,10 @@
+     mkdir -p logs-gilligan/eclairage-build
+     swiftc -swift-version 6 -O -module-name EclairageTests $S/Eclairage/EclairageTypes.swift $S/Eclairage/EclairageModele.swift $S/Eclairage/EclairageShaders.swift $S/Eclairage/EclairageGPU.swift contrib/eclairage/Tests/main.swift -o logs-gilligan/eclairage-build/eclairage-tests -framework Metal -framework MetalKit -framework AppKit -framework QuartzCore -framework ImageIO -framework CoreGraphics
+     (cd logs-gilligan/eclairage-build && ./eclairage-tests scene-essai)
+-    echo "=== tests du module camera-gags-3d (swift-testing de contrib/camera-gags-3d/_harness, build dans logs-gilligan) ==="
++    echo "=== tests du module camera-gags-3d v3 (swift-testing de contrib/camera-gags-3d/v3, build dans logs-gilligan) ==="
+     CLTF=/Library/Developer/CommandLineTools/Library/Developer/Frameworks
+     CLTL=/Library/Developer/CommandLineTools/Library/Developer/usr/lib
+-    (cd contrib/camera-gags-3d/_harness && swift test --scratch-path "$OLDPWD/logs-gilligan/gags3d-build" --disable-xctest --enable-swift-testing -Xswiftc -F -Xswiftc "$CLTF" -Xlinker -F -Xlinker "$CLTF" -Xlinker -rpath -Xlinker "$CLTF" -Xlinker -rpath -Xlinker "$CLTL" 2>&1 | tee "$OLDPWD/logs-gilligan/gags3d-tests.log" | grep -E "Test run with|error|failed" )
++    (cd contrib/camera-gags-3d/v3 && swift test --scratch-path "$OLDPWD/logs-gilligan/gags3d-v3-build" --disable-xctest --enable-swift-testing -Xswiftc -F -Xswiftc "$CLTF" -Xlinker -F -Xlinker "$CLTF" -Xlinker -rpath -Xlinker "$CLTF" -Xlinker -rpath -Xlinker "$CLTL" 2>&1 | tee "$OLDPWD/logs-gilligan/gags3d-tests.log" | grep -E "Test run with|error|failed" )
+     grep -qE "Test run with [0-9]+ tests? .*passed" logs-gilligan/gags3d-tests.log
+     echo "=== tests du module feuilles tropicales (copie dans $S/Feuilles, banc de contrib/feuilles) ==="
+     mkdir -p logs-gilligan/feuilles-build

@@ -1,0 +1,84 @@
+{
+ "cells": [
+  {
+   "case": 0,
+   "nom": "dirtA",
+   "source": "PNG (Black background)/dirt_01.png",
+   "sha256": "2bfbb14d4f99982db4712d224bcef3157e7035d09d3b76cb09b64e19946be6d7"
+  },
+  {
+   "case": 1,
+   "nom": "dirtB",
+   "source": "PNG (Black background)/dirt_02.png",
+   "sha256": "64c4d7d7f529e9ce78929ebf5b312b664ac177cfb63b943f5f2fa2b9bffe9452"
+  },
+  {
+   "case": 2,
+   "nom": "scratch",
+   "source": "PNG (Black background)/scratch_01.png",
+   "sha256": "967678017abda8e0e55e320a268e166e293efa231f71ff774b523b282556caa0"
+  },
+  {
+   "case": 3,
+   "nom": "star",
+   "source": "PNG (Black background)/star_01.png",
+   "sha256": "fa4440aefefcf5eea5cb816194a216d865e241fc1c8794ed526dc006ac9bd397"
+  },
+  {
+   "case": 4,
+   "nom": "sparkle",
+   "source": "PNG (Black background)/star_06.png",
+   "sha256": "4b55a5f4e03ab541b3d6b81a1b0f41c1e30f700144e1fcf204e4bec31fa1ae73"
+  },
+  {
+   "case": 5,
+   "nom": "glow",
+   "source": "PNG (Black background)/light_01.png",
+   "sha256": "c9e0e947892b87cb71e110e60d85798810142b11aed154542c50b17dc93033b0"
+  },
+  {
+   "case": 6,
+   "nom": "trace",
+   "source": "PNG (Black background)/trace_01.png",
+   "sha256": "fb5857094cacdfaed6886ab48f545a13a64d6fe646030b124b2e334705d7f408"
+  },
+  {
+   "case": 7,
+   "nom": "smoke",
+   "source": "PNG (Black background)/smoke_04.png",
+   "sha256": "5a529ca033f2ea99f49cead4cb6618acf534d19d4472ca34e879776bd18c9cd3"
+  },
+  {
+   "case": 8,
+   "nom": "soft",
+   "source": "PNG (Black background)/circle_05.png",
+   "sha256": "05e87b80ad4e65ddc0904f91f8520bb22059ca05c053ec7f5c780118e1294012"
+  },
+  {
+   "case": 9,
+   "nom": "magic",
+   "source": "PNG (Black background)/magic_02.png",
+   "sha256": "5aa9465da6c2ca15620e4f1f8f94cf141feb02b8274689d6ae36796484339ae5"
+  },
+  {
+   "case": 10,
+   "nom": "feather",
+   "source": "générée (make_atlas.py, CC0)"
+  },
+  {
+   "case": 11,
+   "nom": "sandNoise",
+   "source": "générée (make_atlas.py, CC0)"
+  },
+  {
+   "case": 12,
+   "nom": "crackNoise",
+   "source": "générée (make_atlas.py, CC0)"
+  }
+ ],
+ "zip": "contrib/particules/_raw/kenney_particle-pack.zip",
+ "licence": "CC0 1.0",
+ "zip_sha256": "b631d4b07f7002549fdcf155f01141ad482f79f3440e4e301eed49ce5f1d8958",
+ "license_txt_sha256": "f9e70b81d8cc07c4e07c9f2eff1d94fd371a06070b18cb67c651c41158ec2975",
+ "atlas_sha256": "5b4a28964215d82a4beaf0d32f41bbb39265deff2a96d71d9446c518d1c11fbd"
+}

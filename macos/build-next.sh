@@ -1,0 +1,38 @@
+#!/bin/bash
+# Construit "Bloc Fugeur 3D.app" dans un dossier séparé.
+# Ne touche PAS macos/Bloc-Fugeur 3D.app (ancien aperçu).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+# Ne pas utiliser pour cette retouche; conservé tel quel mais redirigé vers un dossier local de la copie.
+APP="macos/staging-retouches/Bloc Fugeur 3D.app"
+swift build -c release --product BlocFugeur3D
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp .build/release/BlocFugeur3D "$APP/Contents/MacOS/Bloc-Fugeur-3D"
+cp macos/Info.plist "$APP/Contents/Info.plist"
+if [ -d macos/music ]; then
+    mkdir -p "$APP/Contents/Resources/music"
+    cp -R macos/music/. "$APP/Contents/Resources/music/" 2>/dev/null || true
+fi
+if [ -d macos/music-v4 ]; then
+    mkdir -p "$APP/Contents/Resources/music-v4"
+    cp -R macos/music-v4/. "$APP/Contents/Resources/music-v4/" 2>/dev/null || true
+fi
+chmod +x "$APP/Contents/MacOS/Bloc-Fugeur-3D"
+# Intro : nouvelle version si prête, sinon l'actuelle du dépôt.
+if [ -f /tmp/intro-blocfugeur-20s.mp4 ]; then
+    # only use /tmp if it's newer and a complete remake — caller copies after success
+    :
+fi
+if [ -f intro-blocfugeur-20s.mp4 ]; then
+    cp -f intro-blocfugeur-20s.mp4 "$APP/Contents/Resources/intro-blocfugeur-20s.mp4"
+    cp -f intro-blocfugeur-20s.mp4 "$APP/Contents/Resources/intro.mp4"
+fi
+if [ -d macos/voices ]; then
+    mkdir -p "$APP/Contents/Resources/voices"
+    cp -f macos/voices/*.mp3 "$APP/Contents/Resources/voices/" 2>/dev/null || true
+fi
+if [ -f macos/sounds/intro-guitar-note.wav ]; then
+    cp -f macos/sounds/intro-guitar-note.wav "$APP/Contents/Resources/intro-guitar-note.wav"
+fi
+echo "Application prête : $APP"

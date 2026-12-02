@@ -1,0 +1,28 @@
+{
+  "_note": "Fenêtres de visibilité des 16 gags, en temps lentille [debut, fin) en secondes. Copie de G3DGag.span (Sources/CameraGags3DGilligan/G3DCore.swift, v3) ; le test swift-testing « fenêtres de mesure = G3DGag.span » (Tests/CameraGags3DTests/MesureTests.swift) vérifie qu'elles sont identiques.",
+  "fenetre_lentille_jeu": {
+    "debut": 0.0,
+    "fin": 10.0,
+    "_note": "En jeu, lensTime = temps d'histoire - 10 pour 10 <= t < 20 (StoryTimeline lensStart = 10, lensEnd = 20, macos/Sources/BlocFugeur3D/GilliganStory.swift) : seuls les gags qui commencent avant 10 s de temps lentille sont joués, pendant la phase vol-stationnaire-gags."
+  },
+  "phase_lentille": "vol-stationnaire-gags",
+  "decalage_histoire": 10.0,
+  "gags": [
+    {"gag": "pigeon", "debut": 0.0, "fin": 4.0},
+    {"gag": "vitre", "debut": 0.9, "fin": 8.4},
+    {"gag": "plumes", "debut": 0.9, "fin": 5.4},
+    {"gag": "etoiles", "debut": 1.0, "fin": 3.4},
+    {"gag": "salete", "debut": 0.9, "fin": 7.5},
+    {"gag": "punk", "debut": 4.0, "fin": 9.35},
+    {"gag": "raclette", "debut": 4.8, "fin": 6.8},
+    {"gag": "baguette", "debut": 6.8, "fin": 8.6},
+    {"gag": "etincelles", "debut": 6.8, "fin": 8.6},
+    {"gag": "reflet", "debut": 8.4, "fin": 9.0},
+    {"gag": "vitesse", "debut": 8.6, "fin": 9.2},
+    {"gag": "tambours", "debut": 20.0, "fin": 23.6},
+    {"gag": "ailes", "debut": 23.05, "fin": 25.45},
+    {"gag": "sable", "debut": 25.75, "fin": 27.0},
+    {"gag": "flash", "debut": 0.9, "fin": 1.05},
+    {"gag": "noir", "debut": 26.0, "fin": 27.0}
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "_note": "Variante de fenetres_gags.json pour un jeu AVEC correctif-duree-lentille.patch (v3). Fenêtres des gags en temps lentille [debut, fin) = G3DGag.span ; histoire_debut / histoire_fin = premier et dernier instant d'histoire où le gag est joué (LensWindow.swift). Utilisation : ./mesurer.sh --fenetres fenetres_gags-correctif.json",
+  "fenetre_lentille_jeu": {
+    "debut": 0.0,
+    "fin": 27.0,
+    "_note": "Avec le correctif, le temps lentille va de 0 à 27 s en trois morceaux (voir fenetres_jeu) ; l'histoire garde 57 s et le vol stationnaire 10 s."
+  },
+  "fenetres_jeu": [
+    {"lentille_debut": 0.0, "lentille_fin": 10.0, "histoire_debut": 10.0, "histoire_fin": 20.0, "phase": "vol-stationnaire-gags"},
+    {"lentille_debut": 20.0, "lentille_fin": 23.05, "histoire_debut": 37.4, "histoire_fin": 42.55, "phase": "orbite-radeau"},
+    {"lentille_debut": 23.05, "lentille_fin": 26.0, "histoire_debut": 53.35, "histoire_fin": 56.0, "phase": "coup-de-fesses"},
+    {"lentille_debut": 26.0, "lentille_fin": 27.0, "histoire_debut": 56.0, "histoire_fin": 57.0, "phase": "fondu-noir"}
+  ],
+  "phase_lentille": "vol-stationnaire-gags",
+  "decalage_histoire": 10.0,
+  "gags": [
+    {"gag": "pigeon", "debut": 0.0, "fin": 4.0, "histoire_debut": 10.0, "histoire_fin": 14.0},
+    {"gag": "vitre", "debut": 0.9, "fin": 8.4, "histoire_debut": 10.9, "histoire_fin": 18.4},
+    {"gag": "plumes", "debut": 0.9, "fin": 5.4, "histoire_debut": 10.9, "histoire_fin": 15.4},
+    {"gag": "etoiles", "debut": 1.0, "fin": 3.4, "histoire_debut": 11.0, "histoire_fin": 13.4},
+    {"gag": "salete", "debut": 0.9, "fin": 7.5, "histoire_debut": 10.9, "histoire_fin": 17.5},
+    {"gag": "punk", "debut": 4.0, "fin": 9.35, "histoire_debut": 14.0, "histoire_fin": 19.35},
+    {"gag": "raclette", "debut": 4.8, "fin": 6.8, "histoire_debut": 14.8, "histoire_fin": 16.8},
+    {"gag": "baguette", "debut": 6.8, "fin": 8.6, "histoire_debut": 16.8, "histoire_fin": 18.6},
+    {"gag": "etincelles", "debut": 6.8, "fin": 8.6, "histoire_debut": 16.8, "histoire_fin": 18.6},
+    {"gag": "reflet", "debut": 8.4, "fin": 9.0, "histoire_debut": 18.4, "histoire_fin": 19.0},
+    {"gag": "vitesse", "debut": 8.6, "fin": 9.2, "histoire_debut": 18.6, "histoire_fin": 19.2},
+    {"gag": "tambours", "debut": 20.0, "fin": 23.6, "histoire_debut": 37.4, "histoire_fin": 53.9, "_note": "joué en deux morceaux : 37,4–42,55 s (8 coups + fracas, lentille 20,0–23,05) puis 53,35–53,9 s (fin de la secousse, lentille 23,05–23,6)"},
+    {"gag": "ailes", "debut": 23.05, "fin": 25.45, "histoire_debut": 53.35, "histoire_fin": 54.954},
+    {"gag": "sable", "debut": 25.75, "fin": 27.0, "histoire_debut": 55.1, "histoire_fin": 57.0},
+    {"gag": "flash", "debut": 0.9, "fin": 1.05, "histoire_debut": 10.9, "histoire_fin": 11.05},
+    {"gag": "noir", "debut": 26.0, "fin": 27.0, "histoire_debut": 56.0, "histoire_fin": 57.0}
+  ]
+}
