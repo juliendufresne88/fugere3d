@@ -398,10 +398,10 @@ final class GilliganView: NSView, TgPauseAccroche {
             guard let self else { return }
             tgLog("histoire: son \(cue.hook) t=\(String(format: "%.2f", cue.time))")
             if cue.hook == "gag-lentille", cue.fallback == .bonk {
-                self.g3dExtras.play("g3d_salete", volume: 0.6, delay: 0.03)
+                self.g3dExtras.play("g3d_salete", volume: 0.6 * self.volume, delay: 0.03)
             }
             if cue.hook == "fondu" {
-                self.g3dExtras.play("g3d_noir", volume: 0.5)
+                self.g3dExtras.play("g3d_noir", volume: 0.5 * self.volume)
             }
             if self.sfx != nil && StoryTimeline.hooksCoveredBySfx.contains(cue.hook) { return }
             if let e = cue.fallback { self.gagAudio?.handle(e) }
@@ -485,8 +485,8 @@ final class GilliganView: NSView, TgPauseAccroche {
         if a == nil { tgLog("gags: synthé audio indisponible") }
         i.onAudioEvent = { [weak self] e in
             self?.gagAudio?.handle(e)
-            if e == .bonk { self?.g3dExtras.play("g3d_salete", volume: 0.6, delay: 0.03) }
-            if e == .fadeOut { self?.g3dExtras.play("g3d_noir", volume: 0.5) }
+            if e == .bonk { self?.g3dExtras.play("g3d_salete", volume: 0.6 * (self?.volume ?? 0), delay: 0.03) }
+            if e == .fadeOut { self?.g3dExtras.play("g3d_noir", volume: 0.5 * (self?.volume ?? 0)) }
             if e == .stopAll { self?.g3dExtras.stopAll() }
         }
         i.onPhaseChange = { [weak self] p in
@@ -589,12 +589,7 @@ final class GilliganView: NSView, TgPauseAccroche {
         ui.options = o
         tgLog("options: lues (lecture) \(url.path)")
         appliquerOptions(persister: false)
-        if let h = host {
-            h.settings.volume = o.volumeMusique
-            if let g = h.game {
-                h.music.apply(style: h.settings.style, musicOn: h.settings.musicOn, voiceOn: h.settings.voiceOn, volume: o.volumeMusique, game: g)
-            }
-        }
+        host?.recevoirVolumeGilligan(o.volumeMusique)
     }
 
     func appliquerOptions(persister: Bool = false) {
@@ -618,10 +613,7 @@ final class GilliganView: NSView, TgPauseAccroche {
             h.afficheFPS = o.afficheFPS
             /* settings.volume écrit UserDefaults : seulement quand on persiste (écran options ou chargement volontaire). */
             if persister {
-                h.settings.volume = o.volumeMusique
-                if let g = h.game {
-                    h.music.apply(style: h.settings.style, musicOn: h.settings.musicOn, voiceOn: h.settings.voiceOn, volume: o.volumeMusique, game: g)
-                }
+                h.recevoirVolumeGilligan(o.volumeMusique)
             }
         }
         if persister { persisterOptions() }

@@ -99,12 +99,18 @@ protocol MusicStylePort: AnyObject {
 }
 
 final class MusicBus: MusicStylePort, @unchecked Sendable {
+    /// Compensation du cran 0...10, lue par le fil audio. Écrite dans `apply` (fil principal).
+    nonisolated(unsafe) var audibleTrim: Float = 1
+
     func apply(style: MusicStyle, musicOn: Bool, voiceOn: Bool, volume: Float, game: UnsafeMutablePointer<BfGame>) {
+        let exact = VolumeCursor.clamp(volume)
+        let steps = VolumeCursor.coreSteps(exact)
+        audibleTrim = VolumeCursor.trim(exact: exact, coreSteps: steps)
         var options = BfOptions()
         options.music_on = musicOn ? 1 : 0
         options.style = Int32(style.rawValue)
         options.voice_on = voiceOn ? 1 : 0
-        options.volume = Int32((min(max(volume, 0), 1) * 10).rounded())
+        options.volume = steps
         options.fullscreen = 0
         bf_game_apply_options(game, &options)
     }
@@ -126,6 +132,8 @@ final class PlaySettings {
         static let style = "blocfugeur.musicStyle"
         static let level = "blocfugeur.startLevel"
     }
+
+    var hasStoredVolume: Bool { d.object(forKey: Key.volume) != nil }
 
     var volume: Float {
         get {

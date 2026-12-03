@@ -39,19 +39,43 @@ let cfg = NSWorkspace.OpenConfiguration()
 cfg.activates = true
 cfg.createsNewApplicationInstance = false
 
+/// Même nom que `HostLaunchRequest.notificationName` dans le jeu.
+func signalerJeu(_ modeDemande: String) {
+    DistributedNotificationCenter.default().postNotificationName(
+        Notification.Name("ca.blocfugeur.jeu.mode"),
+        object: nil,
+        userInfo: ["mode": modeDemande],
+        deliverImmediately: true
+    )
+}
+
+let jeuDejaOuvert = !NSRunningApplication.runningApplications(withBundleIdentifier: jeuID).isEmpty
+let forcerNouvelle = env["BF_LANCEUR_NOUVELLE_INSTANCE"] == "1"
+
 if mode == "gilligan" {
-    let dejaOuvert = !NSRunningApplication.runningApplications(withBundleIdentifier: jeuID).isEmpty
-    if dejaOuvert && env["BF_LANCEUR_NOUVELLE_INSTANCE"] != "1" {
-        // Jeu déjà ouvert : on le ramène devant (pas de 2e copie).
-        log("jeu déjà ouvert : mise au premier plan seulement")
+    if jeuDejaOuvert && !forcerNouvelle {
+        // L'instance déjà ouverte bascule dans Tetris Guiliam (l'environnement
+        // d'un openApplication n'est pas livré à un processus existant).
+        signalerJeu("gilligan")
+        log("jeu déjà ouvert : bascule Tetris Guiliam")
     } else {
         // Entrée directe dans Tetris Guiliam (intro comprise), sans simuler 6 appuis M
         // (cette simulation pouvait être cassée par un clic VOIX et ouvrir Pong 3D).
         cfg.environment = ["TG_START": "guiliam"]
-        if dejaOuvert { cfg.createsNewApplicationInstance = true }
+        if jeuDejaOuvert { cfg.createsNewApplicationInstance = true }
         log("ouverture du jeu complet avec TG_START=guiliam (entrée Tetris Guiliam + intro)")
     }
+} else if mode == "pong" {
+    if jeuDejaOuvert && !forcerNouvelle {
+        signalerJeu("pong")
+        log("jeu déjà ouvert : couper l'audio hôte puis ouvrir Pong 3D")
+    }
+    log("ouverture de \(cible)")
 } else {
+    if jeuDejaOuvert && !forcerNouvelle {
+        signalerJeu("jeu")
+        log("jeu déjà ouvert : retour au jeu principal")
+    }
     log("ouverture de \(cible)")
 }
 
