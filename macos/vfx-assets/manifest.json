@@ -1,0 +1,111 @@
+{
+  "palette": "Les textures ne remplacent pas les couleurs de Bloc-Fugeur. Le shader multiplie la luma et applique normale / rugosité. La teinte vient de l'instance (glace du générique, néon du vomi, bruns de la flaque Guiliam, braise du joint, blanc de la boucane).",
+  "atlas": {
+    "grid": "4 colonnes (albedo, normale, rugosité, extra) × 4 lignes",
+    "rows": {
+      "0": "gelatine",
+      "1": "vomi",
+      "2": "flaque",
+      "3": "goutte"
+    }
+  },
+  "flipbooks": {
+    "layout": "8 colonnes × 2 rangées, PNG RGBA",
+    "fire_kind": 12,
+    "smoke_kind": 11
+  },
+  "integrated_now": [
+    {
+      "slot": "gelatine",
+      "provider": "ambientCG Ice001 (CC0) + Poly Haven snow_02 (CC0)",
+      "files": [
+        "cc0/ambientcg/Ice001_1K-JPG_Color.jpg",
+        "cc0/ambientcg/Ice001_1K-JPG_NormalGL.jpg",
+        "cc0/ambientcg/Ice001_1K-JPG_Roughness.jpg",
+        "cc0/ambientcg/Ice001_1K-JPG_Displacement.jpg",
+        "cc0/polyhaven/snow_02_nor_gl_1k.jpg",
+        "cc0/polyhaven/snow_02_rough_1k.jpg",
+        "cc0/polyhaven/snow_02_translucent_1k.jpg"
+      ],
+      "source": [
+        "https://ambientcg.com/view?id=Ice001",
+        "https://polyhaven.com/a/snow_02",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_02/snow_02_nor_gl_1k.jpg"
+      ],
+      "use": "Normale, rugosité et translucidité de la gélatine du générique et des gouttes. La couleur des blocs reste celle des éclats."
+    },
+    {
+      "slot": "vomi",
+      "provider": "ambientCG Ice001 + Poly Haven brown_mud_02 (CC0)",
+      "files": [
+        "cc0/ambientcg/Ice001_1K-JPG_NormalGL.jpg",
+        "cc0/polyhaven/brown_mud_02_rough_1k.jpg"
+      ],
+      "source": [
+        "https://polyhaven.com/a/brown_mud_02"
+      ],
+      "use": "Relief mouillé et rugosité. Le vert néon (0.04, 14, 0.004) et son halo restent ceux du jeu."
+    },
+    {
+      "slot": "flaque",
+      "provider": "Poly Haven brown_mud_02 (CC0)",
+      "files": [
+        "cc0/polyhaven/brown_mud_02_nor_gl_1k.jpg",
+        "cc0/polyhaven/brown_mud_02_rough_1k.jpg"
+      ],
+      "source": [
+        "https://polyhaven.com/a/brown_mud_02",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_02/brown_mud_02_nor_gl_1k.jpg"
+      ],
+      "use": "Détail de flaque. Les bruns restent 0.66/0.46/0.20, 0.48/0.30/0.10, 0.26/0.15/0.05 et le reflet 1/0.95/0.85."
+    },
+    {
+      "slot": "feu",
+      "provider": "JangaFX Free VDB Simple Fire (CC0), converti en flipbook",
+      "files": ["cc0/jangafx/simple-fire-flipbook.png"],
+      "source": [
+        "https://jangafx.com/software/embergen/download/free-vdb-animations",
+        "https://jangafx.com/media/videos/eg-free-vdbs/simple-fire.webm",
+        "https://www.mediafire.com/file/j9yvua10nfvhkvu/Fire_01.rar/file"
+      ],
+      "use": "16 images (8×2) extraites de l'aperçu officiel. Le volume VDB (64,7 Mo) n'est pas embarqué : ce moteur n'a pas de raymarch. La teinte reste la braise du joint (1, 0.42, 0.05) et le cœur (1, 0.92, 0.45)."
+    },
+    {
+      "slot": "fumee",
+      "provider": "JangaFX Free VDB Industrial Chimney Smoke (CC0), converti en flipbook",
+      "files": ["cc0/jangafx/chimney-smoke-flipbook.png"],
+      "source": [
+        "https://jangafx.com/software/embergen/download/free-vdb-animations",
+        "https://jangafx.com/media/videos/eg-free-vdbs/industrial-chimney-smoke.webm",
+        "https://www.mediafire.com/file/1luvuum7gf4urxt/IndustrialChimneySmokeVDB.zip/file"
+      ],
+      "use": "16 images, ciel bleu retiré, volume en gris neutre. La boucane du titre reste blanche. Le zip VDB (1,2 Go) n'est pas embarqué."
+    }
+  ],
+  "waiting_on_julien": [
+    {
+      "id": "megascans",
+      "provider": "Fab / Quixel Megascans",
+      "folder": "dropin/megascans",
+      "files": ["albedo.png|jpg", "normal.png|jpg", "roughness.png|jpg", "extra.png|jpg"],
+      "replaces": "ligne flaque de l'atlas (kind 10)",
+      "note": "Compte Fab. Les fichiers déposés passent devant Poly Haven. L'albedo n'est qu'une luma : la teinte de la flaque ne change pas."
+    },
+    {
+      "id": "substance-jello",
+      "provider": "Adobe Substance 3D ou Blendkit (SSS / gélatine)",
+      "folder": "dropin/substance-jello",
+      "files": ["albedo.png|jpg", "normal.png|jpg", "roughness.png|jpg", "extra.png|jpg"],
+      "replaces": "lignes gélatine et goutte (kind 3 et 9)",
+      "note": "Compte Substance ou téléchargement Blendkit. Remplace Ice001 / snow_02 dès qu'un normal est présent."
+    },
+    {
+      "id": "productioncrate",
+      "provider": "ProductionCrate (VFX d'intro)",
+      "folder": "dropin/productioncrate",
+      "files": ["fire-flipbook.png", "smoke-flipbook.png"],
+      "replaces": "flipbooks JangaFX (kind 12 et 11)",
+      "note": "Compte ProductionCrate. PNG RGBA, exactement 8 colonnes × 2 rangées. Passe devant les flipbooks CC0."
+    }
+  ]
+}

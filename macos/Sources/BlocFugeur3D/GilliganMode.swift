@@ -1399,7 +1399,8 @@ final class GilliganView: NSView, TgPauseAccroche {
         let jx = 1 + CGFloat(sin(t * 13)) * 0.07
         let jy = 1 - CGFloat(sin(t * 13)) * 0.07
         let jr = CGRect(x: c.x - js * jx / 2, y: c.y - js * jy / 2 + js * 0.08, width: js * jx, height: js * jy)
-        drawJelloCube(ctx, jr, alpha: 1)
+        let thrust = 0.55 + CGFloat(max(0, 1 - Double(p))) * 0.4
+        drawJelloCube(ctx, jr, alpha: 1, time: t, thrust: thrust)
         tgText("« jello, qui met à l'abri d'un trou noir »", CGPoint(x: b.midX, y: b.height * 0.88), size: b.height * 0.045, color: NSColor(calibratedRed: 0.55, green: 1, blue: 0.55, alpha: min(1, p * 3)))
         tgText("Brevet 523064 VQ1081 — professeur Dufrane", CGPoint(x: b.midX, y: b.height * 0.94), size: b.height * 0.022, color: NSColor(calibratedWhite: 0.9, alpha: min(1, p * 3)), bold: false)
         if firedBig {
@@ -1497,6 +1498,23 @@ final class GilliganView: NSView, TgPauseAccroche {
         ctx.setStrokeColor(tgColor(0.2, 0.11, 0.03, 0.9 * appear))
         ctx.setLineWidth(max(2, ry * 0.035))
         ctx.strokePath()
+        /* Éclaboussures et grumeaux autour de la flaque, mêmes bruns. */
+        for i in 0..<8 {
+            let ang = tgHash(i * 9 + 2) * 2 * .pi + CGFloat(t) * 0.15
+            let dist = 1.02 + tgHash(i * 9 + 4) * 0.22
+            let px = c.x + cos(ang) * rx * dist
+            let py = c.y + sin(ang) * ry * dist
+            let s = rx * (0.035 + tgHash(i * 9 + 6) * 0.04)
+            tgSphere(ctx, CGRect(x: px - s, y: py - s * 0.55, width: s * 2, height: s * 1.1), (0.48, 0.30, 0.10), alpha: appear * 0.9)
+            tgSphere(ctx, CGRect(x: px - s * 0.35, y: py - s * 0.7, width: s * 0.5, height: s * 0.28), (0.66, 0.46, 0.20), alpha: appear)
+        }
+        for i in 0..<5 {
+            let ang = tgHash(i * 4 + 1) * 2 * .pi
+            let px = c.x + cos(ang) * rx * (0.35 + tgHash(i * 4) * 0.4)
+            let py = c.y + sin(ang) * ry * (0.2 + tgHash(i * 4 + 3) * 0.35)
+            let wob = 1 + 0.08 * CGFloat(sin(t * 2.2 + Double(i)))
+            tgSphere(ctx, CGRect(x: px - rx * 0.05 * wob, y: py - ry * 0.04, width: rx * 0.1 * wob, height: ry * 0.08), (0.26, 0.15, 0.05), alpha: appear)
+        }
     }
 
     /// (7) Fondu en blocs de pixels : vague diagonale de blocs, chacun avec son propre fondu
@@ -1635,43 +1653,81 @@ final class GilliganView: NSView, TgPauseAccroche {
         ctx.restoreGState()
     }
 
-    func drawJelloCube(_ ctx: CGContext, _ r: CGRect, alpha: CGFloat) {
-        let d = r.width * 0.22
+    func drawJelloCube(_ ctx: CGContext, _ r: CGRect, alpha: CGFloat, time: Double = 0, thrust: CGFloat = 0) {
+        let wobX = CGFloat(sin(time * 9.2 + Double(r.minX) * 0.02))
+        let wobY = CGFloat(sin(time * 7.4 + 0.6))
+        var box = r.insetBy(dx: r.width * wobX * 0.035, dy: -r.height * wobY * 0.04)
+        if thrust > 0.01 {
+            let extra = box.height * 0.58 * thrust
+            box.origin.y -= extra
+            box.size.height += extra
+            box = box.insetBy(dx: box.width * 0.05 * thrust, dy: 0)
+        }
+        let cr = min(box.width, box.height) * 0.16
+        let d = min(box.width, box.height) * 0.26 * (1 - 0.22 * thrust)
+        let jc = Self.pieceColors[min(8, Self.pieceColors.count - 1)]
+        let back = box.offsetBy(dx: d, dy: -d)
+        ctx.setFillColor(tgColor(jc.0 * 0.35, jc.1 * 0.55, jc.2 * 0.35, 0.55 * alpha))
+        ctx.addPath(CGPath(roundedRect: back, cornerWidth: cr, cornerHeight: cr, transform: nil))
+        ctx.fillPath()
         let top = CGMutablePath()
-        top.move(to: CGPoint(x: r.minX, y: r.minY))
-        top.addLine(to: CGPoint(x: r.minX + d, y: r.minY - d))
-        top.addLine(to: CGPoint(x: r.maxX + d, y: r.minY - d))
-        top.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        top.move(to: CGPoint(x: box.minX + cr, y: box.minY))
+        top.addLine(to: CGPoint(x: back.minX + cr, y: back.minY))
+        top.addLine(to: CGPoint(x: back.maxX - cr, y: back.minY))
+        top.addLine(to: CGPoint(x: box.maxX - cr, y: box.minY))
         top.closeSubpath()
+        ctx.setFillColor(tgColor(min(1, jc.0 * 0.55 + 0.35), min(1, jc.1 * 0.45 + 0.5), min(1, jc.2 * 0.55 + 0.35), 0.62 * alpha))
+        ctx.addPath(top)
+        ctx.fillPath()
         let side = CGMutablePath()
-        side.move(to: CGPoint(x: r.maxX, y: r.minY))
-        side.addLine(to: CGPoint(x: r.maxX + d, y: r.minY - d))
-        side.addLine(to: CGPoint(x: r.maxX + d, y: r.maxY - d))
-        side.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+        side.move(to: CGPoint(x: box.maxX, y: box.minY + cr))
+        side.addLine(to: CGPoint(x: back.maxX, y: back.minY + cr))
+        side.addLine(to: CGPoint(x: back.maxX, y: back.maxY - cr))
+        side.addLine(to: CGPoint(x: box.maxX, y: box.maxY - cr))
         side.closeSubpath()
-        let jc = Self.pieceColors[min(8, Self.pieceColors.count-1)]
-        ctx.setFillColor(tgColor(jc.0 * 0.4, jc.1 * 0.75, jc.2 * 0.4, 0.55 * alpha))
-        ctx.addPath(side); ctx.fillPath()
-        ctx.setFillColor(tgColor(min(1, jc.0 * 0.6 + 0.4), min(1, jc.1 * 0.5 + 0.5), min(1, jc.2 * 0.6 + 0.4), 0.6 * alpha))
-        ctx.addPath(top); ctx.fillPath()
+        ctx.setFillColor(tgColor(jc.0 * 0.45, jc.1 * 0.72, jc.2 * 0.4, 0.6 * alpha))
+        ctx.addPath(side)
+        ctx.fillPath()
+        func plug(_ p: CGPoint, _ rad: CGFloat, _ c: (CGFloat, CGFloat, CGFloat)) {
+            ctx.setFillColor(tgColor(c.0, c.1, c.2, 0.7 * alpha))
+            ctx.fillEllipse(in: CGRect(x: p.x - rad, y: p.y - rad, width: rad * 2, height: rad * 2))
+        }
+        plug(CGPoint(x: back.minX + cr, y: back.minY + cr), cr * 0.95, (min(1, jc.0 * 0.55 + 0.35), min(1, jc.1 * 0.45 + 0.5), min(1, jc.2 * 0.55 + 0.35)))
+        plug(CGPoint(x: back.maxX - cr, y: back.minY + cr), cr * 0.95, (jc.0 * 0.5, jc.1 * 0.68, jc.2 * 0.42))
+        plug(CGPoint(x: back.maxX - cr, y: back.maxY - cr), cr * 0.95, (jc.0 * 0.4, jc.1 * 0.6, jc.2 * 0.36))
+        let front = CGPath(roundedRect: box, cornerWidth: cr, cornerHeight: cr, transform: nil)
         let cs = CGColorSpace(name: CGColorSpace.sRGB)!
         ctx.saveGState()
-        ctx.addPath(CGPath(roundedRect: r, cornerWidth: r.width * 0.08, cornerHeight: r.width * 0.08, transform: nil))
+        ctx.addPath(front)
         ctx.clip()
         if let g = CGGradient(colorsSpace: cs, colors: [tgColor(0.55, 1, 0.5, 0.75 * alpha), tgColor(0.1, 0.7, 0.2, 0.6 * alpha)] as CFArray, locations: [0, 1]) {
-            ctx.drawLinearGradient(g, start: CGPoint(x: r.minX, y: r.minY), end: CGPoint(x: r.maxX, y: r.maxY), options: [])
+            ctx.drawLinearGradient(g, start: CGPoint(x: box.minX, y: box.minY), end: CGPoint(x: box.maxX, y: box.maxY), options: [])
         }
         ctx.setFillColor(tgColor(1, 1, 1, 0.45 * alpha))
-        ctx.fillEllipse(in: CGRect(x: r.minX + r.width * 0.12, y: r.minY + r.height * 0.1, width: r.width * 0.35, height: r.height * 0.16))
-        for i in 0..<5 { /* bulles dans la gelée */
-            let bx = r.minX + tgHash(i * 11) * r.width * 0.8 + r.width * 0.1
-            let by = r.minY + tgHash(i * 13) * r.height * 0.7 + r.height * 0.25
-            let bs = r.width * (0.03 + tgHash(i * 17) * 0.05)
+        ctx.fillEllipse(in: CGRect(x: box.minX + box.width * 0.12, y: box.minY + box.height * 0.1, width: box.width * 0.35, height: box.height * 0.16))
+        for i in 0..<5 {
+            let bx = box.minX + tgHash(i * 11) * box.width * 0.8 + box.width * 0.1
+            let by = box.minY + tgHash(i * 13) * box.height * 0.7 + box.height * 0.25
+            let bs = box.width * (0.03 + tgHash(i * 17) * 0.05)
             ctx.setStrokeColor(tgColor(1, 1, 1, 0.5 * alpha))
             ctx.setLineWidth(1)
             ctx.strokeEllipse(in: CGRect(x: bx, y: by, width: bs, height: bs))
         }
         ctx.restoreGState()
+        ctx.addPath(front)
+        ctx.setStrokeColor(tgColor(min(1, jc.0 + 0.25), min(1, jc.1), min(1, jc.2 + 0.2), 0.9 * alpha))
+        ctx.setLineWidth(max(1.25, cr * 0.16))
+        ctx.strokePath()
+        if thrust > 0.05 || time > 0 {
+            for i in 0..<4 {
+                let u = CGFloat((time * (0.7 + Double(i) * 0.15) + Double(tgHash(i * 3))).truncatingRemainder(dividingBy: 1.3))
+                let s = box.width * (0.05 + 0.04 * CGFloat(i)) * (1 - u / 1.3)
+                let x = box.midX + CGFloat(sin(time + Double(i))) * box.width * 0.2
+                let y = box.minY - u * box.height * (0.35 + thrust)
+                ctx.setFillColor(tgColor(0.55, 1, 0.55, (1 - u / 1.3) * 0.75 * alpha))
+                ctx.fillEllipse(in: CGRect(x: x, y: y, width: s, height: s * 1.3))
+            }
+        }
     }
 
     /// Décor simple de l'île : ciel, soleil, mer, plage, palmiers.
@@ -1778,7 +1834,7 @@ final class GilliganView: NSView, TgPauseAccroche {
         if id == Int(TG_JELLO) {
             let w = CGFloat(sin(t * 10 + Double(r.minX + r.minY) * 0.05)) * 0.05
             let jr = r.insetBy(dx: r.width * w, dy: -r.height * w)
-            drawJelloCube(ctx, jr.insetBy(dx: 1, dy: 1), alpha: alpha)
+            drawJelloCube(ctx, jr.insetBy(dx: 1, dy: 1), alpha: alpha, time: t)
             return
         }
         let c = Self.pieceColors[max(0, min(7, id))]
@@ -2066,7 +2122,7 @@ final class GilliganView: NSView, TgPauseAccroche {
                 tgSphere(ctx, CGRect(x: head.minX - h * 0.02, y: head.minY - h * 0.02, width: h * 0.09, height: h * 0.08), (0.75, 0.75, 0.78))
                 tgSphere(ctx, CGRect(x: head.maxX - h * 0.07, y: head.minY - h * 0.02, width: h * 0.09, height: h * 0.08), (0.75, 0.75, 0.78))
                 let w = CGFloat(sin(t * 12)) * 0.06
-                drawJelloCube(ctx, CGRect(x: body.maxX + h * 0.0, y: armY + h * 0.17, width: h * 0.14 * (1 + w), height: h * 0.14 * (1 - w)), alpha: 1)
+                drawJelloCube(ctx, CGRect(x: body.maxX + h * 0.0, y: armY + h * 0.17, width: h * 0.14 * (1 + w), height: h * 0.14 * (1 - w)), alpha: 1, time: t)
             case 2: /* grain de beauté */
                 ctx.setFillColor(tgColor(0.2, 0.1, 0.05)); ctx.fillEllipse(in: CGRect(x: cx + h * 0.045, y: head.minY + h * 0.165, width: h * 0.012, height: h * 0.012))
             case 4: /* bandeau rouge */

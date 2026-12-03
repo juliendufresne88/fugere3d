@@ -1,0 +1,8 @@
+{
+  "id": "megascans",
+  "provider": "Fab / Quixel Megascans",
+  "status": "en attente du compte de Julien",
+  "drop": ["albedo.png", "normal.png", "roughness.png", "extra.png"],
+  "also": [".jpg"],
+  "effect": "Remplace le détail PBR de la flaque (kind 10). La couleur brune du jeu reste celle de l'instance."
+}

@@ -13,6 +13,7 @@ sed 's#<string>Bloc-Fugeur-3D</string>#<string>Bloc-Fugeur-3D-Staging</string>#'
 cp -c -R macos/music macos/music-v4 "$APP/Contents/Resources/"  # clone APFS, pas d espace disque en plus
 mkdir -p "$APP/Contents/Resources/voices"; cp -f macos/voices/*.mp3 "$APP/Contents/Resources/voices/"
 cp -f macos/intro-blocfugeur-20s.mp4 "$APP/Contents/Resources/intro.mp4"
+if [ -d macos/vfx-assets ]; then mkdir -p "$APP/Contents/Resources/vfx"; cp -R macos/vfx-assets/. "$APP/Contents/Resources/vfx/"; fi
 cp -f macos/intro-blocfugeur-20s.mp4 "$APP/Contents/Resources/intro-blocfugeur-20s.mp4"
 CAP="$PWD/$DIR/captures"
 rm -rf "$CAP"; mkdir -p "$CAP"

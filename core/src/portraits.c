@@ -1000,6 +1000,54 @@ static uint32_t trail_color(int who) {
     }
 }
 
+/* Goutte / grumeau : quadrilatère irrégulier, teintes déjà dans la palette du jeu. */
+static int emit_blob(BfArtQuad *out, int n, int cap, float cx, float cy, float rx, float ry, float rot,
+                     float r, float g, float b, float a) {
+    float c, s, lx[4], ly[4], px[4], py[4];
+    int i;
+    if (a < 0.02f || rx < 0.2f || ry < 0.2f) return n;
+    c = cosf(rot);
+    s = sinf(rot);
+    lx[0] = -rx; ly[0] = -ry * 0.72f;
+    lx[1] = rx * 0.84f; ly[1] = -ry * 0.40f;
+    lx[2] = rx * 0.52f; ly[2] = ry;
+    lx[3] = -rx * 0.68f; ly[3] = ry * 0.58f;
+    for (i = 0; i < 4; i++) {
+        px[i] = cx + lx[i] * c - ly[i] * s;
+        py[i] = cy + lx[i] * s + ly[i] * c;
+    }
+    return emit(out, n, cap, px, py, r, g, b, a);
+}
+
+/* Vomi (vert Jell-O déjà au jeu) et flaque brune (mêmes bruns que la flaque Guiliam),
+   traînée derrière les figurines qui tombent sans fin. */
+static int emit_menu_mess(BfArtQuad *out, int n, int cap, float cx, float cy, float fh, float vox,
+                          float t, unsigned e) {
+    int i;
+    for (i = 0; i < 9; i++) {
+        float k = (float)i / 9.0f;
+        float py = cy - fh * 0.20f - k * fh * 0.95f;
+        float px = cx + sinf(t * 3.1f + (float)i * 0.7f + (float)e) * vox * (1.1f + 2.4f * k);
+        float rot = t * 0.8f + (float)i;
+        float life = 0.82f * (1.0f - k);
+        n = emit_blob(out, n, cap, px, py, vox * (1.5f + 2.2f * k), vox * (2.4f + 1.2f * k), rot,
+                      0.12f, 0.42f, 0.10f, life * 0.55f);
+        n = emit_blob(out, n, cap, px, py - vox * 0.3f, vox * (1.1f + 1.4f * k), vox * (1.8f + k), rot + 0.4f,
+                      0.30f, 0.95f, 0.35f, life);
+        n = emit_blob(out, n, cap, px - vox * 0.2f, py - vox * 0.8f, vox * (0.45f + 0.3f * k), vox * 0.35f, rot,
+                      0.78f, 1.0f, 0.72f, life * 0.7f);
+        if ((i % 3) == 0) {
+            n = emit_blob(out, n, cap, px + vox * 1.4f, py + vox * 0.6f, vox * 1.3f, vox * 0.9f, rot * 1.3f,
+                          0.48f, 0.30f, 0.10f, 0.9f);
+            n = emit_blob(out, n, cap, px + vox * 0.4f, py + vox * 0.2f, vox * 0.7f, vox * 0.45f, rot,
+                          0.66f, 0.46f, 0.20f, 0.85f);
+        }
+    }
+    n = emit_blob(out, n, cap, cx, cy + fh * 0.15f, vox * 4.2f, vox * 1.3f, 0.2f, 0.26f, 0.15f, 0.05f, 0.72f);
+    n = emit_blob(out, n, cap, cx - vox, cy + fh * 0.05f, vox * 1.6f, vox * 0.45f, 0.4f, 1.0f, 0.95f, 0.85f, 0.28f);
+    return n;
+}
+
 static int diamond(BfArtQuad *out, int n, int cap, float x, float y, float s, float r, float g, float b, float a) {
     float px[4], py[4];
     px[0] = x; py[0] = y - s; px[1] = x + s; py[1] = y; px[2] = x; py[2] = y + s; px[3] = x - s; py[3] = y;
@@ -1246,6 +1294,7 @@ int bf_menu_fall(float t, float W, float H, float unit, float spawn_y, BfArtQuad
             }
             bf_face_mood_make(who[e], expr, t + (float)e, 0.48f, &m);
             n += bf_voxel_figure(&m, 1, cx, cy + bob, vox, yaw, pitch, 1.0f, out + n, cap - n);
+            n = emit_menu_mess(out, n, cap, cx, cy + bob, fh, vox, t, (unsigned)e);
 
             if (who[e] == BF_CHAR_MAXIME) {
                 /* nuage de vape « pchhh » à intervalles */
