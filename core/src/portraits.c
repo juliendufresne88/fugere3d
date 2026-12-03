@@ -1353,7 +1353,11 @@ void bf_ui_brick_repel_mode(int strong) {
 }
 
 void bf_ui_brick_offset(float hx, float hy, float mx, float my, float t, float *ox, float *oy) {
-    enum { MAXB = 2048 };
+    /* 8192 : menu d'accueil Retina (cadres + rangées du menu STYLE, une brique
+       tous les ~12 px). À 2048 la brique la plus ancienne était réécrite à
+       chaque image : ressort remis au repos, puis un pas, d'où le scintillement
+       en parcourant les styles. */
+    enum { MAXB = 8192 };
     static struct {
         float hx, hy, x, y, vx, vy, seen, lt;
     } st[MAXB];

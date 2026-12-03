@@ -751,7 +751,10 @@ final class MetalRenderer {
         }
 
         uiTime = snap.time
-        bf_ui_brick_repel_mode(snap.phase == BF_PHASE_TITLE ? 1 : 0)
+        /* Bulle forte (70 px) seulement menu fermé. Liste STYLE ouverte : les
+           cadres d'en dessous restaient dans le rayon et jaillissaient hors de
+           la plaque, en scintillant sur les bords de la liste. */
+        bf_ui_brick_repel_mode(snap.phase == BF_PHASE_TITLE && !snap.styleDdOpen ? 1 : 0)
         /* Menu principal : la bulle du curseur repousse aussi les caractères, les chiffres 0–9 et JOUER (points 9 et 10). */
         uiRepelText = snap.phase == BF_PHASE_TITLE && !MetalRenderer.xflags.contains("rep")
         if iceIntro?.active != true {
@@ -1971,7 +1974,9 @@ final class MetalRenderer {
             case let .fill(r, c, a):
                 quad(r.x, r.y, r.w, r.h, PixelFont.UV(u0: -1, v0: -1, u1: -1, v1: -1), SIMD4(c, a))
             case let .bricks(r, thick, face, light, mortar):
-                strokeBricks(r, thick, face, light, mortar)
+                strokeBricks(r, thick, face, light, mortar, still: false)
+            case let .stillBricks(r, thick, face, light, mortar):
+                strokeBricks(r, thick, face, light, mortar, still: true)
             case let .text(x, y, scale, string, color, maxW, center):
                 if uiRepelText {
                     let ptr = uiPointer()
@@ -2208,15 +2213,19 @@ final class MetalRenderer {
         return SIMD2(Float(p.x * sx), Float(v.drawableSize.height - p.y * sy))
     }
 
-    private func paintSandBrick(_ hx: Float, _ hy: Float, _ bw: Float, _ bh: Float, _ face: SIMD3<Float>, _ light: SIMD3<Float>, alt: Bool) {
-        let ptr = uiPointer()
+    private func paintSandBrick(_ hx: Float, _ hy: Float, _ bw: Float, _ bh: Float, _ face: SIMD3<Float>, _ light: SIMD3<Float>, alt: Bool, still: Bool) {
         var ox: Float = hx
         var oy: Float = hy
-        bf_ui_brick_offset(hx, hy, ptr.x, ptr.y, uiTime, &ox, &oy)
+        if !still {
+            let ptr = uiPointer()
+            bf_ui_brick_offset(hx, hy, ptr.x, ptr.y, uiTime, &ox, &oy)
+        }
         let x = ox - bw * 0.5
         let y = oy - bh * 0.5
-        /* Tremblement visuel d'origine (brillance), conservé avec le décalage. */
-        let shim: Float = Float(0.90 + 0.10 * sin(Double(uiTime) * 2.15 + Double(hx) * 0.04 + Double(hy) * 0.03))
+        /* Tremblement visuel d'origine (brillance), conservé avec le décalage.
+           Cadre figé : brillance constante, sinon les briques d'une rangée
+           de style scintillent hors phase. */
+        let shim: Float = still ? 1 : Float(0.90 + 0.10 * sin(Double(uiTime) * 2.15 + Double(hx) * 0.04 + Double(hy) * 0.03))
         /* Brique plus rouge, d'un rouge plus vif ; la déformation (répulsion) est inchangée. */
         let sand = SIMD3<Float>(0.84, 0.22, 0.14)
         let c = (sand * 0.70 + face * 0.30) * shim * (alt ? 1 : 0.86)
@@ -2234,7 +2243,7 @@ final class MetalRenderer {
         _ = hi
     }
 
-    private func strokeBricks(_ r: UIRect, _ thick: Float, _ face: SIMD3<Float>, _ light: SIMD3<Float>, _ mortar: SIMD3<Float>) {
+    private func strokeBricks(_ r: UIRect, _ thick: Float, _ face: SIMD3<Float>, _ light: SIMD3<Float>, _ mortar: SIMD3<Float>, still: Bool) {
         let t = max(thick, 7)
         let br: Float = max(12, t * 1.55)
         let th: Float = min(max(7, t), min(r.w, r.h) * 0.42)
@@ -2244,8 +2253,8 @@ final class MetalRenderer {
         while x < r.x + r.w - 0.5 {
             let bw = min(br - 1.4, r.x + r.w - x)
             if bw < 3 { break }
-            paintSandBrick(x + bw * 0.5, r.y + th * 0.5, bw, th, face, light, alt: alt)
-            paintSandBrick(x + bw * 0.5, r.y + r.h - th * 0.5, bw, th, face, light, alt: !alt)
+            paintSandBrick(x + bw * 0.5, r.y + th * 0.5, bw, th, face, light, alt: alt, still: still)
+            paintSandBrick(x + bw * 0.5, r.y + r.h - th * 0.5, bw, th, face, light, alt: !alt, still: still)
             x += br
             alt.toggle()
         }
@@ -2254,8 +2263,8 @@ final class MetalRenderer {
         while y < r.y + r.h - th - 0.5 {
             let bh = min(br - 1.4, r.y + r.h - th - y)
             if bh < 3 { break }
-            paintSandBrick(r.x + th * 0.5, y + bh * 0.5, th, bh, face, light, alt: alt)
-            paintSandBrick(r.x + r.w - th * 0.5, y + bh * 0.5, th, bh, face, light, alt: !alt)
+            paintSandBrick(r.x + th * 0.5, y + bh * 0.5, th, bh, face, light, alt: alt, still: still)
+            paintSandBrick(r.x + r.w - th * 0.5, y + bh * 0.5, th, bh, face, light, alt: !alt, still: still)
             y += br
             alt.toggle()
         }

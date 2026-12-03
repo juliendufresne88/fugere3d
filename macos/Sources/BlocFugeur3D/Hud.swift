@@ -41,6 +41,9 @@ enum Mark {
     /* Fond d'un bouton / d'une carte à cadre de briques : calé dans le contour intérieur et étiré
        avec les briques repoussées par le curseur, sans jamais dépasser le contour (point 10). */
     case brickFill(UIRect, Float, SIMD3<Float>, Float)
+    /* Cadre de briques figé (pas de ressort, pas de tremblement). Menu STYLE : les rangées
+       sont trop basses pour la bulle du menu principal, qui les faisait clignoter. */
+    case stillBricks(UIRect, Float, SIMD3<Float>, SIMD3<Float>, SIMD3<Float>)
 }
 
 struct Snap {
@@ -199,11 +202,18 @@ private struct Pen {
         marks.append(.bricks(r, thick, pal.brick, pal.brickLight, pal.mortar))
     }
 
+    /// Plaque opaque + cadre de briques immobile. Le fond ne suit pas le ressort :
+    /// aucune case ne disparaît, et la scène 3D ne transparaît pas.
+    mutating func stillPlate(_ r: UIRect, _ thick: Float, _ bg: SIMD3<Float>, _ pal: CyclePalette) {
+        fill(r, bg, 1)
+        marks.append(.stillBricks(r, thick, pal.brick, pal.brickLight, pal.mortar))
+    }
+
     mutating func label(_ x: Float, _ y: Float, _ points: Float, _ text: String, _ c: SIMD3<Float>, _ maxW: Float = 0, _ center: Bool = false) {
         marks.append(.text(x, y, fs(points), text, c, maxW, center))
     }
 
-    mutating func button(_ id: String, _ r: UIRect, _ text: String, _ pal: CyclePalette, selected: Bool = false, points: Float = 19) {
+    mutating func button(_ id: String, _ r: UIRect, _ text: String, _ pal: CyclePalette, selected: Bool = false, points: Float = 19, stable: Bool = false) {
         let hot = hover == id
         let down = pressed == id
         let focused = focus == id
@@ -217,11 +227,17 @@ private struct Pen {
         if down { bg = bg * 0.82 }
         // Touché = survol, appui, choisi, ou focus Tab.
         let lit = hot || down || focused || (selected && id.hasPrefix("lvl-"))
-        if lit { marks.append(.glow(r, false)) }
+        /* Le halo pulse en transparence : sur le bouton STYLE il laissait voir
+           la scène qui bouge derrière. Le survol reste lisible par la teinte. */
+        if lit && !stable { marks.append(.glow(r, false)) }
         let thick = max(7 as Float, px * 5.5)
-        marks.append(.brickFill(r, thick, bg, 0.96))
-        frame(r, thick, pal)
-        if lit { marks.append(.glow(r, true)) } // contour sous le texte : le libellé reste par-dessus
+        if stable {
+            stillPlate(r, thick, bg, pal)
+        } else {
+            marks.append(.brickFill(r, thick, bg, 0.96))
+            frame(r, thick, pal)
+        }
+        if lit && !stable { marks.append(.glow(r, true)) } // contour sous le texte : le libellé reste par-dessus
         if focused {
             /* Focus Tab : liseré jaune explosion (plus de trace verte hors du contour de briques). */
             let k: Float = 4
@@ -786,7 +802,7 @@ private func titleChrome(_ pen: inout Pen, snap: Snap, settings: PlaySettings, p
     if styleName.isEmpty { styleName = "—" }
     if snap.musicStyle == 24 { styleName = "Aléatoire (\(styleName))" }
     let tuneName = tunePretty(snap.musicIndex)
-    pen.button("style-menu", styleBtn, "STYLE :  \(styleName)  \(tuneName)", pal)
+    pen.button("style-menu", styleBtn, "STYLE :  \(styleName)  \(tuneName)", pal, stable: true)
     pen.label(card.x + cardPad, levelLblY, 17, "NIVEAU DE DÉPART", pal.accent, card.w - cardPad * 2, true)
     withUnsafePointer(to: &tc.level) { ptr in
         ptr.withMemoryRebound(to: BfRect.self, capacity: 10) { buf in
@@ -955,10 +971,13 @@ private func drawStyleDropdown(_ pen: inout Pen, snap: Snap, pal: CyclePalette, 
     bf_dropdown_chrome(W, H, &anchor, snap.styleDdScroll, &dc)
     let box = UIRect(x: dc.box.x, y: dc.box.y, w: dc.box.w, h: dc.box.h)
     let boxThick: Float = 6 * pen.px
-    pen.marks.append(.brickFill(box, boxThick, pal.accent, 0.96))
-    pen.frame(box, boxThick, pal)
-    pen.button("drop-up", UIRect(x: dc.up.x, y: dc.up.y, w: dc.up.w, h: dc.up.h), "^", pal)
-    pen.button("drop-down", UIRect(x: dc.down.x, y: dc.down.y, w: dc.down.w, h: dc.down.h), "v", pal)
+    /* Plaque opaque et immobile. L'ancien brickFill (alpha 0,96, ressort 70 px)
+       découpait chaque rangée en cases qui s'inversaient sous le curseur :
+       le fond 3D et les boutons d'en dessous clignotaient à travers. */
+    let plate = pal.accent * 0.88 + pal.panel * 0.12
+    pen.stillPlate(box, boxThick, plate, pal)
+    pen.button("drop-up", UIRect(x: dc.up.x, y: dc.up.y, w: dc.up.w, h: dc.up.h), "^", pal, stable: true)
+    pen.button("drop-down", UIRect(x: dc.down.x, y: dc.down.y, w: dc.down.w, h: dc.down.h), "v", pal, stable: true)
     let vis = Int(dc.visible)
     let first = Int(dc.first)
     withUnsafePointer(to: &dc.items) { ptr in
@@ -977,10 +996,14 @@ private func drawStyleDropdown(_ pen: inout Pen, snap: Snap, pal: CyclePalette, 
                     gDdAlpha[st] = max(target, gDdAlpha[st] - fade)
                 }
                 let a = gDdAlpha[st]
+                /* 1 = rangée au repos, 0,55 = survol. Avant, cet alpha multipliait
+                   le fond : la scène défilait à travers la ligne. Ici il ne fait
+                   qu'assombrir une plaque opaque. */
+                let hotness = min(1, max(0, (1 - a) / 0.45))
+                let fillC = pal.accent * (1 - 0.40 * hotness) + pal.well * (0.40 * hotness)
                 let r = UIRect(x: rect.x, y: rect.y, w: rect.w, h: rect.h)
                 let itemThick: Float = max(4 as Float, 3 * pen.px)
-                pen.marks.append(.brickFill(r, itemThick, pal.accent, 0.94 * a))
-                pen.frame(r, itemThick, pal)
+                pen.stillPlate(r, itemThick, fillC, pal)
                 let ip = itemThick + 4 * pen.px
                 let innerW = max(0, r.w - ip * 2)
                 let innerH = max(0, r.h - ip * 2)
@@ -991,7 +1014,7 @@ private func drawStyleDropdown(_ pen: inout Pen, snap: Snap, pal: CyclePalette, 
                 }
                 let th = 10 * pen.fs(pts)
                 let ty = r.y + max(ip, min(r.h - ip - th, (r.h - th) * 0.5))
-                pen.label(r.x + ip, ty, pts, name, SIMD3<Float>(0.08 * a, 0.06 * a, 0.04 * a), innerW, true)
+                pen.label(r.x + ip, ty, pts, name, SIMD3<Float>(0.08, 0.06, 0.04), innerW, true)
                 pen.buttons.append(HitButton(id: id, rect: r))
             }
         }

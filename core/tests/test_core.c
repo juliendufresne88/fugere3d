@@ -1181,6 +1181,43 @@ static void test_scores_and_layout(void) {
         (void)ox4; (void)oy4;
         CHECK(fabsf(ox2 - hx) + fabsf(oy2 - hy) > 0.5f);
     }
+    /* Menu STYLE ouvert : des milliers de briques vivent en même temps.
+       Aucune de celles sous le curseur ne doit être réinitialisée (scintillement). */
+    {
+        enum { N = 4000, FR = 45 };
+        float ox, oy, min_d, max_d, cx, cy;
+        int i, f, near_n;
+        bf_ui_brick_repel_mode(1);
+        cx = 20000.0f + 40.0f * 18.0f;
+        cy = 20000.0f + 25.0f * 18.0f;
+        min_d = 1.0e9f;
+        max_d = 0.0f;
+        near_n = 0;
+        for (f = 0; f < FR; f++) {
+            float t = 300.0f + (float)f * 0.016f;
+            for (i = 0; i < N; i++) {
+                float hx = 20000.0f + (float)(i % 80) * 18.0f;
+                float hy = 20000.0f + (float)(i / 80) * 18.0f;
+                float dist;
+                bf_ui_brick_offset(hx, hy, cx, cy, t, &ox, &oy);
+                if (f != FR - 1) continue;
+                dist = sqrtf((hx - cx) * (hx - cx) + (hy - cy) * (hy - cy));
+                /* Sous le curseur la poussée n'a pas de direction : on ne mesure
+                   que les briques proches, là où la bulle doit vraiment déplacer. */
+                if (dist > 8.0f && dist < 40.0f) {
+                    float d = fabsf(ox - hx) + fabsf(oy - hy);
+                    if (d < min_d) min_d = d;
+                    if (d > max_d) max_d = d;
+                    near_n++;
+                }
+            }
+        }
+        CHECK(near_n >= 8);
+        CHECK(max_d > 25.0f);
+        /* Une brique réinitialisée ne s'est écartée que d'un pas (~1 px + tremblement). */
+        CHECK(min_d > 18.0f);
+        bf_ui_brick_repel_mode(0);
+    }
     CHECK(pc.next.x > pc.right.x + 8.0f);
     CHECK(pc.next.x + pc.next.w < pc.right.x + pc.right.w - 8.0f);
     CHECK(pc.next.y > pc.right.y + 80.0f);
