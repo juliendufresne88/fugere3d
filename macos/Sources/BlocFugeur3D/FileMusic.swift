@@ -38,6 +38,8 @@ final class FileMusicPlayer {
     private let coldFade: Float = 0.40
     private let stagingLog = ProcessInfo.processInfo.environment["BF_STAGING_CAPTURE"] != nil
     private var gainLogT = 0.0
+    /// Tant que c'est vrai, `update` ne relance aucune boucle (Tetris Guiliam, Pong 3D).
+    private var silenceHeld = false
     private let logURL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("BlocFugeur3D-complet-20261130/logs/music-fade.log")
     private let v4LogURL = FileManager.default.homeDirectoryForCurrentUser
@@ -388,14 +390,35 @@ final class FileMusicPlayer {
         }
     }
 
-    /// Appelé à chaque image, après bf_game_tick.
+    /// Coupe les lecteurs tout de suite. Le moteur reste prêt pour la reprise.
     func silenceNow() {
         if slotA.active { slotA.node.stop(); slotA.active = false }
         if slotB.active { slotB.node.stop(); slotB.active = false }
+        slotA.waiting = -1
+        slotB.waiting = -1
         fadeMixer.outputVolume = 0
+        if started { engine.mainMixerNode.outputVolume = 0 }
     }
 
-    func update(game: UnsafeMutablePointer<BfGame>) {
+    /// `true` : plus aucune relance tant que Guiliam ou Pong 3D occupe le son.
+    /// `false` : la prochaine `update` redémarre la boucle courante.
+    func holdSilence(_ held: Bool) {
+        let was = silenceHeld
+        silenceHeld = held
+        if held {
+            silenceNow()
+        } else if was {
+            lastSerial = -1
+            lastUpdate = Date()
+        }
+    }
+
+    func update(game: UnsafeMutablePointer<BfGame>, gainTrim: Float = 1) {
+        if silenceHeld {
+            silenceNow()
+            lastUpdate = Date()
+            return
+        }
         bf_music_ensure_loop(game)
         currentBank = Int(bf_music_file_bank(game))
         let now = Date()
@@ -431,7 +454,9 @@ final class FileMusicPlayer {
 
         let rate = Float(bf_music_file_rate(game))
         if abs(timePitch.rate - rate) > 0.0005 { timePitch.rate = rate }
-        fadeMixer.outputVolume = Float(bf_music_file_gain(game)) * 0.9
+        let trim = gainTrim.isFinite ? max(0, gainTrim) : 1
+        if started { engine.mainMixerNode.outputVolume = 1 }
+        fadeMixer.outputVolume = Float(bf_music_file_gain(game)) * trim * 0.9
         if stagingLog {
             gainLogT += dt
             if gainLogT >= 1.0 {

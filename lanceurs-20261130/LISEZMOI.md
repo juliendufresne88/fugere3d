@@ -1,8 +1,8 @@
 # Lanceurs /Applications (30 nov. 2026)
 - /Applications/Bloc-Fugeur 3D.app  (ca.blocfugeur.lanceur)          → ouvre staging-complet/Bloc Fugeur 3D.app
-- /Applications/Tetris Gilligan.app (ca.blocfugeur.lanceur.gilligan) → ouvre le jeu complet avec TG_START=guiliam (entrée directe + intro) ; si le jeu est déjà ouvert : premier plan seulement
+- /Applications/Tetris Gilligan.app (ca.blocfugeur.lanceur.gilligan) → ouvre le jeu complet avec TG_START=guiliam (entrée directe + intro) ; si le jeu est déjà ouvert : notification `ca.blocfugeur.jeu.mode` = gilligan (bascule dans Tetris Guiliam, pas seulement le premier plan)
 - /Applications/Tetris Guiliam.app (ca.blocfugeur.lanceur.guiliam) → même lancement que Tetris Gilligan.app (mode interne `gilligan`, TG_START=guiliam, intro jouée) ; l’ancien lanceur est conservé
-- /Applications/Pong 3D.app         (ca.blocfugeur.lanceur.pong)     → ouvre …/Resources/Pong3D/Pong 3D.app (même appel que les 5 clics Voix)
+- /Applications/Pong 3D.app         (ca.blocfugeur.lanceur.pong)     → ouvre …/Resources/Pong3D/Pong 3D.app ; si Bloc-Fugeur est déjà ouvert, il coupe d'abord sa musique (`mode` = pong)
 Journal : ~/Library/Logs/BlocFugeur-lanceurs.log
 Refaire : swiftc -O -target arm64-apple-macos13.0 -o Lanceur Lanceur.swift && python3 icones.py png && (iconset → icns) && ./faire-lanceurs.sh
 
