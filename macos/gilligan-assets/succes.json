@@ -7,12 +7,12 @@
     {
       "id": "premier_naufrage",
       "nom": "Premier naufrage",
-      "description": "Ton premier game over.",
+      "description": "Ton premier naufrage.",
       "condition": "Premier TG_EV_OVER reçu (toutes parties confondues).",
       "statut": "existant",
       "secret": false,
       "longueur_nom": 16,
-      "longueur_description": 22
+      "longueur_description": 21
     },
     {
       "id": "premiere_ligne",

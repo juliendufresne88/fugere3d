@@ -21,7 +21,7 @@ enum GilliganTextes {
             [GilliganReplique(texte: "Expérience ratée. On reprend !", secs: 2.1), GilliganReplique(texte: "Fin. Mais quelles données !", secs: 2.1), GilliganReplique(texte: "Hum. Je vais revoir mes calculs.", secs: 2.8)],
             [GilliganReplique(texte: "Rideau ! Quelle performance !", secs: 2.0), GilliganReplique(texte: "Fin de scène… je pleure, là.", secs: 2.8), GilliganReplique(texte: "Le public en redemande, tu sais.", secs: 2.8)],
             [GilliganReplique(texte: "Correct, tu feras mieux tantôt.", secs: 2.5), GilliganReplique(texte: "Viens manger de la tarte, va.", secs: 2.8), GilliganReplique(texte: "T'as été super pareil, juré !", secs: 2.5)],
-            [GilliganReplique(texte: "Tombe sept fois, relève-toi huit", secs: 2.5), GilliganReplique(texte: "La défaite est un professeur.", secs: 2.5), GilliganReplique(texte: "Salue le tapis. On recommence.", secs: 2.5)],
+            [GilliganReplique(texte: "Tombe sept fois, lève-toi huit.", secs: 2.5), GilliganReplique(texte: "La défaite est un professeur.", secs: 2.5), GilliganReplique(texte: "Salue le tapis. On recommence.", secs: 2.5)],
             [GilliganReplique(texte: "Rrraaak… Sam est triste… cui.", secs: 2.5), GilliganReplique(texte: "Cui… Encore ? Encore une ?", secs: 2.1), GilliganReplique(texte: "Sam te fait un câlin de plumes !", secs: 3.2), GilliganReplique(texte: "Oups... encore pris sur l'île !", secs: 2.5)],
         ],
         "pause": [
@@ -56,7 +56,7 @@ enum GilliganTextes {
     static let hudSuivant = "SUIVANT"
     static let hudSuivantJello = "SUIVANT : JELL-O !"
     static let pause: [String] = ["Pause ! On jette l'ancre.", "Un verre d'eau, matelot ?", "Le radeau t'attend sur la plage.", "Le Jell-O refroidit au frigo.", "Sam fait une sieste. Chut !", "Mary Ann sort une tarte du four.", "Le Professeur prend des notes.", "Ginger se repoudre le nez.", "Daniel San médite sur le sable.", "P pour repartir, à ton goût."]
-    static let gameOver: [String] = ["NAUFRAGE ! Le radeau a coulé.", "Encore pris sur l'île… cui !", "La pile a touché le ciel.", "Pas grave, on rebâtit demain.", "Le Capitaine ôte sa casquette.", "Même le Jell-O a rien pu faire.", "Tombe sept fois, relève-toi huit", "Mary Ann te garde de la tarte.", "Entrée pour rejouer, matelot !", "L'île te dit : à la prochaine !"]
+    static let gameOver: [String] = ["NAUFRAGE ! Le radeau a coulé.", "Encore pris sur l'île… cui !", "La pile a touché le ciel.", "Pas grave, on rebâtit demain.", "Le Capitaine ôte sa casquette.", "Même le Jell-O a rien pu faire.", "Tombe sept fois, lève-toi huit.", "Mary Ann te garde de la tarte.", "Entrée pour rejouer, matelot !", "L'île te dit : à la prochaine !"]
     static let record: [String] = ["NOUVEAU RECORD ! Bravo !", "Record ! Hissez le pavillon !", "Le meilleur score de l'île !", "Ginger veut ton autographe !", "Sam chante pour toi : cuiii !", "Mary Ann cuit un gâteau géant.", "Le Professeur publie ton score !", "Ceinture noire des blocs !", "Tapis rouge sur la plage !", "Le radeau est presque fini !"]
     /// Sous-titres de l'histoire, par StoryPhase.description (GilliganStory.swift).
     static let sousTitresPhase: [String: String] = [
