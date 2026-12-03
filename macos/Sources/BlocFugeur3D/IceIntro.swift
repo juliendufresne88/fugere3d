@@ -296,4 +296,55 @@ final class IceIntroController {
         guitar.currentTime = 0
         guitar.play()
     }
+
+    /// 1 pendant la chute (comète), puis retour au repos une fois le titre assemblé.
+    func cometThrust() -> Float {
+        let fallStart = Self.creditDuration * 0.35
+        let assembled = Self.creditDuration + Self.fallDuration
+        if elapsed < fallStart { return 0.28 }
+        if elapsed < assembled { return 0.94 }
+        let u = min(1, max(0, (elapsed - assembled) / 1.15))
+        let s = u * u * (3 - 2 * u)
+        return (1 - s) * 0.94
+    }
+
+    /// Caméra et lumières du générique. Les couleurs sont celles déjà utilisées
+    /// (clé 1.35/1.42/1.55, rim 0.55/0.80/1.05, fill 0.16/0.26/0.38) : seule l'intensité bouge.
+    func cinematic() -> (eye: SIMD3<Float>, target: SIMD3<Float>, fov: Float, key: SIMD3<Float>, rim: SIMD3<Float>, fill: SIMD3<Float>, light: SIMD3<Float>) {
+        let t = elapsed
+        let thrust = cometThrust()
+        let credit = Self.creditDuration
+        let assembled = credit + Self.fallDuration
+        func sm(_ x: Float) -> Float { let u = min(1, max(0, x)); return u * u * (3 - 2 * u) }
+        let far = SIMD3<Float>(0.15, 1.35, 21.5)
+        let hunt = SIMD3<Float>(-2.4, -0.85, 12.2)
+        let hero = SIMD3<Float>(0.28, 0.48, 13.4)
+        let eye: SIMD3<Float>
+        let fov: Float
+        if t < credit {
+            let u = sm(t / credit)
+            eye = far + (hunt - far) * (u * 0.28)
+            fov = 30 + u * 3
+        } else if t < assembled {
+            let u = sm((t - credit) / Self.fallDuration)
+            var e = far + (hunt - far) * u
+            e.x += sin(t * 1.6) * 0.32 * thrust
+            e.y += cos(t * 1.05) * 0.18
+            eye = e
+            fov = 33 + thrust * 9
+        } else {
+            let u = sm(min(1, (t - assembled) / max(0.2, Self.rotateDuration)))
+            eye = hunt + (hero - hunt) * u
+            fov = 42 + (31 - 42) * u
+        }
+        let target = SIMD3<Float>(0, sin(t * 0.75) * 0.12, 0)
+        let pulse = 0.84 + 0.26 * sin(t * 2.8) + thrust * 0.42
+        let flash: Float = abs(t - assembled) < 0.32 ? 1 - abs(t - assembled) / 0.32 : 0
+        let key = SIMD3<Float>(1.35, 1.42, 1.55) * (pulse + flash * 0.85)
+        let rim = SIMD3<Float>(0.55, 0.80, 1.05) * (1.05 + thrust * 0.75 + flash * 0.6)
+        let fill = SIMD3<Float>(0.16, 0.26, 0.38) * (1 + 0.35 * sin(t * 0.65))
+        let ang = t * 0.33
+        let light = simd_normalize(SIMD3<Float>(cos(ang) * 0.85, 0.72 + 0.12 * sin(t * 0.9), sin(ang) * 0.5 + 0.45))
+        return (eye, target, fov, key, rim, fill, light)
+    }
 }

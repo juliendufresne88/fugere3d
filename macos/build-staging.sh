@@ -37,4 +37,8 @@ fi
 if [ -f macos/sounds/intro-guitar-note.wav ]; then
     cp -f macos/sounds/intro-guitar-note.wav "$APP/Contents/Resources/intro-guitar-note.wav"
 fi
+if [ -d macos/vfx-assets ]; then
+    mkdir -p "$APP/Contents/Resources/vfx"
+    cp -R macos/vfx-assets/. "$APP/Contents/Resources/vfx/"
+fi
 echo "Application prête : $APP"

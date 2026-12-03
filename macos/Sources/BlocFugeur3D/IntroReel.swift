@@ -1,7 +1,8 @@
 import AVFoundation
 import Cocoa
 
-/// Intro vidéo 1080p (~20 s), uniquement après « Jouer ». Sautable (clic hors boutons, Entrée, Espace, Échap).
+/// Intro vidéo 1080p (~20 s). Au lancement elle suit le générique de glace et
+/// revient au menu. Sautable (clic hors boutons, Entrée, Espace, Échap).
 @MainActor
 final class IntroReelController: NSObject {
     private var player: AVPlayer?
@@ -11,6 +12,8 @@ final class IntroReelController: NSObject {
     private var endTok: NSObjectProtocol?
     private var monitor: Any?
     private var onDone: (() -> Void)?
+    /// Entrée ou Espace : le menu ne doit pas traiter la même touche comme « Jouer ».
+    var onSkipKey: (() -> Void)?
     private var finished = false
     private var paused = false
 
@@ -70,6 +73,9 @@ final class IntroReelController: NSObject {
                 let k = ev.keyCode
                 // 36 entrée, 76 pad entrée, 49 espace, 53 échappement
                 if k != 36 && k != 76 && k != 49 && k != 53 { return ev }
+                if k == 36 || k == 76 || k == 49 {
+                    Task { @MainActor in self.onSkipKey?() }
+                }
                 Task { @MainActor in self.finish() }
                 return nil
             }

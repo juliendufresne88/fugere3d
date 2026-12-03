@@ -140,6 +140,16 @@ final class GameView: MTKView {
     var music = MusicBus()
     var introHold = false
     var iceIntro: IceIntroController?
+    /// Entrée/Espace vient de sauter l'intro : ne pas la laisser activer « Jouer ».
+    var blockMenuOkUntil: CFTimeInterval = 0
+
+    func armMenuOkBlock() {
+        blockMenuOkUntil = CACurrentMediaTime() + 0.55
+    }
+
+    func menuOkBlocked() -> Bool {
+        CACurrentMediaTime() < blockMenuOkUntil
+    }
     private var fpsFrames = 0
     private var fpsStamp = CACurrentMediaTime()
     var afficheFPS = false
@@ -548,6 +558,9 @@ final class GameView: MTKView {
             return
         }
         if gilligan != nil { return }
+        if menuOkBlocked(), (event.keyCode == 36 || event.keyCode == 76 || event.keyCode == 49) {
+            return
+        }
         if !event.isARepeat, event.keyCode == 46, sheet == .none || sheet == .options {
             musicPressed(source: Int32(TG_SRC_KEY))
             return
@@ -559,6 +572,7 @@ final class GameView: MTKView {
         if let ice = iceIntro, ice.active {
             let k = event.keyCode
             if k == 36 || k == 76 || k == 49 || k == 53 {
+                if k == 36 || k == 76 || k == 49 { armMenuOkBlock() }
                 ice.skip()
                 return
             }
@@ -660,7 +674,12 @@ final class GameView: MTKView {
         return super.performKeyEquivalent(with: event)
     }
 
-    override func keyUp(with event: NSEvent) { held.remove(event.keyCode) }
+    override func keyUp(with event: NSEvent) {
+        held.remove(event.keyCode)
+        if event.keyCode == 36 || event.keyCode == 76 || event.keyCode == 49 {
+            blockMenuOkUntil = 0
+        }
+    }
 
     override func mouseMoved(with event: NSEvent) {
         handlePointer(event, moving: true)
@@ -746,11 +765,9 @@ final class GameView: MTKView {
         }
         switch id {
         case "play":
-            if let app = NSApp.delegate as? AppDelegate {
-                app.playCinematicThenStart()
-            } else {
-                bf_game_click(game, Int32(BF_HIT_START))
-            }
+            /* « Jouer » ouvre la présentation des personnages, pas le générique du lancement.
+               Entrée/Espace qui vient de sauter l'intro est avalée dans keyDown. */
+            bf_game_click(game, Int32(BF_HIT_START))
         case "skip":
             pulses.append(UInt32(BF_KEY_OK))
         case "pause":
@@ -1216,12 +1233,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
                     self?.runSecretAutotest(mode)
                 }
             }
-            if ProcessInfo.processInfo.environment["BF_AGENT_VERIFY"] == "1" {
+            let env = ProcessInfo.processInfo.environment
+            if env["BF_AGENT_VERIFY"] == "1" {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { [weak self] in
                     self?.playCinematicThenStart()
                 }
+            } else if startMode != "guiliam", startMode != "gilligan",
+                      (env["TG_AUTOTEST"] ?? "").isEmpty,
+                      env["BF_SKIP_INTRO"] != "1" {
+                DispatchQueue.main.async { [weak self] in
+                    self?.playStartupIntro()
+                }
             }
         }
+    }
+
+    /// Générique de glace puis vidéo, puis le menu titre. Jamais BF_HIT_START.
+    func playStartupIntro() {
+        beginCinematic(thenStart: false)
     }
 
     /// TG_AUTOTEST=key|mouse : 6 appuis à 250 ms d'intervalle, via keyDown / mouseDown+mouseUp réels.
@@ -1295,16 +1324,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
         }
     }
 
-    /// L'intro (carton Crackheads + titre de glace, puis vidéo 20 s, puis présentation 3D)
-    /// ne part qu'après « Jouer », jamais au lancement.
+    /// Vérification agent : générique puis la partie. Le lancement normal passe par playStartupIntro.
     func playCinematicThenStart() {
+        beginCinematic(thenStart: true)
+    }
+
+    private func beginCinematic(thenStart: Bool) {
         if introReel != nil { return }
         if view.iceIntro?.active == true { return }
-        guard let window, let game = view.game else { return }
+        guard view.game != nil else { return }
         var v = BfView()
-        bf_view(game, &v)
+        bf_view(view.game, &v)
         guard v.phase == BF_PHASE_TITLE else {
-            bf_game_click(game, Int32(BF_HIT_START))
+            if thenStart, let game = view.game {
+                bf_game_click(game, Int32(BF_HIT_START))
+            }
             return
         }
         view.introHold = true
@@ -1317,37 +1351,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
             guard let self else { return }
             self.view.iceIntro = nil
             self.view.renderer.iceIntro = nil
-            self.presentLegacyIntroVideo()
+            self.presentLegacyIntroVideo(thenStart: thenStart)
         }
     }
 
     /// Vidéo d'intro existante (voix), lancée seulement après le générique de glace,
     /// pour que la note de guitare et la bande-son de la vidéo ne se chevauchent pas.
-    func presentLegacyIntroVideo() {
-        guard let window, let game = view.game else { return }
+    func presentLegacyIntroVideo(thenStart: Bool) {
+        guard let window, view.game != nil else { return }
         guard IntroReelController.movieURL() != nil else {
-            view.introHold = false
-            view.music.apply(style: view.settings.style, musicOn: view.settings.musicOn, voiceOn: view.settings.voiceOn, volume: view.settings.volume, game: view.game)
-            bf_game_click(game, Int32(BF_HIT_START))
-            activateAndFocus()
+            finishCinematic(thenStart: thenStart)
             return
         }
         view.introHold = true
         view.music.apply(style: view.settings.style, musicOn: false, voiceOn: view.settings.voiceOn, volume: view.settings.volume, game: view.game)
         let reel = IntroReelController()
         introReel = reel
+        reel.onSkipKey = { [weak self] in
+            self?.view?.armMenuOkBlock()
+        }
         reel.present(over: window) { [weak self] in
             guard let self else { return }
-            self.view.introHold = false
-            self.view.music.apply(style: self.view.settings.style, musicOn: self.view.settings.musicOn, voiceOn: self.view.settings.voiceOn, volume: self.view.settings.volume, game: self.view.game)
             self.introReel = nil
-            if let g = self.view.game {
-                bf_game_click(g, Int32(BF_HIT_START))
-            }
-            self.activateAndFocus()
-            DispatchQueue.main.async { self.activateAndFocus() }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self.activateAndFocus() }
+            self.finishCinematic(thenStart: thenStart)
         }
+    }
+
+    /// Fin du générique. thenStart est réservé à BF_AGENT_VERIFY : le lancement reste sur le titre.
+    private func finishCinematic(thenStart: Bool) {
+        view.introHold = false
+        view.music.apply(style: view.settings.style, musicOn: view.settings.musicOn, voiceOn: view.settings.voiceOn, volume: view.settings.volume, game: view.game)
+        if thenStart, let g = view.game {
+            bf_game_click(g, Int32(BF_HIT_START))
+        }
+        activateAndFocus()
+        DispatchQueue.main.async { [weak self] in self?.activateAndFocus() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in self?.activateAndFocus() }
     }
 
     func activateAndFocus() {

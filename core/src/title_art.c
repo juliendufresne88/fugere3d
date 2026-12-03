@@ -803,8 +803,10 @@ static void draw_joint(Art *a, float t) {
         float fy = cy - 0.55f * sc - fh;
         float fr = 1.0f, fg = 0.28f + 0.55f * flick, fb = 0.05f + 0.12f * flick;
         if (i & 1) { fg = 0.55f + 0.40f * flick; fb = 0.10f; }
+        disc(a, fx, fy + fh * 0.55f, fw * 1.45f, fr, fg, fb, 0.22f * flick, 3);
         disc(a, fx, fy + fh * 0.35f, fw, fr, fg, fb, 0.75f + 0.20f * flick, 4);
         disc(a, fx, fy, fw * 0.55f, 1.0f, 0.92f, 0.45f, 0.65f * flick, 3);
+        disc(a, fx, fy - fh * 0.08f, fw * 0.28f, 1.0f, 0.97f, 0.72f, 0.40f * flick, 2);
     }
     rect(a, x1 + 0.55f * sc, cy - 1.05f * sc, 1.25f * sc, 2.1f * sc, 0.95f + 0.05f * glow, 0.22f + 0.25f * glow, 0.04f, 1.0f, BF_ART_TINT_NONE);
     rect(a, x1 + 0.85f * sc, cy - 0.65f * sc, 0.70f * sc, 1.25f * sc, 1.0f, 0.62f + 0.32f * glow, 0.16f + 0.28f * glow, 1.0f, BF_ART_TINT_NONE);
@@ -831,8 +833,13 @@ static void draw_joint(Art *a, float t) {
 }
 
 static void puff(Art *a, float x, float y, float rad, float shade, float al, int halo) {
+    float core = al * 1.12f;
+    if (core > 0.88f) core = 0.88f;
     if (halo) disc(a, x, y, rad * 1.45f, shade, shade, shade + 0.02f, al * 0.28f, 4);
+    /* Halo large puis cœur plus dense : le blanc de la boucane reste le même, le volume se lit. */
+    disc(a, x, y, rad * 1.28f, shade, shade, shade + 0.02f, al * 0.34f, 3);
     disc(a, x, y, rad, shade, shade, shade + 0.03f, al, rad > 2.6f ? 5 : rad > 1.3f ? 4 : 3);
+    disc(a, x, y, rad * 0.42f, shade, shade, shade + 0.04f, core, 2);
 }
 
 static void draw_smoke(Art *a, float t) {

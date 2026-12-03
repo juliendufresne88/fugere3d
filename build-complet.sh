@@ -96,6 +96,7 @@ build() {
     mkdir -p "$APP/Contents/Resources/personnages"
     cp -f macos/personnages-v3-assets/personnages/*.{tgm,png,json} "$APP/Contents/Resources/personnages/"
     mkdir -p "$APP/Contents/Resources/particules"; cp -f macos/particules-assets/* "$APP/Contents/Resources/particules/"
+    mkdir -p "$APP/Contents/Resources/vfx"; cp -R macos/vfx-assets/. "$APP/Contents/Resources/vfx/"
     mkdir -p "$APP/Contents/Resources/camera-gags-3d"; cp -f macos/camera-gags-3d-assets/* "$APP/Contents/Resources/camera-gags-3d/"
     python3 tools-gilligan/elevenlabs-integrer.py --review audio-review --app "$APP" || { echo "ElevenLabs : copie échouée"; exit 1; }
     if [ -d "macos/pong3d-embarque/Pong 3D.app" ]; then

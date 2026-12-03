@@ -159,13 +159,70 @@ float3 hueShift(float3 c, float deg) {
     return c * co + cross(k, c) * s + k * dot(k, c) * (1.0 - co);
 }
 
+float3 gelWarp(float3 p, float time, float phase, float thrust) {
+    float w = sin(time * 8.2 + p.y * 6.4 + phase);
+    float w2 = cos(time * 6.3 + p.x * 5.1 + phase * 1.3);
+    p.x += w * 0.055 * (0.35 + abs(p.y));
+    p.z += w2 * 0.042;
+    p.y += sin(time * 9.4 + p.z * 4.2) * 0.030;
+    p.y += p.y * thrust * 0.55;
+    p.x *= 1.0 - thrust * 0.14;
+    p.z *= 1.0 - thrust * 0.20;
+    return p;
+}
+
+float4 placeInstance(float3 lp, float3 nrm, constant Uniforms &u, Instance it, thread float3 &wn) {
+    float kind = it.mat.z;
+    float4 w;
+    if (kind > 10.5 && kind < 12.5) {
+        float3 center = it.model[3].xyz;
+        float sx = length(it.model[0].xyz);
+        float sy = length(it.model[1].xyz);
+        float3 toCam = u.camera.xyz - center;
+        float3 fwd = length(toCam) > 1e-4 ? normalize(toCam) : float3(0.0, 0.0, 1.0);
+        float3 upv = float3(0.0, 1.0, 0.0);
+        if (abs(dot(upv, fwd)) > 0.96) upv = float3(1.0, 0.0, 0.0);
+        float3 right = normalize(cross(upv, fwd));
+        upv = cross(fwd, right);
+        w = float4(center + right * lp.x * sx + upv * lp.y * sy, 1.0);
+        wn = fwd;
+        return w;
+    }
+    w = it.model * float4(lp, 1.0);
+    wn = (it.model * float4(nrm, 0.0)).xyz;
+    if (kind > 2.5 && kind < 3.5) {
+        float thrust = saturate(it.mat.y);
+        if (thrust > 0.001) {
+            float3 c = it.model[3].xyz;
+            float3 rel = w.xyz - c;
+            w.y += rel.y * thrust * 0.85;
+            w.x = c.x + (w.x - c.x) * (1.0 - 0.16 * thrust);
+            w.z = c.z + (w.z - c.z) * (1.0 - 0.20 * thrust);
+            w.y += sin(u.params.x * 17.0 + rel.y * 6.0) * thrust * 0.045;
+            wn.y *= 1.0 / (1.0 + thrust * 0.85);
+        }
+    }
+    return w;
+}
+
 vertex VOut cubeVS(VIn in [[stage_in]], constant Uniforms &u [[buffer(1)]], const device Instance *inst [[buffer(2)]], uint iid [[instance_id]]) {
     Instance it = inst[iid];
+    float kind = it.mat.z;
+    float3 lp = in.pos;
+    float3 nrm = in.nrm;
+    if (kind > 2.5 && kind < 3.5) {
+        float thrust = saturate(it.mat.y);
+        float phase = it.model[3].x * 2.7 + it.model[3].z;
+        lp = gelWarp(lp, u.params.x, phase, thrust);
+        nrm.x += sin(u.params.x * 8.2 + lp.y * 6.0) * 0.22 * (0.35 + thrust);
+        nrm = normalize(nrm);
+    }
+    float3 wn;
+    float4 w = placeInstance(lp, nrm, u, it, wn);
     VOut o;
-    float4 w = it.model * float4(in.pos, 1.0);
     o.pos = u.viewProj * w;
     o.world = w.xyz;
-    o.nrm = (it.model * float4(in.nrm, 0.0)).xyz;
+    o.nrm = wn;
     o.local = in.pos;
     o.center = it.model[3].xyz;
     o.color = it.color;
@@ -174,11 +231,18 @@ vertex VOut cubeVS(VIn in [[stage_in]], constant Uniforms &u [[buffer(1)]], cons
 }
 vertex VOut shadowVS(VIn in [[stage_in]], constant Uniforms &u [[buffer(1)]], const device Instance *inst [[buffer(2)]], uint iid [[instance_id]]) {
     Instance it = inst[iid];
+    float kind = it.mat.z;
+    float3 lp = in.pos;
+    float3 nrm = in.nrm;
+    if (kind > 2.5 && kind < 3.5) {
+        lp = gelWarp(lp, u.params.x, it.model[3].x * 2.7 + it.model[3].z, saturate(it.mat.y));
+    }
+    float3 wn;
+    float4 w = placeInstance(lp, nrm, u, it, wn);
     VOut o;
-    float4 w = it.model * float4(in.pos, 1.0);
     o.pos = u.lightVP * w;
     o.world = w.xyz;
-    o.nrm = in.nrm;
+    o.nrm = wn;
     o.local = in.pos;
     o.center = it.model[3].xyz;
     o.color = it.color;
@@ -186,7 +250,33 @@ vertex VOut shadowVS(VIn in [[stage_in]], constant Uniforms &u [[buffer(1)]], co
     return o;
 }
 
-fragment GOut cubePS(VOut i [[stage_in]], constant Uniforms &u [[buffer(1)]], depth2d<float> shadowMap [[texture(0)]]) {
+float vfxSlot(float kind) {
+    if (kind > 2.5 && kind < 3.5) return 0.0;
+    if (kind > 9.5 && kind < 10.5) return 2.0;
+    if (kind > 8.5 && kind < 9.5) return 3.0;
+    if (kind > 6.5 && kind < 8.5) return 1.0;
+    return -1.0;
+}
+
+float4 vfxTex(texture2d<float> atlas, float slot, float map, float2 uv) {
+    constexpr sampler s(filter::linear, address::clamp_to_edge);
+    float2 p = float2((map + saturate(uv.x)) / 4.0, (slot + saturate(uv.y)) / 4.0);
+    return atlas.sample(s, p);
+}
+
+float4 flipSample(texture2d<float> tex, float2 uv, float time, float fps) {
+    constexpr sampler s(filter::linear, address::clamp_to_edge);
+    float cols = 8.0;
+    float rows = 2.0;
+    float n = cols * rows;
+    float idx = floor(fmod(max(time, 0.0) * fps, n));
+    float col = fmod(idx, cols);
+    float row = floor(idx / cols);
+    float2 cell = (float2(col, row) + saturate(uv)) / float2(cols, rows);
+    return tex.sample(s, cell);
+}
+
+fragment GOut cubePS(VOut i [[stage_in]], constant Uniforms &u [[buffer(1)]], depth2d<float> shadowMap [[texture(0)]], texture2d<float> vfxPbr [[texture(1)]], texture2d<float> vfxFire [[texture(2)]], texture2d<float> vfxSmoke [[texture(3)]]) {
     float3 n = normalize(i.nrm);
     float3 v = normalize(u.camera.xyz - i.world);
     float3 l = normalize(u.lightDir.xyz);
@@ -227,27 +317,80 @@ fragment GOut cubePS(VOut i [[stage_in]], constant Uniforms &u [[buffer(1)]], de
     if (u.params.w > 0.5) col = hueShift(col, u.params.y * 0.35);
     GOut o;
     float kind = i.mat.z;
+    if (kind > 10.5 && kind < 12.5) {
+        /* Panneau feu (12) ou fumée (11), face caméra. Flipbook 8×2, sinon pastille. */
+        bool fire = kind > 11.5;
+        float2 uv = i.local.xy + 0.5;
+        float4 s = float4(0.0);
+        if (fire && vfxFire.get_width() > 8) s = flipSample(vfxFire, uv, u.params.x, 12.0);
+        if (!fire && vfxSmoke.get_width() > 8) s = flipSample(vfxSmoke, uv, u.params.x, 8.0);
+        if (fire) {
+            float heat = max(s.a, max(s.r, max(s.g, s.b)));
+            if (vfxFire.get_width() <= 8) heat = saturate(1.0 - length(i.local.xy) * 1.7);
+            float3 hot = float3(1.0, 0.92, 0.45);
+            float3 flame = albedo * heat + hot * pow(saturate(heat), 2.0) * 0.55;
+            o.color = float4(flame, 1.0);
+        } else {
+            float cover = s.a;
+            float shade = max(s.r, max(s.g, s.b));
+            if (vfxSmoke.get_width() <= 8) {
+                cover = saturate(1.0 - length(i.local.xy) * 1.45) * saturate(i.color.a + 0.25);
+                shade = 1.0;
+            }
+            o.color = float4(albedo * max(shade, 0.35), cover);
+        }
+        o.normd = float4(n * 0.5 + 0.5, length(u.camera.xyz - i.world));
+        return o;
+    }
     if (kind > 6.5) {
-        /* Gouttelettes : sphère (7) ou larme (8), arrondies, légèrement translucides. */
+        /* 7 sphère vomi, 8 larme vomi, 9 goutte de gelée, 10 grumeau / flaque. */
         float3 qp = i.local;
-        if (kind > 7.5) {
+        bool tear = kind > 7.5 && kind < 8.5;
+        bool lump = kind > 9.5;
+        if (tear) {
             float t = saturate(i.local.y * 0.9 + 0.55);
             qp.xz /= max(0.12, mix(0.28, 0.50, t));
             qp.y = (i.local.y + 0.08) / 0.58;
         } else {
             qp /= 0.50;
+            if (lump) {
+                qp.x += 0.08 * sin(qp.y * 9.0 + qp.z * 6.0);
+                qp.z += 0.06 * cos(qp.x * 8.0);
+            }
         }
         float d = min(length(qp), 1.0);
-        /* Pas de discard : le maillage est déjà un cube arrondi ; la normale sphérique suffit. */
         float3 nw = i.world - i.center;
         float nlen = length(nw);
         float3 sn = nlen > 1e-5 ? nw / nlen : normalize(i.nrm);
         if (dot(sn, v) < 0.0) sn = -sn;
         float ndv = saturate(dot(sn, v));
-        float3 glow = albedo * (0.40 + 0.90 * ndv) + albedo * max(i.color.a, 0.0);
-        float fres = pow(1.0 - ndv, 1.4);
-        glow += float3(0.15, 0.55, 0.10) * fres;
-        float alpha = saturate((1.0 - d) * 1.7) * (kind > 7.5 ? 0.72 : 0.88);
+        float slot = vfxSlot(kind);
+        float2 duv = fract(i.local.xy * 0.5 + 0.5 + float2(0.0, u.params.x * 0.06));
+        if (slot >= 0.0 && vfxPbr.get_width() > 8) {
+            float4 nr = vfxTex(vfxPbr, slot, 1.0, duv);
+            if (nr.a > 0.5) {
+                float3 ts = nr.xyz * 2.0 - 1.0;
+                sn = normalize(sn + float3(ts.x, ts.y, 0.0) * 0.28);
+                ndv = saturate(dot(sn, v));
+            }
+        }
+        float3 glow;
+        float alpha;
+        if (lump) {
+            glow = albedo * (0.55 + 0.9 * ndv) * (0.72 + 0.28 * ndv);
+            glow += float3(1.0, 0.95, 0.85) * pow(ndv, 16.0) * 0.55;
+            alpha = saturate((1.0 - d) * 1.5) * 0.92;
+        } else if (kind > 8.5) {
+            glow = albedo * (0.42 + 1.05 * ndv);
+            glow += float3(0.85, 0.95, 1.0) * pow(ndv, 22.0);
+            glow += albedo * pow(1.0 - ndv, 1.8) * 0.55;
+            alpha = saturate((1.0 - d) * 1.6) * 0.80;
+        } else {
+            glow = albedo * (0.40 + 0.90 * ndv) + albedo * max(i.color.a, 0.0);
+            glow += float3(0.15, 0.55, 0.10) * pow(1.0 - ndv, 1.4);
+            glow += float3(1.0) * pow(ndv, 18.0) * 0.35;
+            alpha = saturate((1.0 - d) * 1.7) * (tear ? 0.72 : 0.88);
+        }
         o.color = float4(glow, max(alpha, 0.22));
         o.normd = float4(sn * 0.5 + 0.5, length(u.camera.xyz - i.world));
         return o;
@@ -257,6 +400,40 @@ fragment GOut cubePS(VOut i [[stage_in]], constant Uniforms &u [[buffer(1)]], de
     } else if (kind > 4.5) {
         /* Matériau non éclairé : parois du puits restent noir franc. */
         o.color = float4(albedo, 1.0);
+    } else if (kind > 2.5 && kind < 3.5) {
+        /* Gélatine du générique : mêmes teintes que les éclats, volume translucide. */
+        float2 guv = fract(i.local.xz * 0.5 + 0.5 + float2(u.params.x * 0.03, 0.0));
+        float3 gn = n;
+        float roughG = rough;
+        if (vfxPbr.get_width() > 8) {
+            float4 alb = vfxTex(vfxPbr, 0.0, 0.0, guv);
+            float4 nr = vfxTex(vfxPbr, 0.0, 1.0, guv);
+            float4 rg = vfxTex(vfxPbr, 0.0, 2.0, guv);
+            if (alb.a > 0.5) {
+                float luma = dot(alb.rgb, float3(0.299, 0.587, 0.114));
+                albedo *= mix(0.88, 1.12, saturate(luma));
+            }
+            if (nr.a > 0.5) {
+                float3 ts = nr.xyz * 2.0 - 1.0;
+                gn = normalize(n + float3(ts.x, ts.y, 0.0) * 0.30);
+            }
+            if (rg.a > 0.5) roughG = saturate(rg.r);
+        }
+        float NoLg = saturate(dot(gn, l));
+        float NoVg = saturate(dot(gn, v));
+        float3 hg = normalize(l + v);
+        float fres = pow(saturate(1.0 - NoVg), 2.05);
+        float spark = saturate(i.color.a);
+        float specG = pow(saturate(dot(gn, hg)), mix(48.0, 16.0, roughG));
+        float3 gel = albedo * (0.34 + 0.66 * (0.30 + 0.70 * NoLg));
+        gel += float3(0.62, 0.86, 1.0) * fres * 0.95;
+        gel += float3(0.10, 0.18, 0.28) * (1.0 - NoLg) * 0.40;
+        gel += float3(0.85, 0.95, 1.0) * (spark * 0.65 + specG * 0.55);
+        gel *= mix(0.78, 1.0, shade);
+        float alpha = mix(0.58, 0.90, saturate(fres * 0.65 + NoLg * 0.22 + spark * 0.2));
+        o.color = float4(gel, alpha);
+        o.normd = float4(gn * 0.5 + 0.5, length(u.camera.xyz - i.world));
+        return o;
     } else if (kind > 1.5 && kind < 2.5) {
         /* Glace pilée : fresnel, spéculaire, translucidité, givre. */
         float fres = pow(saturate(1.0 - NoV), 1.55);
@@ -426,9 +603,12 @@ final class MetalRenderer {
     let uniforms: MTLBuffer
     let uiVerts: MTLBuffer
     let font: MTLTexture
+    let vfxPbr: MTLTexture
+    let vfxFire: MTLTexture
+    let vfxSmoke: MTLTexture
     let atlas: PixelFont.Atlas
     let frames = 3
-    let maxInst = 16000
+    let maxInst = 48000
     static let testPointer: [Float]? = ProcessInfo.processInfo.environment["BF_TEST_POINTER"].map { $0.split(separator: ",").compactMap { Float($0) } }
     static let xflags = ProcessInfo.processInfo.environment["BF_X"] ?? ""
     var dbgInstTotal = 0
@@ -603,6 +783,10 @@ final class MetalRenderer {
         built.pixels.withUnsafeBytes { raw in
             font.replace(region: MTLRegionMake2D(0, 0, built.width, built.height), mipmapLevel: 0, withBytes: raw.baseAddress!, bytesPerRow: built.width * 4)
         }
+        let vfx = VfxLibrary.make(device: device)
+        vfxPbr = vfx.pbr
+        vfxFire = vfx.fire
+        vfxSmoke = vfx.smoke
         let sd = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .depth32Float, width: 2048, height: 2048, mipmapped: false)
         sd.usage = [.renderTarget, .shaderRead]
         sd.storageMode = .private
@@ -909,6 +1093,9 @@ final class MetalRenderer {
         if pipe !== shadowPipe {
             enc.setFragmentBuffer(uniforms, offset: uni, index: 1)
             if let shadowMap { enc.setFragmentTexture(shadowMap, index: 0) }
+            enc.setFragmentTexture(vfxPbr, index: 1)
+            enc.setFragmentTexture(vfxFire, index: 2)
+            enc.setFragmentTexture(vfxSmoke, index: 3)
         }
         enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: meshCount, instanceCount: count)
     }
@@ -958,25 +1145,25 @@ final class MetalRenderer {
     func prepareCamera(game: UnsafeMutablePointer<BfGame>, snap: Snap, pal: CyclePalette, aspect: Float, screenW: Float, screenH: Float, playHole: UIRect) {
         if let ice = iceIntro, ice.active {
             _ = (game, snap, playHole, screenW, screenH)
-            let eye: [Float] = [0, 0.35, 15.5]
-            let target: [Float] = [0, 0.1, 0]
+            let shot = ice.cinematic()
+            let eye = [shot.eye.x, shot.eye.y, shot.eye.z]
+            let target = [shot.target.x, shot.target.y, shot.target.z]
             let up: [Float] = [0, 1, 0]
             let viewM = look(eye, target, up)
-            let proj = perspective(32, aspect, 0.12, 160)
-            let lightEye: [Float] = [9, 16, 18]
+            let proj = perspective(shot.fov, aspect, 0.12, 160)
+            let lightEye = [shot.light.x * 18, shot.light.y * 18, shot.light.z * 18]
             let lightAt: [Float] = [0, 0, 0]
             let lightUp: [Float] = [0, 1, 0]
             let lightVP = mulMat(ortho(36, 36, 1, 80), look(lightEye, lightAt, lightUp))
-            let key = simd_normalize(SIMD3<Float>(lightEye[0] - lightAt[0], lightEye[1] - lightAt[1], lightEye[2] - lightAt[2]))
             pendingUni = GPUUniforms(
                 viewProj: mat4(mulMat(proj, viewM)),
                 lightVP: mat4(lightVP),
-                camera: SIMD4(eye[0], eye[1], eye[2], 1),
-                lightDir: SIMD4(key, 0),
-                lightColor: SIMD4(1.35, 1.42, 1.55, 0),
+                camera: SIMD4(shot.eye, 1),
+                lightDir: SIMD4(shot.light, 0),
+                lightColor: SIMD4(shot.key, 0),
                 fillDir: SIMD4(simd_normalize(SIMD3<Float>(-0.35, 0.22, 0.60)), 0),
-                fillColor: SIMD4(0.16, 0.26, 0.38, 0),
-                rimColor: SIMD4(0.55, 0.80, 1.05, 0),
+                fillColor: SIMD4(shot.fill, 0),
+                rimColor: SIMD4(shot.rim, 0),
                 params: SIMD4(ice.elapsed, 0, 0, 0),
                 palA: SIMD4(pal.bg, 1),
                 palB: SIMD4(pal.motif, 1),
@@ -1437,6 +1624,15 @@ final class MetalRenderer {
                 }
                 /* Halo translucide plus large (gouttelette « humide »). */
                 push(&trans, trs(pos.x, pos.y, pos.z, 0, 0, rz, sz * (fil ? 1.1 : 2.15), sz * (fil ? 3.6 : 2.15), sz * (fil ? 1.1 : 2.15)), halo, 0.25, 0, fil ? 8 : 7, -1, 0.42 * fade)
+                if k % 5 == 0 {
+                    let chunk = SIMD3<Float>(0.48, 0.30, 0.10)
+                    let hi = SIMD3<Float>(0.66, 0.46, 0.20)
+                    push(&trans, trs(pos.x, pos.y - sz, pos.z, 0, 0, rz, sz * 1.35, sz * 0.55, sz * 1.05), chunk, 0.22, 0, 10, -1, 0.05)
+                    push(&trans, trs(pos.x + sz * 0.2, pos.y - sz * 0.25, pos.z, 0, 0, 0, sz * 0.62, sz * 0.42, sz * 0.62), hi, 0.18, 0, 10, -1, 0.08)
+                }
+                if k % 7 == 0 {
+                    push(&trans, trs(pos.x, pos.y - sz * 1.5, pos.z, 0, 0, rz, sz * 2.3, sz * 0.26, sz * 1.7), SIMD3<Float>(0.26, 0.15, 0.05), 0.2, 0, 10, -1, 0.02)
+                }
             }
             /* Retour de vomi : taches sur le visage (liées à la tête, donc visibles selon la rotation). */
             if c == cyc, fallRand(sd, 21) < 0.5, tt > 0.62 {
@@ -2392,13 +2588,49 @@ final class MetalRenderer {
     }
 
     private func addIceIntroScene(_ ice: IceIntroController) {
-        /* Dalle sombre pour poser une ombre douce sous le titre de glace. */
+        let thrust = ice.cometThrust()
+        let t = ice.elapsed
+        /* Dalle sombre pour poser une ombre douce sous le titre. */
         push(&opaque, trs(0, -3.35, 0, 0, 0, 0, 48, 0.22, 48), SIMD3<Float>(0.035, 0.04, 0.05), 0.95, 0, 5, -1, 0)
-        for s in ice.shards() {
-            if s.transparent {
-                push(&trans, trs(s.x, s.y, s.z, s.rx, s.ry, s.rz, s.sx, s.sy, s.sz), s.rgb, s.rough, s.metal, 2, -1, s.emis)
-            } else {
-                push(&opaque, trs(s.x, s.y, s.z, s.rx, s.ry, s.rz, s.sx, s.sy, s.sz), s.rgb, s.rough, s.metal, 0, 1, s.emis)
+        let shards = ice.shards()
+        var drops = 0
+        for (i, s) in shards.enumerated() {
+            push(&trans, trs(s.x, s.y, s.z, s.rx, s.ry, s.rz, s.sx, s.sy, s.sz), s.rgb, 0.07, thrust, 3, -1, s.emis)
+            if drops < 160, thrust > 0.2, i % 17 == 0 {
+                let back = 0.35 + Float(i % 5) * 0.18
+                let jx = (aptHash(i &* 3 + 1) - 0.5) * 0.55
+                let jz = (aptHash(i &* 5 + 2) - 0.5) * 0.40
+                let drop = max(s.sx, s.sy) * (0.28 + aptHash(i &* 9) * 0.4)
+                push(&trans, trs(s.x + jx, s.y + back + thrust * 0.75, s.z + jz, 0, 0, 0, drop, drop * (1.15 + thrust * 0.8), drop), s.rgb, 0.06, 0, 9, -1, s.emis)
+                drops += 1
+            }
+        }
+        if thrust > 0.15 {
+            for i in 0..<28 {
+                let h = aptHash(i &* 17 + 90)
+                let x = (h - 0.5) * 26
+                let y = (aptHash(i &* 13 + 4) - 0.5) * 16 + sin(t * 6 + h * 8) * 1.2
+                let z = -1.5 - aptHash(i &* 11) * 6
+                let len = 0.8 + thrust * 3.4
+                push(&trans, trs(x, y, z, 0, 0, 0.15, 0.03 + h * 0.02, len, 0.03), SIMD3<Float>(0.90, 0.96, 1.0), 0.4, 0, 1, -1, 0.2)
+            }
+            for i in 0..<12 {
+                let h = aptHash(i &* 19 + 40)
+                let x = (h - 0.5) * 10
+                let y = 2.4 + Float(i) * 0.32 * max(thrust, 0.35)
+                let z = (aptHash(i &* 23) - 0.5) * 3
+                let s = 0.55 + h * 0.85
+                push(&trans, trs(x, y, z, 0, 0, 0, s * 1.35, s * 1.7, 0.2), SIMD3<Float>(1, 1, 1), 0.9, 0, 11, -1, 0.55)
+            }
+        }
+        if thrust > 0.45 {
+            for i in 0..<8 {
+                let h = aptHash(i &* 29 + 7)
+                let x = (h - 0.5) * 3.2
+                let y = -1.8 - Float(i) * 0.26
+                let z = 0.3 + h * 0.8
+                let s = 0.32 + h * 0.5
+                push(&bits, trs(x, y, z, 0, 0, 0, s, s * 1.55, 0.2), SIMD3<Float>(1.0, 0.42, 0.05), 0.4, 0, 12, -1, 0.8)
             }
         }
     }
