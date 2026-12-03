@@ -60,6 +60,8 @@ int bf_menu_decor(float t, float W, float H, float unit, BfArtQuad *out, int cap
 #endif
 void bf_ui_brick_offset(float hx, float hy, float mx, float my, float t, float *ox, float *oy);
 void bf_ui_brick_repel_mode(int strong); /* 1 = menu principal (fort), 0 = doux */
+/* Briques de cadre vivantes et nombre d'éjections (réécriture d'un slot plein). */
+void bf_ui_brick_stats(int *used, int *evicted);
 /* Pulsation de la brillance jaune des boutons touchés : 0 .. 1, continue. */
 float bf_ui_glow(float t);
 

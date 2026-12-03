@@ -251,6 +251,13 @@ final class GameView: MTKView {
     var gilligan: GilliganView?
     var fireSource: Int32 = Int32(TG_SRC_MOUSE)
     var manetteCrochets = TgManetteCrochetsSaisie()
+    /// Bits directionnels tenus par la manette (D-pad / stick), pour le DAS en partie.
+    var padHeld: UInt32 = 0
+    var padStickX = 0
+    var padStickY = 0
+    var padWasA = false
+    var padWasB = false
+    var padWasStart = false
 
     func boot() {
         var seed = UInt32(Date().timeIntervalSince1970) & 0x7FFFFFFF
@@ -381,7 +388,7 @@ final class GameView: MTKView {
         let id = Int(raw)
         if id >= Int(BF_HIT_CHAR0) && id < Int(BF_HIT_CHAR0) + 6 { return "char-\(id - Int(BF_HIT_CHAR0))" }
         if id >= Int(BF_HIT_LEVEL0) && id < Int(BF_HIT_LEVEL0) + 10 { return "lvl-\(id - Int(BF_HIT_LEVEL0))" }
-        if id >= Int(BF_HIT_STYLE_ITEM0) && id < Int(BF_HIT_STYLE_ITEM0) + 25 { return "style-\(id - Int(BF_HIT_STYLE_ITEM0))" }
+        if id >= Int(BF_HIT_STYLE_ITEM0) && id < Int(BF_HIT_STYLE_ITEM0) + Int(BF_DD_COUNT) { return "style-\(id - Int(BF_HIT_STYLE_ITEM0))" }
         switch id {
         case Int(BF_HIT_START): return "play"
         case Int(BF_HIT_MUSIC): return "music"
@@ -397,13 +404,60 @@ final class GameView: MTKView {
         case Int(BF_HIT_REPLAY): return "replay"
         case Int(BF_HIT_SKIP): return "skip"
         case Int(BF_HIT_QUIT): return "quit"
+        case Int(BF_HIT_VOL_DN): return "volume"
         default: return nil
         }
     }
 
+    func styleListOpen() -> Bool {
+        guard let game else { return false }
+        return readSnap(game).styleDdOpen
+    }
+
+    func dropdownHitName(_ id: String) -> Bool {
+        id == "style-menu" || id == "drop-up" || id == "drop-down" || id.hasPrefix("style-")
+    }
+
+    /// Entrée / Espace / Tab : un bouton masqué par la liste STYLE n'est pas une cible.
+    func focusTargetVisible(_ id: String) -> Bool {
+        if styleListOpen(), !dropdownHitName(id) { return false }
+        return lastUI.buttons.contains { $0.id == id }
+    }
+
+    /// Tab : l'ordre vient de `bf_ui_focus_step`, limité aux boutons encore dessinés.
+    func stepFocus(dir: Int32) {
+        guard let game else { return }
+        let w = Float(drawableSize.width)
+        let h = Float(drawableSize.height)
+        var raw = [BfHit](repeating: BfHit(id: 0, x: 0, y: 0, w: 0, h: 0), count: 96)
+        let n = raw.withUnsafeMutableBufferPointer { buf -> Int32 in
+            bf_ui_hits(game, w, h, buf.baseAddress, Int32(buf.count))
+        }
+        let open = styleListOpen()
+        let shown = Set(lastUI.buttons.map(\.id))
+        var vis: [BfHit] = []
+        vis.reserveCapacity(Int(n))
+        for i in 0..<Int(n) {
+            let hit = raw[i]
+            guard let name = hitName(coreId: hit.id) else { continue }
+            if open, !dropdownHitName(name) { continue }
+            if !shown.isEmpty, !shown.contains(name) { continue }
+            vis.append(hit)
+        }
+        guard !vis.isEmpty else { return }
+        let cur = focusId.flatMap { coreHit(from: $0) } ?? bf_game_focus_id(game)
+        let next: Int32 = vis.withUnsafeBufferPointer { buf in
+            bf_ui_focus_step(buf.baseAddress, Int32(buf.count), cur, dir)
+        }
+        guard next != 0, let name = hitName(coreId: next) else { return }
+        focusId = name
+        bf_game_set_focus(game, next)
+        bf_game_hover(game, next)
+    }
+
     /// Survol : d'abord les boutons du dernier cadre, puis les rectangles du cœur (personnages compris).
     func hitAt(_ p: SIMD2<Float>) -> String? {
-        if let id = lastUI.button(at: p) { return id }
+        if let id = lastUI.button(at: p), !styleListOpen() || dropdownHitName(id) { return id }
         guard let game else { return nil }
         var hits = Array(repeating: BfHit(id: 0, x: 0, y: 0, w: 0, h: 0), count: 64)
         let n = hits.withUnsafeMutableBufferPointer { buf in
@@ -413,10 +467,14 @@ final class GameView: MTKView {
             for i in stride(from: Int(n) - 1, through: 0, by: -1) {
                 let r = hits[i]
                 if p.x >= r.x && p.y >= r.y && p.x < r.x + r.w && p.y < r.y + r.h {
-                    if let name = hitName(coreId: r.id) { return name }
+                    if let name = hitName(coreId: r.id) {
+                        if styleListOpen() && !dropdownHitName(name) { continue }
+                        return name
+                    }
                 }
             }
         }
+        if styleListOpen() { return nil }
         var tc = BfTitleChrome()
         bf_title_chrome(Float(drawableSize.width), Float(drawableSize.height), &tc)
         let pad: Float = 6
@@ -493,6 +551,7 @@ final class GameView: MTKView {
         case "replay": return Int32(BF_HIT_REPLAY)
         case "skip": return Int32(BF_HIT_SKIP)
         case "quit": return Int32(BF_HIT_QUIT)
+        case "volume": return Int32(BF_HIT_VOL_DN)
         default: return nil
         }
     }
@@ -538,7 +597,7 @@ final class GameView: MTKView {
 
     func mask() -> UInt32 {
         if sheet != .none || gilligan != nil { return 0 }
-        return physical() | pulse
+        return physical() | pulse | padHeld
     }
 
     func pushFly(_ col: Int32, _ row: Int32, _ piece: Int32, _ salt: Int32) {
@@ -654,8 +713,13 @@ final class GameView: MTKView {
             }
         }
         if sheet == .options, event.keyCode == 53 {
+            if let game { bf_game_click(game, Int32(BF_HIT_CLOSE)) }
             sheet = .none
             pulses.removeAll()
+            return
+        }
+        if event.keyCode == 53, sheet == .none, lastPhase == BF_PHASE_PLAY {
+            if !event.isARepeat { pulses.append(UInt32(BF_KEY_PAUSE)) }
             return
         }
         if event.keyCode == 53, sheet == .none,
@@ -666,13 +730,14 @@ final class GameView: MTKView {
         }
         if !event.isARepeat, sheet == .none, lastPhase == BF_PHASE_TITLE {
             let digits: [UInt16: Int] = [29: 0, 18: 1, 19: 2, 20: 3, 21: 4, 23: 5, 22: 6, 26: 7, 28: 8, 25: 9]
+            if digits[event.keyCode] != nil, styleListOpen() { return }
             if let n = digits[event.keyCode] {
                 settings.startLevel = n
                 levels.apply(startLevel: n, game: game)
                 return
             }
         }
-        if lastPhase == BF_PHASE_TITLE, sheet == .none,
+        if lastPhase == BF_PHASE_TITLE, sheet == .none, !styleListOpen(),
            let f = focusId, f.hasPrefix("char-"), let slot = Int(f.dropFirst(5)), (0..<6).contains(slot) {
             var col = slot % 3
             var row = slot / 3
@@ -692,21 +757,16 @@ final class GameView: MTKView {
             }
         }
         if event.keyCode == 48 { /* Tab */
-            let ids = lastUI.buttons.map(\.id)
-            if !ids.isEmpty {
-                let dir = event.modifierFlags.contains(.shift) ? -1 : 1
-                if let f = focusId, let i = ids.firstIndex(of: f) {
-                    focusId = ids[(i + dir + ids.count) % ids.count]
-                } else {
-                    focusId = dir > 0 ? ids.first : ids.last
-                }
-            }
+            let dir: Int32 = event.modifierFlags.contains(.shift) ? -1 : 1
+            stepFocus(dir: dir)
             return
         }
-        /* Entrée n'active un bouton que s'il est encore affiché (sinon les flèches
-           et la partie reçoivent les touches, même si un focus du titre traîne). */
-        if !event.isARepeat, event.keyCode == 36 || event.keyCode == 76, let f = focusId,
-           lastUI.buttons.contains(where: { $0.id == f }) {
+        /* Entrée et Espace activent le bouton focalisé s'il est encore affiché.
+           Espace en partie reste la chute rapide. La liste STYLE ouverte bloque
+           les cibles masquées dessous. */
+        let menuActivate = event.keyCode == 36 || event.keyCode == 76
+            || (event.keyCode == 49 && lastPhase != BF_PHASE_PLAY)
+        if !event.isARepeat, menuActivate, let f = focusId, focusTargetVisible(f) {
             fireSource = Int32(TG_SRC_KEY)
             fire(f)
             fireSource = Int32(TG_SRC_MOUSE)
@@ -786,6 +846,16 @@ final class GameView: MTKView {
         hover = pressed
         if pressed != "music" { secretOther("clic \(pressed ?? "vide")") }
         if pressed != "voice" { pongVoice.casser() }
+        if styleListOpen(), !dropdownHitName(pressed ?? "") {
+            if let game {
+                _ = bf_game_dropdown_outside_click(game)
+                bf_game_hover(game, Int32(BF_HIT_NONE))
+            }
+            pressed = nil
+            hover = nil
+            cursor()
+            return
+        }
         if pressed == "volume" { setVolume(p) }
         cursor()
     }
@@ -803,7 +873,22 @@ final class GameView: MTKView {
         applyPointer(p, moving: true)
         let hit = hitAt(p)
         guard let hit, hit == id, hit != "volume" else { return }
+        if styleListOpen(), !dropdownHitName(hit) {
+            if let game { _ = bf_game_dropdown_outside_click(game) }
+            return
+        }
         fire(hit)
+    }
+
+    override func scrollWheel(with event: NSEvent) {
+        if gilligan != nil { return }
+        guard styleListOpen(), let game else { return }
+        let dy = event.scrollingDeltaY
+        if dy > 0.5 {
+            bf_game_click(game, Int32(BF_HIT_DROP_UP))
+        } else if dy < -0.5 {
+            bf_game_click(game, Int32(BF_HIT_DROP_DOWN))
+        }
     }
 
     func setVolume(_ p: SIMD2<Float>) {
@@ -928,6 +1013,7 @@ final class GameView: MTKView {
         guard game != nil, renderer != nil, audio != nil, speech != nil else { return }
         gilligan?.step()
         if gilligan == nil { pollerManetteMusique() }
+        else { padHeld = 0 }
         if gilligan != nil {
             /* Tetris Guiliam couvre tout l'écran : on ne fait plus tourner le jeu hôte derrière. */
             if hostAudioHold != .gilligan { suspendHostAudio(for: .gilligan) }
@@ -1086,9 +1172,8 @@ final class GameView: MTKView {
             if snap.phase == BF_PHASE_OVER {
                 saveBfScores()
             }
-            if let f = focusId, !ui.buttons.contains(where: { $0.id == f }) {
-                focusId = nil
-            }
+            focusId = nil
+            bf_game_set_focus(game, Int32(BF_HIT_NONE))
             claimKey()
         }
         lastPhase = snap.phase
@@ -1127,19 +1212,124 @@ final class GameView: MTKView {
     }
 
     /// △/Y sur le jeu principal : même chemin que la touche M (bascule + secret 6×MUSIQUE).
+    /// Le reste de la manette ne fait que la navigation de Bloc-Fugeur ; Gilligan
+    /// garde son propre poller tant que sa vue est à l'écran.
     func pollerManetteMusique() {
         guard gilligan == nil else { return }
-        guard let pad = GCController.controllers().first?.extendedGamepad else { return }
+        guard let pad = GCController.controllers().first?.extendedGamepad else {
+            relacherManetteBloc()
+            return
+        }
         var maintenus = Set<TgManetteBouton>()
         if pad.buttonY.isPressed { maintenus.insert(.triangleOuY) }
         let cadre = manetteCrochets.cadrer(maintenus: maintenus, ecran: .play, enIntro: false, maintenant: CACurrentMediaTime())
+        var yVientDeBasculer = false
         if cadre.effets.contains(.musique) {
+            yVientDeBasculer = true
             /* Jeu principal : bascule + secret 6×MUSIQUE (voir TgManetteMusiquePolitique). */
             if TgManetteMusiquePolitique.compteLeSecret(enModeGilligan: false) {
                 musicPressed(source: Int32(TG_SRC_KEY))
             } else {
                 toggleMusicOnly()
             }
+        }
+        /* Le 6e △/Y vient peut-être d'ouvrir Gilligan : ne pas lui voler la manette. */
+        if gilligan != nil {
+            padHeld = 0
+            return
+        }
+        pollerManetteBloc(pad, yVientDeBasculer: yVientDeBasculer)
+    }
+
+    func relacherManetteBloc() {
+        padHeld = 0
+        padStickX = 0
+        padStickY = 0
+        padWasA = false
+        padWasB = false
+        padWasStart = false
+    }
+
+    /// Zone morte 0,5 et hystérésis : un axe engagé ne retombe qu'en dessous de 0,35,
+    /// pour ne pas rebondir autour du seuil.
+    func latchStick(_ v: Float, _ slot: inout Int) -> Int {
+        let on: Float = 0.5
+        let off: Float = 0.35
+        if slot == 0 {
+            if v >= on { slot = 1 }
+            else if v <= -on { slot = -1 }
+        } else if slot > 0 {
+            if v <= -on { slot = -1 }
+            else if v < off { slot = 0 }
+        } else {
+            if v >= on { slot = 1 }
+            else if v > -off { slot = 0 }
+        }
+        return slot
+    }
+
+    /// D-pad et stick gauche → BF_KEY_*. A valide le focus (sinon OK), B ferme, Start met en pause.
+    func pollerManetteBloc(_ pad: GCExtendedGamepad, yVientDeBasculer: Bool) {
+        let a = pad.buttonA.isPressed
+        let b = pad.buttonB.isPressed
+        let start = pad.buttonMenu.isPressed
+        let edgeA = a && !padWasA
+        let edgeB = b && !padWasB
+        let edgeStart = start && !padWasStart
+        padWasA = a
+        padWasB = b
+        padWasStart = start
+
+        if iceIntro?.active == true || introHold {
+            padHeld = 0
+            return
+        }
+
+        let dpx = (pad.dpad.right.isPressed ? 1 : 0) - (pad.dpad.left.isPressed ? 1 : 0)
+        let dpy = (pad.dpad.up.isPressed ? 1 : 0) - (pad.dpad.down.isPressed ? 1 : 0)
+        let rawX = pad.leftThumbstick.xAxis.value
+        let rawY = pad.leftThumbstick.yAxis.value
+        let sx = latchStick(rawX, &padStickX)
+        let sy = latchStick(rawY, &padStickY)
+        var hx = dpx != 0 ? dpx : sx
+        var hy = dpy != 0 ? dpy : sy
+        if dpx == 0, dpy == 0, hx != 0, hy != 0 {
+            if abs(rawX) >= abs(rawY) { hy = 0 } else { hx = 0 }
+        }
+        var bits: UInt32 = 0
+        if hx < 0 { bits |= UInt32(BF_KEY_LEFT) }
+        if hx > 0 { bits |= UInt32(BF_KEY_RIGHT) }
+        if hy > 0 { bits |= UInt32(BF_KEY_UP) }
+        if hy < 0 { bits |= UInt32(BF_KEY_SOFT) }
+        let dirEdge = bits != 0 && bits != padHeld
+        padHeld = bits
+
+        if !yVientDeBasculer, edgeA || edgeB || edgeStart || dirEdge {
+            secretOther("manette")
+        }
+
+        if edgeA, !menuOkBlocked() {
+            if let f = focusId, focusTargetVisible(f) {
+                fireSource = Int32(TG_SRC_KEY)
+                fire(f)
+                fireSource = Int32(TG_SRC_MOUSE)
+            } else {
+                pulses.append(UInt32(BF_KEY_OK))
+            }
+        }
+        if edgeB {
+            if styleListOpen() {
+                pulses.append(UInt32(BF_KEY_BACK))
+            } else if sheet == .options || (game != nil && readSnap(game).optionsOpen) {
+                if let game { bf_game_click(game, Int32(BF_HIT_CLOSE)) }
+                sheet = .none
+                pulses.removeAll()
+            } else {
+                pulses.append(UInt32(BF_KEY_BACK))
+            }
+        }
+        if edgeStart {
+            pulses.append(UInt32(BF_KEY_PAUSE))
         }
     }
 

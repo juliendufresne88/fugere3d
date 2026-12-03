@@ -213,16 +213,17 @@ private struct Pen {
         marks.append(.text(x, y, fs(points), text, c, maxW, center))
     }
 
-    mutating func button(_ id: String, _ r: UIRect, _ text: String, _ pal: CyclePalette, selected: Bool = false, points: Float = 19, stable: Bool = false) {
-        let hot = hover == id
-        let down = pressed == id
-        let focused = focus == id
+    mutating func button(_ id: String, _ r: UIRect, _ text: String, _ pal: CyclePalette, selected: Bool = false, points: Float = 19, stable: Bool = false, disabled: Bool = false) {
+        let hot = !disabled && hover == id
+        let down = !disabled && pressed == id
+        let focused = !disabled && focus == id
         var bg = selected ? pal.accent * 0.45 + pal.well * 0.55 : pal.panel
         /* JOUER, et VOIX (entendu « Voir » à l'appel) quand elle est allumée :
            même vert éclatant que le texte « NIVEAU DE DÉPART ». */
-        if id == "play" || id == "voir" || id.hasPrefix("voir") || (id == "voice" && selected) {
+        if !disabled && (id == "play" || id == "voir" || id.hasPrefix("voir") || (id == "voice" && selected)) {
             bg = pal.accent
         }
+        if disabled { bg = pal.panel * 0.55 + pal.well * 0.45 }
         if hot { bg = bg * 0.7 + pal.frame * 0.3 }
         if down { bg = bg * 0.82 }
         // Touché = survol, appui, choisi, ou focus Tab.
@@ -239,8 +240,8 @@ private struct Pen {
         }
         if lit && !stable { marks.append(.glow(r, true)) } // contour sous le texte : le libellé reste par-dessus
         if focused {
-            /* Focus Tab : liseré jaune explosion (plus de trace verte hors du contour de briques). */
-            let k: Float = 4
+            /* Focus Tab : liseré jaune, assez épais pour rester net en Retina. */
+            let k = max(4 as Float, px * 2)
             let ring = SIMD3<Float>(1.0, 0.86, 0.18)
             fill(UIRect(x: r.x - k, y: r.y - k, w: r.w + k * 2, h: k), ring, 1)
             fill(UIRect(x: r.x - k, y: r.y + r.h, w: r.w + k * 2, h: k), ring, 1)
@@ -266,8 +267,23 @@ private struct Pen {
            (marge haut = marge bas), au lieu de centrer le bloc de 10 rangs (texte trop bas). */
         let sPx = fs(pts)
         let ty = r.y + r.h * 0.5 - 6.5 * sPx
-        label(r.x + inset, ty, pts, text, selected ? pal.well : pal.text, innerW, true)
-        buttons.append(HitButton(id: id, rect: r))
+        /* Sélection hors JOUER et hors plaque stable : texte clair (contraste ≥ 4,5:1).
+           JOUER garde le puits sombre sur l'accent. Un bouton disabled est grisé
+           et n'entre pas dans `buttons` (ni clic, ni Tab). */
+        let onAccent = id == "play" || id == "voir" || id.hasPrefix("voir") || (id == "voice" && selected)
+        let ink: SIMD3<Float>
+        if disabled {
+            ink = pal.text * 0.38 + pal.panel * 0.62
+        } else if selected && !onAccent && !stable {
+            /* Fond mélangé, pas l'accent plein : le puits sombre y passe sous 4,5:1. */
+            ink = pal.text
+        } else {
+            ink = selected ? pal.well : pal.text
+        }
+        label(r.x + inset, ty, pts, text, ink, innerW, true)
+        if !disabled {
+            buttons.append(HitButton(id: id, rect: r))
+        }
     }
 }
 
@@ -390,17 +406,17 @@ func buildInterface(
         pen.buttons.removeAll()
         hole = UIRect(x: 0, y: 0, w: 0, h: 0)
         playHole = UIRect(x: 0, y: 0, w: 0, h: 0)
-        optionsCard(&pen, settings: settings, pal: pal, W: W, H: H, u: u)
+        optionsCard(&pen, settings: settings, pal: pal, W: W, H: H)
     }
     if snap.styleDdOpen {
+        let before = pen.buttons.count
         drawStyleDropdown(&pen, snap: snap, pal: pal, W: W, H: H, hover: hover)
+        let added = Array(pen.buttons.dropFirst(before))
+        let anchors = pen.buttons.prefix(before).filter { $0.id == "style-menu" }
+        pen.buttons = Array(anchors) + added
     }
 
     return InterfaceModel(marks: pen.marks, buttons: pen.buttons, nextHole: hole, playHole: playHole, palette: pal)
-}
-
-private func centered(_ W: Float, _ H: Float, _ w: Float, _ h: Float) -> UIRect {
-    UIRect(x: (W - w) * 0.5, y: (H - h) * 0.5, w: w, h: h)
 }
 
 /// Mentions légales, petites, en bas à droite, avec marge (pas de contact avec un cadre).
@@ -898,44 +914,33 @@ private func titleChrome(_ pen: inout Pen, snap: Snap, settings: PlaySettings, p
     drawCopyright(&pen, W: W, H: H, u: u, pal: pal)
 }
 
-private func optionsCard(_ pen: inout Pen, settings: PlaySettings, pal: CyclePalette, W: Float, H: Float, u: Float) {
+private func optionsCard(_ pen: inout Pen, settings: PlaySettings, pal: CyclePalette, W: Float, H: Float) {
+    let u = bf_ui_unit(W, H)
+    var oc = BfOptionsChrome()
+    bf_options_chrome(W, H, &oc)
     pen.fill(UIRect(x: 0, y: 0, w: W, h: H), pal.bg, 0.55)
-    let cardW = min(W - 24 * u, 760 * u)
-    let cardH = min(H - 24 * u, 640 * u)
-    let card = centered(W, H, cardW, cardH)
+    let card = uiRect(oc.card)
     let thick: Float = 8 * u
     let pad = framePad(thick, u)
     pen.marks.append(.brickFill(card, thick, pal.panel, 0.98))
     pen.frame(card, thick, pal)
-    var y = card.y + pad
-    pen.label(card.x + pad, y, 26, "OPTIONS", pal.frame, card.w - pad * 2, true)
-    y += 36 * u
-    pen.label(card.x + pad, y, 16, "VOLUME", pal.accent, card.w - pad * 2, false)
-    y += 18 * u
-    let slider = UIRect(x: card.x + pad, y: y, w: card.w - pad * 2, h: 22 * u)
+    pen.label(card.x + pad, oc.title_y, 26, "OPTIONS", pal.frame, card.w - pad * 2, true)
+    pen.label(card.x + pad, oc.vol_lbl_y, 16, "VOLUME", pal.accent, card.w - pad * 2, false)
+    let slider = uiRect(oc.volume)
     pen.marks.append(.slider(slider, settings.volume, pal.well, pal.accent, pal.frame))
     pen.buttons.append(HitButton(id: "volume", rect: slider))
-    y += 32 * u
-    let half = (card.w - pad * 2 - 8 * u) * 0.5
-    pen.button("voice", UIRect(x: card.x + pad, y: y, w: half, h: 34 * u), settings.voiceOn ? "VOIX : OUI" : "VOIX : NON", pal, selected: settings.voiceOn)
-    pen.button("music", UIRect(x: card.x + pad + half + 8 * u, y: y, w: half, h: 34 * u), settings.musicOn ? "MUSIQUE : OUI" : "MUSIQUE : NON", pal, selected: settings.musicOn)
-    y += 46 * u
-    pen.label(card.x + pad, y, 16, "STYLE :", pal.accent, card.w - pad * 2, false)
-    y += 20 * u
-    let cols = 4
-    let gap = 8 * u
-    let bw = (card.w - pad * 2 - gap * Float(cols - 1)) / Float(cols)
-    let bh = 36 * u
-    for (i, style) in MusicStyle.allCases.enumerated() {
-        let c = i % cols
-        let r = i / cols
-        let rect = UIRect(x: card.x + pad + Float(c) * (bw + gap), y: y + Float(r) * (bh + gap), w: bw, h: bh)
-        pen.button("style-\(style.rawValue)", rect, style.title, pal, selected: settings.style == style, points: 11)
+    pen.button("voice", uiRect(oc.voice), settings.voiceOn ? "VOIX : OUI" : "VOIX : NON", pal, selected: settings.voiceOn)
+    pen.button("music", uiRect(oc.music), settings.musicOn ? "MUSIQUE : OUI" : "MUSIQUE : NON", pal, selected: settings.musicOn)
+    pen.label(card.x + pad, oc.style_lbl_y, 16, "STYLE :", pal.accent, card.w - pad * 2, false)
+    let n = Int(oc.style_n)
+    withUnsafePointer(to: &oc.style) { ptr in
+        ptr.withMemoryRebound(to: BfRect.self, capacity: Int(BF_DD_COUNT)) { buf in
+            for i in 0..<n {
+                let name = cString(bf_music_style_name(Int32(i)))
+                pen.button("style-\(i)", uiRect(buf[i]), name, pal, selected: settings.style.rawValue == i, points: 11)
+            }
+        }
     }
-    let rows = (MusicStyle.allCases.count + cols - 1) / cols
-    y += Float(rows) * (bh + gap) + 8 * u
-    var oc = BfOptionsChrome()
-    bf_options_chrome(W, H, &oc)
     pen.button("close", uiRect(oc.close), "FERMER", pal, selected: true)
     pen.button("quit", uiRect(oc.quit), "QUITTER", pal)
 }
@@ -943,7 +948,7 @@ private func optionsCard(_ pen: inout Pen, settings: PlaySettings, pal: CyclePal
 
 /* Fade hover 200 ms, comme sur Bob : seule la case survolée (ou le focus)
    tend vers 0.55, les autres vers 1.0. dt borné à 0.05 s. */
-nonisolated(unsafe) private var gDdAlpha: [Float] = Array(repeating: 1, count: 25)
+nonisolated(unsafe) private var gDdAlpha: [Float] = Array(repeating: 1, count: Int(BF_DD_COUNT))
 nonisolated(unsafe) private var gDdT: Float = 0
 
 private func drawStyleDropdown(_ pen: inout Pen, snap: Snap, pal: CyclePalette, W: Float, H: Float, hover: String?) {
@@ -953,20 +958,7 @@ private func drawStyleDropdown(_ pen: inout Pen, snap: Snap, pal: CyclePalette, 
     gDdT = snap.time
     let fade = dt / 0.20
     var anchor = BfRect()
-    if snap.phase == BF_PHASE_TITLE && !snap.optionsOpen {
-        var tc = BfTitleChrome()
-        bf_title_chrome(W, H, &tc)
-        anchor = tc.drop
-    } else {
-        bf_play_style_button(W, H, &anchor)
-        if snap.phase == BF_PHASE_PAUSE {
-            let u = bf_ui_unit(W, H)
-            anchor.x = W * 0.30
-            anchor.y = H * 0.74
-            anchor.w = W * 0.40
-            anchor.h = 36 * u
-        }
-    }
+    bf_dropdown_anchor(snap.phase, W, H, &anchor)
     var dc = BfDropChrome()
     bf_dropdown_chrome(W, H, &anchor, snap.styleDdScroll, &dc)
     let box = UIRect(x: dc.box.x, y: dc.box.y, w: dc.box.w, h: dc.box.h)
@@ -976,12 +968,14 @@ private func drawStyleDropdown(_ pen: inout Pen, snap: Snap, pal: CyclePalette, 
        le fond 3D et les boutons d'en dessous clignotaient à travers. */
     let plate = pal.accent * 0.88 + pal.panel * 0.12
     pen.stillPlate(box, boxThick, plate, pal)
-    pen.button("drop-up", UIRect(x: dc.up.x, y: dc.up.y, w: dc.up.w, h: dc.up.h), "^", pal, stable: true)
-    pen.button("drop-down", UIRect(x: dc.down.x, y: dc.down.y, w: dc.down.w, h: dc.down.h), "v", pal, stable: true)
+    let atTop = snap.styleDdScroll <= 0
+    let atBottom = snap.styleDdScroll >= Int32(BF_DD_COUNT - BF_DD_VISIBLE)
+    pen.button("drop-up", UIRect(x: dc.up.x, y: dc.up.y, w: dc.up.w, h: dc.up.h), "^", pal, stable: true, disabled: atTop)
+    pen.button("drop-down", UIRect(x: dc.down.x, y: dc.down.y, w: dc.down.w, h: dc.down.h), "v", pal, stable: true, disabled: atBottom)
     let vis = Int(dc.visible)
     let first = Int(dc.first)
     withUnsafePointer(to: &dc.items) { ptr in
-        ptr.withMemoryRebound(to: BfRect.self, capacity: 8) { buf in
+        ptr.withMemoryRebound(to: BfRect.self, capacity: Int(BF_DD_VISIBLE)) { buf in
             for i in 0..<vis {
                 let st = first + i
                 let rect = buf[i]

@@ -377,6 +377,9 @@ typedef struct BfOptions {
 
 int bf_ui_hits(const BfGame *g, float w, float h, BfHit *out, int cap);
 void bf_game_click(BfGame *g, int id);
+/* Ferme le menu STYLE si un clic tombe hors de la liste. Ne lance pas la partie
+   et n'active aucun bouton dessous. 1 si la liste était ouverte. */
+int bf_game_dropdown_outside_click(BfGame *g);
 #define BF_QUIT_LABEL "Quitter le jeu"
 int bf_game_wants_quit(const BfGame *g);
 void bf_game_request_quit(BfGame *g);
@@ -386,6 +389,9 @@ int bf_game_hover_id(const BfGame *g);
 void bf_game_set_focus(BfGame *g, int id);
 int bf_game_focus_id(const BfGame *g);
 int bf_ui_focus_step(const BfHit *hits, int n, int cur, int dir);
+/* Tab : avance le focus du cœur (bf_ui_focus_step) sur les hits visibles.
+   Menu STYLE ouvert : ignore les boutons masqués dessous. */
+int bf_game_focus_step(BfGame *g, float w, float h, int dir);
 void bf_palette(int level, int piece, float rgb[3]);
 int bf_piece_stat(const BfGame *g, int piece);
 #define BF_MUSIC_STYLE_FILE_COUNT 24
@@ -517,17 +523,21 @@ typedef struct BfTitleChrome {
     BfRect quit;
 } BfTitleChrome;
 
+/* Liste STYLE : 8 lignes visibles, 25 entrées (24 styles + Aléatoire). */
+#define BF_DD_VISIBLE 8
+#define BF_DD_COUNT 25
+
 typedef struct BfOptionsChrome {
     float u, title_y, vol_lbl_y, style_lbl_y;
     BfRect card, volume, voice, music, close;
-    BfRect style[25];
+    BfRect style[BF_DD_COUNT];
     int style_n;
     BfRect quit;
 } BfOptionsChrome;
 
 typedef struct BfDropChrome {
     BfRect box, up, down;
-    BfRect items[8];
+    BfRect items[BF_DD_VISIBLE];
     int first, visible, count;
 } BfDropChrome;
 
@@ -535,6 +545,8 @@ float bf_ui_unit(float W, float H);
 void bf_title_chrome(float W, float H, BfTitleChrome *o);
 void bf_options_chrome(float W, float H, BfOptionsChrome *o);
 void bf_dropdown_chrome(float W, float H, const BfRect *anchor, int scroll, BfDropChrome *o);
+/* Ancre unique du menu STYLE (titre, pause, intro, partie). */
+void bf_dropdown_anchor(int phase, float W, float H, BfRect *out);
 void bf_play_style_button(float W, float H, BfRect *out);
 
 /* Mise en page de partie (Mac et PC identiques) : colonnes, puits, aperçu. */
