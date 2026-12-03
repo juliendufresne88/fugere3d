@@ -1,5 +1,8 @@
 #include "internal.h"
 
+_Static_assert(BF_DD_COUNT == BF_MUSIC_STYLE_COUNT, "liste STYLE = catalogue");
+_Static_assert(BF_DD_VISIBLE >= 2 && BF_DD_VISIBLE <= BF_DD_COUNT, "fenetre de la liste");
+
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -710,7 +713,8 @@ static void dd_scroll_to(BfGame *g, int sel) {
     if (sel > BF_MUSIC_STYLE_RANDOM) sel = BF_MUSIC_STYLE_RANDOM;
     g->style_dd_sel = sel;
     if (g->style_dd_scroll > sel) g->style_dd_scroll = sel;
-    if (g->style_dd_scroll < sel - 7) g->style_dd_scroll = sel - 7;
+    if (g->style_dd_scroll < sel - (BF_DD_VISIBLE - 1))
+        g->style_dd_scroll = sel - (BF_DD_VISIBLE - 1);
     if (g->style_dd_scroll < 0) g->style_dd_scroll = 0;
 }
 
@@ -915,10 +919,10 @@ void bf_game_click(BfGame *g, int id) {
         return;
     }
     if (id == BF_HIT_DROP_DOWN) {
-        if (g->style_dd_scroll < 25 - 8) g->style_dd_scroll += 1;
+        if (g->style_dd_scroll < BF_DD_COUNT - BF_DD_VISIBLE) g->style_dd_scroll += 1;
         return;
     }
-    if (id >= BF_HIT_STYLE_ITEM0 && id < BF_HIT_STYLE_ITEM0 + 25) {
+    if (id >= BF_HIT_STYLE_ITEM0 && id < BF_HIT_STYLE_ITEM0 + BF_DD_COUNT) {
         int style = id - BF_HIT_STYLE_ITEM0;
         float sec = g->style_dd_open ? BF_MUSIC_CROSSFADE_DROPDOWN_SEC : BF_MUSIC_CROSSFADE_DEFAULT_SEC;
         dd_apply(g, style, sec);
@@ -966,6 +970,14 @@ void bf_game_click(BfGame *g, int id) {
     }
 }
 
+int bf_game_dropdown_outside_click(BfGame *g) {
+    if (!g || !g->style_dd_open) return 0;
+    /* Fermeture seule : pas de JOUER, pas de bouton dessous, pas de style appliqué. */
+    g->style_dd_open = 0;
+    if (bf_music_in_menu(g)) bf_ui_tick_sound(g);
+    return 1;
+}
+
 int bf_game_hover_id(const BfGame *g) { return g ? g->hover_id : 0; }
 
 void bf_game_set_focus(BfGame *g, int id) {
@@ -993,6 +1005,28 @@ int bf_ui_focus_step(const BfHit *hits, int n, int cur, int dir) {
     return hits[idx].id;
 }
 
+static int hit_is_dropdown(int id) {
+    if (id == BF_HIT_DROP_UP || id == BF_HIT_DROP_DOWN || id == BF_HIT_STYLE_MENU) return 1;
+    if (id >= BF_HIT_STYLE_ITEM0 && id < BF_HIT_STYLE_ITEM0 + BF_DD_COUNT) return 1;
+    return 0;
+}
+
+int bf_game_focus_step(BfGame *g, float w, float h, int dir) {
+    BfHit hits[96];
+    BfHit vis[96];
+    int n, i, m, id;
+    if (!g) return 0;
+    n = bf_ui_hits(g, w, h, hits, 96);
+    m = 0;
+    for (i = 0; i < n && m < 96; i++) {
+        if (g->style_dd_open && !hit_is_dropdown(hits[i].id)) continue;
+        vis[m++] = hits[i];
+    }
+    id = bf_ui_focus_step(vis, m, g->ui_focus, dir);
+    g->ui_focus = id;
+    return id;
+}
+
 
 static int wrap_style(int style) {
     if (style < 0) return BF_MUSIC_STYLE_RANDOM;
@@ -1014,7 +1048,7 @@ void bf_game_hover(BfGame *g, int id) {
     g->hover_id = id;
     if (id == BF_HIT_STYLE_NEXT) preview = audible_style(g, wrap_style(g->opt_style + 1));
     else if (id == BF_HIT_STYLE_PREV) preview = audible_style(g, wrap_style(g->opt_style - 1));
-    else if (id >= BF_HIT_STYLE_ITEM0 && id < BF_HIT_STYLE_ITEM0 + 25)
+    else if (id >= BF_HIT_STYLE_ITEM0 && id < BF_HIT_STYLE_ITEM0 + BF_DD_COUNT)
         preview = audible_style(g, wrap_style(id - BF_HIT_STYLE_ITEM0));
     else if (id == BF_HIT_MUSIC || id == BF_HIT_STYLE_MENU) preview = audible_style(g, g->opt_style);
     g->preview_style = preview;
@@ -1041,8 +1075,8 @@ int bf_ui_hits(const BfGame *g, float w, float h, BfHit *out, int cap) {
     BfTitleChrome tc;
     BfOptionsChrome oc;
     BfDropChrome dc;
-    BfRect play_style;
-    const BfRect *anchor;
+    /* VOL_UP, STYLE_PREV, STYLE_NEXT et FULL ne sont plus des zones :
+       le volume est la barre (VOL_DN), le style passe par le menu déroulant. */
     if (!g || !out || cap <= 0 || w < 32 || h < 32) return 0;
     if (g->options_open) {
         bf_options_chrome(w, h, &oc);
@@ -1076,7 +1110,6 @@ int bf_ui_hits(const BfGame *g, float w, float h, BfHit *out, int cap) {
         bf_play_chrome(w, h, &pc);
         push_rect(out, &n, cap, BF_HIT_PAUSE, &pc.pause);
         push_rect(out, &n, cap, BF_HIT_STYLE_MENU, &pc.style);
-        play_style = pc.style;
     } else if (g->phase == BF_PHASE_PAUSE) {
         BfPauseChrome zc;
         bf_pause_chrome(w, h, &zc);
@@ -1089,7 +1122,6 @@ int bf_ui_hits(const BfGame *g, float w, float h, BfHit *out, int cap) {
         push_rect(out, &n, cap, BF_HIT_QUIT, &zc.quit);
         push_rect(out, &n, cap, BF_HIT_STYLE_MENU, &zc.top_style);
         push_rect(out, &n, cap, BF_HIT_RESUME, &zc.top_pause);
-        play_style = zc.style;
     } else if (g->phase == BF_PHASE_OVER) {
         BfOverChrome oc;
         bf_over_chrome(w, h, &oc);
@@ -1097,30 +1129,12 @@ int bf_ui_hits(const BfGame *g, float w, float h, BfHit *out, int cap) {
         push_rect(out, &n, cap, BF_HIT_MENU, &oc.menu);
         push_rect(out, &n, cap, BF_HIT_QUIT, &oc.quit);
     }
-    if (g->style_dd_open) {
+    if (g->style_dd_open && !g->options_open) {
+        BfRect anchor;
         memset(&dc, 0, sizeof(dc));
-        anchor = 0;
-        if (g->options_open) {
-            /* pas de liste empilée : la grille d'options suffit */
-        } else if (g->phase == BF_PHASE_TITLE) {
-            bf_title_chrome(w, h, &tc);
-            anchor = &tc.drop;
-        } else if (g->phase == BF_PHASE_PAUSE) {
-            BfPauseChrome zc;
-            bf_pause_chrome(w, h, &zc);
-            play_style = zc.style;
-            anchor = &play_style;
-        } else if (g->phase == BF_PHASE_INTRO) {
-            BfIntroChrome ic;
-            bf_intro_chrome(w, h, &ic);
-            play_style = ic.style;
-            anchor = &play_style;
-        } else {
-            bf_play_style_button(w, h, &play_style);
-            anchor = &play_style;
-        }
-        if (anchor) {
-            bf_dropdown_chrome(w, h, anchor, g->style_dd_scroll, &dc);
+        bf_dropdown_anchor(g->phase, w, h, &anchor);
+        if (anchor.w > 1.0f && anchor.h > 1.0f) {
+            bf_dropdown_chrome(w, h, &anchor, g->style_dd_scroll, &dc);
             push_rect(out, &n, cap, BF_HIT_DROP_UP, &dc.up);
             for (i = 0; i < dc.visible; i++)
                 push_rect(out, &n, cap, BF_HIT_STYLE_ITEM0 + dc.first + i, &dc.items[i]);
@@ -1828,7 +1842,7 @@ void bf_options_chrome(float W, float H, BfOptionsChrome *o) {
     gap = 8.0f * u;
     bw = (o->card.w - 48.0f * u - gap * (cols - 1.0f)) / cols;
     bh = 30.0f * u;
-    n = 25;
+    n = BF_DD_COUNT;
     o->style_n = n;
     for (i = 0; i < n; i++) {
         c = i % 4;
@@ -1857,7 +1871,7 @@ void bf_dropdown_chrome(float W, float H, const BfRect *anchor, int scroll, BfDr
     int vis, i, first, n;
     if (!o) return;
     memset(o, 0, sizeof(*o));
-    n = 25;
+    n = BF_DD_COUNT;
     o->count = n;
     if (!anchor || W < 32 || H < 32) return;
     u = bf_ui_unit(W, H);
@@ -1868,7 +1882,7 @@ void bf_dropdown_chrome(float W, float H, const BfRect *anchor, int scroll, BfDr
     box_w = anchor->w;
     if (box_w < 260.0f * u) box_w = 260.0f * u;
     if (box_w > 480.0f * u) box_w = 480.0f * u;
-    vis = 8;
+    vis = BF_DD_VISIBLE;
     box_h = pad * 2.0f + arrow * 2.0f + (float)vis * item_h;
     x = anchor->x;
     if (x + box_w > W - 8.0f * u) x = W - 8.0f * u - box_w;
@@ -1900,6 +1914,36 @@ void bf_dropdown_chrome(float W, float H, const BfRect *anchor, int scroll, BfDr
         o->items[i].y = y + pad + arrow + (float)i * item_h;
         o->items[i].w = box_w - pad * 2.0f;
         o->items[i].h = item_h;
+    }
+}
+
+void bf_dropdown_anchor(int phase, float W, float H, BfRect *out) {
+    if (!out) return;
+    memset(out, 0, sizeof(*out));
+    if (W < 32.0f || H < 32.0f) return;
+    if (phase == BF_PHASE_TITLE) {
+        BfTitleChrome tc;
+        bf_title_chrome(W, H, &tc);
+        *out = tc.drop;
+        return;
+    }
+    if (phase == BF_PHASE_PAUSE) {
+        BfPauseChrome zc;
+        bf_pause_chrome(W, H, &zc);
+        *out = zc.style;
+        return;
+    }
+    if (phase == BF_PHASE_INTRO) {
+        BfIntroChrome ic;
+        bf_intro_chrome(W, H, &ic);
+        *out = ic.style;
+        return;
+    }
+    /* Partie : le bouton STYLE de la colonne gauche, pas l'ancien bandeau centré. */
+    {
+        BfPlayChrome pc;
+        bf_play_chrome(W, H, &pc);
+        *out = pc.style;
     }
 }
 

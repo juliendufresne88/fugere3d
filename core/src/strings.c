@@ -9,7 +9,7 @@ const char *bf_ui(int id) {
         "Entrée ou Échap : sauter l'intro",
         "Pause. Les blocs retiennent leur souffle.",
         "P : continuer",
-        "Q : retour au menu",
+        "Q : quitter le jeu",
         "Partie terminée",
         "Pointage",
         "Record",

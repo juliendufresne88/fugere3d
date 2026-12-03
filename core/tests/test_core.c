@@ -134,6 +134,27 @@ static void test_strings(void) {
             }
         }
     }
+    /* Q quitte le jeu : le libellé ne doit plus dire « retour au menu ». */
+    CHECK(strcmp(bf_ui(BF_UI_QUITMENU), "Q : quitter le jeu") == 0);
+    CHECK(!contains(bf_ui(BF_UI_QUITMENU), "retour au menu"));
+    CHECK(contains(bf_ui(BF_UI_SKIP_HINT), "Échap"));
+    {
+        int id;
+        for (id = 0; id < BF_UI_COUNT; id++) {
+            const char *s = bf_ui(id);
+            const char *p;
+            CHECK(s != 0 && s[0] != 0);
+            p = s;
+            while (*p) {
+                uint32_t cp = bf_utf8_next(&p);
+                uint8_t rows[8];
+                if (cp == 0) break;
+                if (!bf_glyph_rows(cp, rows))
+                    fprintf(stderr, "  glyphe UI manquant U+%04X dans: %s\n", cp, s);
+                CHECK(bf_glyph_rows(cp, rows));
+            }
+        }
+    }
 }
 
 static void test_mesh_math_fly(void) {
@@ -1223,6 +1244,299 @@ static void test_scores_and_layout(void) {
     CHECK(pc.next.y > pc.right.y + 80.0f);
 }
 
+static int rect_live(BfRect a) { return a.w > 1.0f && a.h > 1.0f; }
+
+static int rect_overlap(BfRect a, BfRect b) {
+    if (!rect_live(a) || !rect_live(b)) return 0;
+    return a.x < b.x + b.w - 0.75f && b.x < a.x + a.w - 0.75f
+        && a.y < b.y + b.h - 0.75f && b.y < a.y + a.h - 0.75f;
+}
+
+static int rect_onscreen(BfRect a, float W, float H) {
+    if (!rect_live(a)) return 1;
+    return a.x >= -0.75f && a.y >= -0.75f && a.x + a.w <= W + 0.75f && a.y + a.h <= H + 0.75f;
+}
+
+static int rect_inside(BfRect a, BfRect card) {
+    if (!rect_live(a)) return 1;
+    return a.x >= card.x - 0.75f && a.y >= card.y - 0.75f
+        && a.x + a.w <= card.x + card.w + 0.75f
+        && a.y + a.h <= card.y + card.h + 0.75f;
+}
+
+static int phase_of(const BfGame *g) {
+    BfView v;
+    bf_view(g, &v);
+    return v.phase;
+}
+
+static int dead_hit(int id) {
+    return id == BF_HIT_VOL_UP || id == BF_HIT_STYLE_PREV || id == BF_HIT_STYLE_NEXT || id == BF_HIT_FULL;
+}
+
+static void test_menu_correctifs(void) {
+    static const float res[][2] = {
+        {800, 500}, {1024, 640}, {1280, 800}, {1440, 900}, {1920, 1080}, {2880, 1800}
+    };
+    int ri;
+    BfGame *g;
+    CHECK(BF_DD_VISIBLE == 8);
+    CHECK(BF_DD_COUNT == 25);
+    CHECK(BF_DD_COUNT == BF_MUSIC_STYLE_COUNT);
+
+    g = bf_game_create(21);
+    for (ri = 0; ri < 6; ri++) {
+        float W = res[ri][0], H = res[ri][1];
+        BfTitleChrome tc;
+        BfOptionsChrome oc;
+        BfPauseChrome zc;
+        BfIntroChrome ic;
+        BfPlayChrome pc;
+        BfDropChrome dc;
+        BfRect anchor, box[32];
+        BfHit hits[96];
+        int n, i, j, bad_over, bad_off, nb;
+        char tag[64];
+        bf_title_chrome(W, H, &tc);
+        bf_options_chrome(W, H, &oc);
+        bf_pause_chrome(W, H, &zc);
+        bf_intro_chrome(W, H, &ic);
+        bf_play_chrome(W, H, &pc);
+        CHECK(fabsf(tc.u - bf_ui_unit(W, H)) < 0.001f);
+        CHECK(fabsf(oc.u - bf_ui_unit(W, H)) < 0.001f);
+        CHECK(oc.style_n == BF_DD_COUNT);
+        CHECK(rect_inside(tc.quit, tc.card));
+        CHECK(rect_inside(oc.close, oc.card));
+        CHECK(rect_inside(oc.quit, oc.card));
+        CHECK(rect_onscreen(tc.card, W, H));
+        CHECK(rect_onscreen(oc.card, W, H));
+        CHECK(rect_onscreen(oc.close, W, H));
+        CHECK(rect_onscreen(oc.quit, W, H));
+        CHECK(tc.play.w + 0.05f >= tc.drop.w);
+        CHECK(tc.play.w + 0.05f >= tc.options.w);
+        CHECK(tc.play.w + 0.05f >= tc.quit.w);
+        CHECK(tc.play.w > tc.music.w + 1.0f);
+        CHECK(tc.play.w > tc.voice.w + 1.0f);
+        CHECK(tc.play.w > tc.level[0].w + 1.0f);
+        nb = 0;
+        box[nb++] = tc.drop;
+        box[nb++] = tc.play;
+        box[nb++] = tc.options;
+        box[nb++] = tc.music;
+        box[nb++] = tc.voice;
+        box[nb++] = tc.quit;
+        for (i = 0; i < 10; i++) box[nb++] = tc.level[i];
+        for (i = 0; i < 6; i++) box[nb++] = tc.char_cell[i];
+        bad_over = 0;
+        bad_off = 0;
+        for (i = 0; i < nb; i++) {
+            if (!rect_onscreen(box[i], W, H) || !rect_inside(box[i], tc.card)) {
+                fprintf(stderr, "  titre %.0fx%.0f rect %d hors carte/ecran (%.1f,%.1f %.1fx%.1f) carte (%.1f,%.1f %.1fx%.1f)\n",
+                        W, H, i, box[i].x, box[i].y, box[i].w, box[i].h,
+                        tc.card.x, tc.card.y, tc.card.w, tc.card.h);
+                bad_off++;
+            }
+            for (j = i + 1; j < nb; j++) if (rect_overlap(box[i], box[j])) {
+                fprintf(stderr, "  titre %.0fx%.0f chevauche %d et %d\n", W, H, i, j);
+                bad_over++;
+            }
+        }
+        CHECK(bad_off == 0);
+        CHECK(bad_over == 0);
+        n = bf_ui_hits(g, W, H, hits, 96);
+        CHECK(n > 8);
+        bad_over = 0;
+        bad_off = 0;
+        for (i = 0; i < n; i++) {
+            BfRect hr;
+            hr.x = hits[i].x; hr.y = hits[i].y; hr.w = hits[i].w; hr.h = hits[i].h;
+            if (dead_hit(hits[i].id)) bad_off++;
+            if (!rect_onscreen(hr, W, H)) {
+                fprintf(stderr, "  hit %.0fx%.0f id %d hors ecran\n", W, H, hits[i].id);
+                bad_off++;
+            }
+            for (j = i + 1; j < n; j++) {
+                BfRect oth;
+                oth.x = hits[j].x; oth.y = hits[j].y; oth.w = hits[j].w; oth.h = hits[j].h;
+                if (rect_overlap(hr, oth)) {
+                    fprintf(stderr, "  hits %.0fx%.0f %d et %d se chevauchent\n", W, H, hits[i].id, hits[j].id);
+                    bad_over++;
+                }
+            }
+        }
+        CHECK(bad_off == 0);
+        CHECK(bad_over == 0);
+        bf_dropdown_anchor(BF_PHASE_TITLE, W, H, &anchor);
+        CHECK(fabsf(anchor.x - tc.drop.x) < 0.05f && fabsf(anchor.y - tc.drop.y) < 0.05f);
+        CHECK(fabsf(anchor.w - tc.drop.w) < 0.05f && fabsf(anchor.h - tc.drop.h) < 0.05f);
+        bf_dropdown_anchor(BF_PHASE_PAUSE, W, H, &anchor);
+        CHECK(fabsf(anchor.x - zc.style.x) < 0.05f && fabsf(anchor.y - zc.style.y) < 0.05f);
+        CHECK(fabsf(anchor.w - zc.style.w) < 0.05f && fabsf(anchor.h - zc.style.h) < 0.05f);
+        bf_dropdown_anchor(BF_PHASE_INTRO, W, H, &anchor);
+        CHECK(fabsf(anchor.x - ic.style.x) < 0.05f && fabsf(anchor.y - ic.style.y) < 0.05f);
+        bf_dropdown_anchor(BF_PHASE_PLAY, W, H, &anchor);
+        CHECK(fabsf(anchor.x - pc.style.x) < 0.05f && fabsf(anchor.y - pc.style.y) < 0.05f);
+        CHECK(fabsf(anchor.w - pc.style.w) < 0.05f && fabsf(anchor.h - pc.style.h) < 0.05f);
+        bf_dropdown_chrome(W, H, &anchor, 0, &dc);
+        CHECK(dc.visible == BF_DD_VISIBLE);
+        CHECK(dc.count == BF_DD_COUNT);
+        CHECK(rect_onscreen(dc.box, W, H));
+        snprintf(tag, sizeof(tag), "%.0fx%.0f", W, H);
+        (void)tag;
+    }
+
+    /* Échap (BACK / CLOSE) ferme Options sans les rouvrir au tick suivant. */
+    bf_game_click(g, BF_HIT_OPTIONS);
+    CHECK(phase_of(g) == BF_PHASE_TITLE);
+    {
+        BfView v;
+        bf_view(g, &v);
+        CHECK(v.options_open == 1);
+    }
+    bf_game_tick(g, BF_KEY_BACK, 16);
+    {
+        BfView v;
+        bf_view(g, &v);
+        CHECK(v.options_open == 0);
+        CHECK(v.phase == BF_PHASE_TITLE);
+    }
+    bf_game_tick(g, 0, 16);
+    {
+        BfView v;
+        bf_view(g, &v);
+        CHECK(v.options_open == 0);
+    }
+    bf_game_click(g, BF_HIT_OPTIONS);
+    bf_game_click(g, BF_HIT_CLOSE);
+    bf_game_tick(g, 0, 16);
+    {
+        BfView v;
+        bf_view(g, &v);
+        CHECK(v.options_open == 0);
+        CHECK(v.phase == BF_PHASE_TITLE);
+    }
+
+    /* Espace et Entrée arrivent tous deux en BF_KEY_OK : même effet. */
+    {
+        BfGame *a = bf_game_create(22);
+        BfGame *b = bf_game_create(22);
+        BfGame *q = bf_game_create(23);
+        bf_game_tick(a, BF_KEY_OK, 16);
+        bf_game_tick(b, BF_KEY_OK, 16);
+        CHECK(phase_of(a) == phase_of(b));
+        CHECK(phase_of(a) == BF_PHASE_INTRO);
+        bf_game_set_focus(q, BF_HIT_QUIT);
+        bf_game_tick(q, BF_KEY_OK, 16);
+        CHECK(bf_game_wants_quit(q) == 1);
+        CHECK(phase_of(q) == BF_PHASE_TITLE);
+        bf_game_destroy(a);
+        bf_game_destroy(b);
+        bf_game_destroy(q);
+    }
+
+    /* Liste STYLE : touches, constantes, clic extérieur sans lancer la partie. */
+    bf_game_click(g, BF_HIT_STYLE_MENU);
+    {
+        BfView v;
+        int sel, i, id, guard, back;
+        bf_view(g, &v);
+        CHECK(v.style_dd_open == 1);
+        CHECK(v.phase == BF_PHASE_TITLE);
+        sel = v.style_dd_sel;
+        bf_game_tick(g, 0, 16);
+        bf_game_tick(g, BF_KEY_SOFT, 16);
+        bf_view(g, &v);
+        CHECK(v.style_dd_open == 1);
+        CHECK(v.style_dd_sel == sel + 1);
+        bf_game_tick(g, 0, 16);
+        bf_game_tick(g, BF_KEY_UP, 16);
+        bf_view(g, &v);
+        CHECK(v.style_dd_sel == sel);
+        bf_game_tick(g, 0, 16);
+        bf_game_tick(g, BF_KEY_OK, 16);
+        bf_view(g, &v);
+        CHECK(v.style_dd_open == 0);
+        CHECK(v.phase == BF_PHASE_TITLE);
+        bf_game_click(g, BF_HIT_STYLE_MENU);
+        for (i = 0; i < 40; i++) bf_game_click(g, BF_HIT_DROP_DOWN);
+        bf_view(g, &v);
+        CHECK(v.style_dd_scroll == BF_DD_COUNT - BF_DD_VISIBLE);
+        CHECK(bf_game_dropdown_outside_click(g) == 1);
+        bf_view(g, &v);
+        CHECK(v.style_dd_open == 0);
+        CHECK(v.phase == BF_PHASE_TITLE);
+        CHECK(bf_game_wants_quit(g) == 0);
+        CHECK(bf_game_dropdown_outside_click(g) == 0);
+        bf_game_click(g, BF_HIT_STYLE_MENU);
+        id = bf_game_focus_step(g, 1280, 800, 1);
+        CHECK(id == BF_HIT_STYLE_MENU || id == BF_HIT_DROP_UP || id == BF_HIT_DROP_DOWN
+              || (id >= BF_HIT_STYLE_ITEM0 && id < BF_HIT_STYLE_ITEM0 + BF_DD_COUNT));
+        bf_game_dropdown_outside_click(g);
+        bf_game_set_focus(g, 0);
+        id = bf_game_focus_step(g, 1280, 800, 1);
+        CHECK(id != 0);
+        back = 0;
+        guard = 0;
+        while (guard++ < 80) {
+            int n = bf_game_focus_step(g, 1280, 800, 1);
+            if (n == id) { back = 1; break; }
+        }
+        CHECK(back == 1);
+    }
+    bf_game_destroy(g);
+
+    /* Phases : les hits morts ne réapparaissent pas. */
+    g = bf_game_create(24);
+    {
+        BfHit hits[96];
+        int n, i, phase;
+        n = bf_ui_hits(g, 1280, 800, hits, 96);
+        for (i = 0; i < n; i++) CHECK(!dead_hit(hits[i].id));
+        bf_game_click(g, BF_HIT_OPTIONS);
+        n = bf_ui_hits(g, 1280, 800, hits, 96);
+        for (i = 0; i < n; i++) CHECK(!dead_hit(hits[i].id));
+        bf_game_click(g, BF_HIT_CLOSE);
+        bf_game_click(g, BF_HIT_START);
+        CHECK(phase_of(g) == BF_PHASE_INTRO);
+        n = bf_ui_hits(g, 1280, 800, hits, 96);
+        for (i = 0; i < n; i++) CHECK(!dead_hit(hits[i].id));
+        bf_game_click(g, BF_HIT_SKIP);
+        phase = phase_of(g);
+        CHECK(phase == BF_PHASE_PLAY);
+        n = bf_ui_hits(g, 1280, 800, hits, 96);
+        for (i = 0; i < n; i++) CHECK(!dead_hit(hits[i].id));
+        bf_game_click(g, BF_HIT_PAUSE);
+        CHECK(phase_of(g) == BF_PHASE_PAUSE);
+        n = bf_ui_hits(g, 1280, 800, hits, 96);
+        for (i = 0; i < n; i++) CHECK(!dead_hit(hits[i].id));
+    }
+    bf_game_destroy(g);
+
+    /* 9 000 briques : zéro éjection tant qu'on reste sous 8192, compteur exact au-delà. */
+    {
+        float ox, oy;
+        int used, ev, used2, ev2, i;
+        bf_ui_brick_offset(-4000.0f, -4000.0f, -20000.0f, -20000.0f, 6000.0f, &ox, &oy);
+        bf_ui_brick_stats(&used, &ev);
+        CHECK(ev == 0);
+        CHECK(used >= 1 && used < 8192);
+        for (i = 0; i < 200; i++)
+            bf_ui_brick_offset(5000.0f + (float)i * 3.0f, 80.0f, -20000.0f, -20000.0f, 6000.0f, &ox, &oy);
+        bf_ui_brick_stats(&used2, &ev2);
+        CHECK(ev2 == ev);
+        CHECK(used2 == used + 200);
+        CHECK(used2 < 8192);
+        bf_ui_brick_offset(-5000.0f, -5000.0f, -20000.0f, -20000.0f, 7000.0f, &ox, &oy);
+        bf_ui_brick_stats(&used, &ev);
+        CHECK(ev == 0);
+        for (i = 0; i < 9000; i++)
+            bf_ui_brick_offset(80000.0f + (float)i * 3.0f, 120.0f, -20000.0f, -20000.0f, 7001.0f, &ox, &oy);
+        bf_ui_brick_stats(&used2, &ev2);
+        CHECK(used2 == 8192);
+        CHECK(ev2 - ev == 9000 - 8192);
+    }
+}
+
 int main(void) {
     test_strings();
     test_mesh_math_fly();
@@ -1236,6 +1550,7 @@ int main(void) {
     test_title_art();
     test_portraits();
     test_scores_and_layout();
+    test_menu_correctifs();
     printf("%d checks ok, %d echecs\n", oks, fails);
     return fails ? 1 : 0;
 }

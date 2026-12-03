@@ -1387,6 +1387,19 @@ static float g_brick_push = 14.0f;
 static float g_brick_k = 18.0f;
 static float g_brick_damp = 9.0f;
 
+enum { BF_BRICK_CAP = 8192 };
+static struct {
+    float hx, hy, x, y, vx, vy, seen, lt;
+} g_bricks[BF_BRICK_CAP];
+static int g_brick_used = 0;
+static int g_brick_evicted = 0;
+static float g_brick_prev = -1.0f;
+
+void bf_ui_brick_stats(int *used, int *evicted) {
+    if (used) *used = g_brick_used;
+    if (evicted) *evicted = g_brick_evicted;
+}
+
 void bf_ui_brick_repel_mode(int strong) {
     if (strong) {
         g_brick_radius = 210.0f;
@@ -1402,16 +1415,10 @@ void bf_ui_brick_repel_mode(int strong) {
 }
 
 void bf_ui_brick_offset(float hx, float hy, float mx, float my, float t, float *ox, float *oy) {
-    /* 8192 : menu d'accueil Retina (cadres + rangées du menu STYLE, une brique
-       tous les ~12 px). À 2048 la brique la plus ancienne était réécrite à
-       chaque image : ressort remis au repos, puis un pas, d'où le scintillement
-       en parcourant les styles. */
-    enum { MAXB = 8192 };
-    static struct {
-        float hx, hy, x, y, vx, vy, seen, lt;
-    } st[MAXB];
-    static int nst = 0;
-    static float prev = -1.0f;
+    /* BF_BRICK_CAP (8192) : menu d'accueil Retina (cadres + rangées du menu STYLE,
+       une brique tous les ~12 px). En dessous, la brique la plus ancienne était
+       réécrite à chaque image : ressort remis au repos, puis un pas, d'où le
+       scintillement en parcourant les styles. */
     float dt, dx, dy, dist, push, tx, ty, k, damp;
     float radius = g_brick_radius;
     float max_push = g_brick_push;
@@ -1423,56 +1430,57 @@ void bf_ui_brick_offset(float hx, float hy, float mx, float my, float t, float *
     /* Un seul pas d'intégration par cadre (dt=0 si même t) : pas de double intégration. */
     integrate = 0;
     dt = 0.0f;
-    if (prev < 0.0f) {
-        prev = t;
-    } else if (t > prev + 1.0e-6f) {
-        prev = t;
+    if (g_brick_prev < 0.0f) {
+        g_brick_prev = t;
+    } else if (t > g_brick_prev + 1.0e-6f) {
+        g_brick_prev = t;
         {
             int w = 0;
-            for (i = 0; i < nst; i++) {
-                if (t - st[i].seen < 0.25f) {
-                    if (w != i) st[w] = st[i];
+            for (i = 0; i < g_brick_used; i++) {
+                if (t - g_bricks[i].seen < 0.25f) {
+                    if (w != i) g_bricks[w] = g_bricks[i];
                     w++;
                 }
             }
-            nst = w;
+            g_brick_used = w;
         }
     } else {
         dt = 0.0f;
     }
-    for (i = 0; i < nst; i++) {
-        if (fabsf(st[i].hx - hx) < 0.6f && fabsf(st[i].hy - hy) < 0.6f) {
+    for (i = 0; i < g_brick_used; i++) {
+        if (fabsf(g_bricks[i].hx - hx) < 0.6f && fabsf(g_bricks[i].hy - hy) < 0.6f) {
             slot = i;
             break;
         }
     }
     if (slot < 0) {
-        if (nst >= MAXB) {
+        if (g_brick_used >= BF_BRICK_CAP) {
+            g_brick_evicted++;
             slot = 0;
-            for (i = 1; i < nst; i++)
-                if (st[i].seen < st[slot].seen) slot = i;
+            for (i = 1; i < g_brick_used; i++)
+                if (g_bricks[i].seen < g_bricks[slot].seen) slot = i;
         } else {
-            slot = nst++;
+            slot = g_brick_used++;
         }
-        st[slot].hx = hx;
-        st[slot].hy = hy;
-        st[slot].x = hx;
-        st[slot].y = hy;
-        st[slot].vx = 0;
-        st[slot].vy = 0;
-        st[slot].lt = t;
+        g_bricks[slot].hx = hx;
+        g_bricks[slot].hy = hy;
+        g_bricks[slot].x = hx;
+        g_bricks[slot].y = hy;
+        g_bricks[slot].vx = 0;
+        g_bricks[slot].vy = 0;
+        g_bricks[slot].lt = t;
     }
     /* Intégration par brique (et non une seule fois par cadre) : chaque brique avance
        d'un pas de ressort dès que le temps a progressé depuis SA dernière intégration. */
-    if (t > st[slot].lt + 1.0e-6f) {
-        dt = t - st[slot].lt;
+    if (t > g_bricks[slot].lt + 1.0e-6f) {
+        dt = t - g_bricks[slot].lt;
         if (dt > 0.12f) dt = 0.016f;
-        st[slot].lt = t;
+        g_bricks[slot].lt = t;
         integrate = 1;
     }
-    st[slot].hx = hx;
-    st[slot].hy = hy;
-    st[slot].seen = t;
+    g_bricks[slot].hx = hx;
+    g_bricks[slot].hy = hy;
+    g_bricks[slot].seen = t;
     if (integrate) {
         int has_mouse = (mx == mx && my == my && mx > -10000.0f && my > -10000.0f);
         tx = hx;
@@ -1493,19 +1501,19 @@ void bf_ui_brick_offset(float hx, float hy, float mx, float my, float t, float *
         }
         k = g_brick_k;
         damp = g_brick_damp;
-        st[slot].vx += ((tx - st[slot].x) * k - st[slot].vx * damp) * dt;
-        st[slot].vy += ((ty - st[slot].y) * k - st[slot].vy * damp) * dt;
-        st[slot].x += st[slot].vx * dt;
-        st[slot].y += st[slot].vy * dt;
-        if (!has_mouse || (fabsf(st[slot].x - hx) < 0.04f && fabsf(st[slot].y - hy) < 0.04f
-                && fabsf(st[slot].vx) < 0.04f && fabsf(st[slot].vy) < 0.04f
+        g_bricks[slot].vx += ((tx - g_bricks[slot].x) * k - g_bricks[slot].vx * damp) * dt;
+        g_bricks[slot].vy += ((ty - g_bricks[slot].y) * k - g_bricks[slot].vy * damp) * dt;
+        g_bricks[slot].x += g_bricks[slot].vx * dt;
+        g_bricks[slot].y += g_bricks[slot].vy * dt;
+        if (!has_mouse || (fabsf(g_bricks[slot].x - hx) < 0.04f && fabsf(g_bricks[slot].y - hy) < 0.04f
+                && fabsf(g_bricks[slot].vx) < 0.04f && fabsf(g_bricks[slot].vy) < 0.04f
                 && fabsf(tx - hx) < 0.01f && fabsf(ty - hy) < 0.01f)) {
-            if (fabsf(st[slot].x - hx) < 0.15f && fabsf(st[slot].y - hy) < 0.15f
-                    && fabsf(st[slot].vx) < 0.2f && fabsf(st[slot].vy) < 0.2f) {
-                st[slot].x = hx;
-                st[slot].y = hy;
-                st[slot].vx = 0;
-                st[slot].vy = 0;
+            if (fabsf(g_bricks[slot].x - hx) < 0.15f && fabsf(g_bricks[slot].y - hy) < 0.15f
+                    && fabsf(g_bricks[slot].vx) < 0.2f && fabsf(g_bricks[slot].vy) < 0.2f) {
+                g_bricks[slot].x = hx;
+                g_bricks[slot].y = hy;
+                g_bricks[slot].vx = 0;
+                g_bricks[slot].vy = 0;
             }
         }
     }
@@ -1522,9 +1530,9 @@ void bf_ui_brick_offset(float hx, float hy, float mx, float my, float t, float *
     if (nlen < 0.2f) { nx = 1.0f; ny = 0.0f; nlen = 1.0f; }
     ripple_x = nx / nlen * wave;
     ripple_y = ny / nlen * wave;
-    /* (c) Bulle-ressort déjà dans st[slot].x/y. Les trois se somment. */
-    *ox = st[slot].x + tremble_x + ripple_x;
-    *oy = st[slot].y + tremble_y + ripple_y;
+    /* (c) Bulle-ressort déjà dans g_bricks[slot].x/y. Les trois se somment. */
+    *ox = g_bricks[slot].x + tremble_x + ripple_x;
+    *oy = g_bricks[slot].y + tremble_y + ripple_y;
 }
 
 
