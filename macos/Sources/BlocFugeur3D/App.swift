@@ -78,6 +78,11 @@ final class SpeakerAudio: @unchecked Sendable {
     let rate = 48000
     let frames = 2048
 
+    private let stateLock = NSLock()
+    private var outputSuspended = false
+    /// Tampons encore remplis de musique hôte : on les réécrit à zéro avant de rouvrir le volume.
+    private var silentPads = 0
+
     init(game: UnsafeMutablePointer<BfGame>, music: MusicBus) {
         self.game = game
         self.music = music
@@ -104,10 +109,70 @@ final class SpeakerAudio: @unchecked Sendable {
         AudioQueueStart(queue, nil)
     }
 
+    /// Coupe la sortie tout de suite, y compris les tampons déjà envoyés à la carte son.
+    /// La reprise attend quelques tampons silencieux pour ne pas rejouer l'ancienne musique.
+    func setOutputSuspended(_ suspended: Bool) {
+        stateLock.lock()
+        let was = outputSuspended
+        outputSuspended = suspended
+        if suspended {
+            silentPads = 0
+        } else if was {
+            silentPads = 4
+        }
+        stateLock.unlock()
+        guard let queue else { return }
+        if suspended {
+            AudioQueueSetParameter(queue, kAudioQueueParam_Volume, 0)
+            if !was { drainRing() }
+        } else if was {
+            drainRing()
+        }
+    }
+
+    private func drainRing() {
+        var tmp = [Float](repeating: 0, count: frames * 2)
+        tmp.withUnsafeMutableBufferPointer { buf in
+            guard let p = buf.baseAddress else { return }
+            var guardCount = 0
+            while bf_audio_queued(game) > 0 && guardCount < 64 {
+                _ = bf_audio_read(game, p, Int32(frames))
+                guardCount += 1
+            }
+        }
+    }
+
     func fill(_ queue: AudioQueueRef, _ buf: AudioQueueBufferRef) {
         let n = frames
         let ptr = buf.pointee.mAudioData.assumingMemoryBound(to: Float.self)
+        stateLock.lock()
+        let hardMute = outputSuspended
+        var pad = false
+        if !hardMute && silentPads > 0 {
+            silentPads -= 1
+            pad = true
+        }
+        let padsLeft = silentPads
+        stateLock.unlock()
+        if hardMute || pad {
+            let samples = n * 2
+            for i in 0..<samples { ptr[i] = 0 }
+            buf.pointee.mAudioDataByteSize = UInt32(n * 8)
+            AudioQueueEnqueueBuffer(queue, buf, 0, nil)
+            if pad && padsLeft == 0 {
+                AudioQueueSetParameter(queue, kAudioQueueParam_Volume, 1)
+            }
+            return
+        }
         _ = bf_audio_read(game, ptr, Int32(n))
+        let trim = music.audibleTrim
+        if trim != 1 {
+            let g = trim.isFinite ? max(0, trim) : 1
+            if g != 1 {
+                let samples = n * 2
+                for i in 0..<samples { ptr[i] *= g }
+            }
+        }
         music.process(stereo: ptr, frames: n)
         buf.pointee.mAudioDataByteSize = UInt32(n * 8)
         AudioQueueEnqueueBuffer(queue, buf, 0, nil)
@@ -180,6 +245,9 @@ final class GameView: MTKView {
     var secret = TgSecret()
     /* Secret caché : 5 clics souris consécutifs sur VOIX (fenêtre 0,8 s) lancent Pong 3D embarqué. */
     var pongVoice = PongVoiceSecret()
+    var hostAudioHold: HostAudioHold = .none
+    var externalHoldSawResign = false
+    var hostIsFrontmost = true
     var gilligan: GilliganView?
     var fireSource: Int32 = Int32(TG_SRC_MOUSE)
     var manetteCrochets = TgManetteCrochetsSaisie()
@@ -200,7 +268,7 @@ final class GameView: MTKView {
             /* Intro vidéo avec son : musique du jeu en sourdine pendant les 20 s. */
             music.apply(style: settings.style, musicOn: false, voiceOn: settings.voiceOn, volume: settings.volume, game: game)
         }
-        fileMusic?.update(game: game)
+        fileMusic?.update(game: game, gainTrim: music.audibleTrim)
         audio = SpeakerAudio(game: game, music: music)
         speech = FrenchSpeech()
         lastTime = CACurrentMediaTime()
@@ -267,7 +335,14 @@ final class GameView: MTKView {
         if bf_options_load(bfOptionsPath(), &o) != 0 {
             settings.musicOn = o.music_on != 0
             settings.voiceOn = o.voice_on != 0
-            settings.volume = Float(o.volume) / 10.0
+            // Le fichier ne garde que le dixième. On conserve le curseur précis
+            // s'il est celui qui a produit ce cran.
+            let precise = settings.volume
+            if settings.hasStoredVolume, VolumeCursor.coreSteps(precise) == o.volume {
+                settings.volume = precise
+            } else {
+                settings.volume = Float(o.volume) / 10.0
+            }
             if let st = MusicStyle(rawValue: Int(o.style)) {
                 settings.style = st
             }
@@ -616,6 +691,7 @@ final class GameView: MTKView {
             NSApp.terminate(nil)
             return
         }
+        if hostAudioHold == .externalApp { resumeHostAudioIfExternal() }
         if gilligan != nil { return }
         if menuOkBlocked(), (event.keyCode == 36 || event.keyCode == 76 || event.keyCode == 49) {
             return
@@ -758,6 +834,7 @@ final class GameView: MTKView {
     }
 
     override func mouseDown(with event: NSEvent) {
+        if hostAudioHold == .externalApp { resumeHostAudioIfExternal() }
         if let ice = iceIntro, ice.active {
             ice.skip()
             return
@@ -937,6 +1014,14 @@ final class GameView: MTKView {
         gilligan?.step()
         if gilligan == nil { pollerManetteMusique() }
         else { padHeld = 0 }
+        if gilligan != nil {
+            /* Tetris Guiliam couvre tout l'écran : on ne fait plus tourner le jeu hôte derrière. */
+            if hostAudioHold != .gilligan { suspendHostAudio(for: .gilligan) }
+            else { keepHostAudioSilent() }
+            captureHostSnapshotIfNeeded()
+            lastTime = CACurrentMediaTime()
+            return
+        }
         pulse = 0
         /* Toutes les frappes arrivées depuis l'image précédente, en un seul
            masque : deux impulsions identiques (keyDown + performKeyEquivalent)
@@ -1053,12 +1138,13 @@ final class GameView: MTKView {
             bf_game_set_voice_busy(game, 0)
         }
         voiceWasOn = settings.voiceOn
-        if iceIntro?.active == true {
+        if iceIntro?.active == true || hostAudioHold != .none {
             speech.stop()
             bf_game_set_voice_busy(game, 0)
         } else if snap.speechWho != 0, settings.voiceOn, let raw = speechTextSerial(game), raw.serial != lastSpeech {
             lastSpeech = raw.serial
-            speech.speak(raw.text, rate: raw.rate, volume: bf_voice_gain(game), who: raw.who, kind: raw.kind, index: raw.index)
+            let voice = min(1, bf_voice_gain(game) * music.audibleTrim)
+            speech.speak(raw.text, rate: raw.rate, volume: voice, who: raw.who, kind: raw.kind, index: raw.index)
             bf_game_set_speech_audio_ms(game, Int32(speech.lastDurationMs))
             bf_game_set_voice_busy(game, 1)
         }
@@ -1091,10 +1177,8 @@ final class GameView: MTKView {
             claimKey()
         }
         lastPhase = snap.phase
-        if gilligan != nil {
-            /* Tetris Guiliam : la musique de Bloc-Fugeur 3D se tait immédiatement (aucun chevauchement). */
-            music.apply(style: settings.style, musicOn: false, voiceOn: false, volume: settings.volume, game: game)
-            fileMusic?.silenceNow()
+        if hostAudioHold != .none {
+            keepHostAudioSilent()
         } else if iceIntro?.active == true {
             /* Nouvel intro glace : silence total, sauf la note de guitare jouée par IceIntroController. */
             music.apply(style: settings.style, musicOn: false, voiceOn: false, volume: settings.volume, game: game)
@@ -1102,15 +1186,15 @@ final class GameView: MTKView {
         } else if introHold {
             /* Intro vidéo avec son : musique du jeu en sourdine pendant les 20 s. */
             music.apply(style: settings.style, musicOn: false, voiceOn: settings.voiceOn, volume: settings.volume, game: game)
-            fileMusic?.update(game: game)
+            fileMusic?.update(game: game, gainTrim: music.audibleTrim)
         } else {
-            fileMusic?.update(game: game)
+            fileMusic?.update(game: game, gainTrim: music.audibleTrim)
         }
         if let st = MusicStyle(rawValue: Int(snap.musicStyle)), st != settings.style {
             settings.style = st
             saveBfOptions()
         }
-        if iceIntro?.active != true {
+        if iceIntro?.active != true && hostAudioHold == .none {
             audio.pump()
         }
         parts.withUnsafeBufferPointer { buf in
@@ -1258,7 +1342,7 @@ final class GameView: MTKView {
         if fired { enterGilligan(source: source) }
     }
 
-    /// Lance l'app Pong 3D embarquée (Contents/Resources/Pong3D/Pong 3D.app) avec NSWorkspace.
+    /// Coupe musique, voix et file d'attente hôte avant d'ouvrir Pong 3D.
     func launchEmbeddedPong3D() {
         guard PongEmbarque.existe(resources: Bundle.main.resourceURL),
               let url = PongEmbarque.url(resources: Bundle.main.resourceURL) else {
@@ -1267,10 +1351,88 @@ final class GameView: MTKView {
             return
         }
         tgLog("DÉCLENCHEMENT Pong 3D (5 clics VOIX) : \(url.path)")
+        suspendHostAudio(for: .externalApp)
         let cfg = NSWorkspace.OpenConfiguration()
         cfg.activates = true
         cfg.createsNewApplicationInstance = false
-        NSWorkspace.shared.openApplication(at: url, configuration: cfg)
+        NSWorkspace.shared.openApplication(at: url, configuration: cfg) { [weak self] _, err in
+            if err != nil {
+                Task { @MainActor in
+                    self?.resumeHostAudioIfExternal()
+                }
+            }
+        }
+    }
+
+    /// Volume Gilligan → réglage hôte, sans rallumer la musique tant que la sortie est coupée.
+    func recevoirVolumeGilligan(_ volume: Float) {
+        let v = VolumeCursor.clamp(volume)
+        settings.volume = v
+        guard hostAudioHold == .none, gilligan == nil, let game else { return }
+        music.apply(style: settings.style, musicOn: settings.musicOn, voiceOn: settings.voiceOn, volume: v, game: game)
+    }
+
+    func suspendHostAudio(for reason: HostAudioHold) {
+        guard reason != .none else { return }
+        if hostAudioHold == .gilligan, reason == .externalApp {
+            speech?.stop()
+            if let game { bf_game_set_voice_busy(game, 0) }
+            keepHostAudioSilent()
+            return
+        }
+        hostAudioHold = reason
+        /* La notif du lanceur peut arriver après le resign : on s'en souvient. */
+        externalHoldSawResign = !hostIsFrontmost
+        speech?.stop()
+        if let game { bf_game_set_voice_busy(game, 0) }
+        keepHostAudioSilent()
+    }
+
+    func keepHostAudioSilent() {
+        fileMusic?.holdSilence(true)
+        audio?.setOutputSuspended(true)
+    }
+
+    func resumeHostAudio() {
+        guard hostAudioHold != .none else { return }
+        hostAudioHold = .none
+        externalHoldSawResign = false
+        fileMusic?.holdSilence(false)
+        audio?.setOutputSuspended(false)
+        pushOptions()
+    }
+
+    func resumeHostAudioIfExternal() {
+        guard hostAudioHold == .externalApp else { return }
+        resumeHostAudio()
+    }
+
+    func noteHostResignedActive() {
+        hostIsFrontmost = false
+        if hostAudioHold == .externalApp { externalHoldSawResign = true }
+    }
+
+    func noteHostBecameActive() {
+        hostIsFrontmost = true
+        guard hostAudioHold == .externalApp, externalHoldSawResign else { return }
+        externalHoldSawResign = false
+        resumeHostAudio()
+    }
+
+    /// Une image hôte, seulement pour la photo avalée par le trou noir.
+    private func captureHostSnapshotIfNeeded() {
+        guard renderer.snapshotRequest != nil, let game else { return }
+        let snap = readSnap(game)
+        let mood = faces.mood(
+            speechWho: Int(snap.speechWho),
+            introWho: 0,
+            now: snap.time,
+            speechRate: snap.speechRate,
+            speechLife: snap.voiceBusy ? 1 : 0
+        )
+        parts.withUnsafeBufferPointer { buf in
+            renderer.draw(view: self, game: game, snap: snap, mood: mood, ui: lastUI, flies: flies, flyCount: flyCount, parts: buf.baseAddress!, partCap: 4096)
+        }
     }
 
     func secretOther(_ why: String) {
@@ -1286,6 +1448,8 @@ final class GameView: MTKView {
         held.removeAll()
         pulses.removeAll()
         speech.stop()
+        /* Avant les sons de Guiliam : la musique hôte s'arrête dans cet appel, pas à l'image suivante. */
+        suspendHostAudio(for: .gilligan)
         let gv = GilliganView(frame: bounds)
         gv.autoresizingMask = [.width, .height]
         gv.host = self
@@ -1294,7 +1458,7 @@ final class GameView: MTKView {
         gilligan = gv
         renderer.snapshotRequest = { [weak gv] box in gv?.snapshot = box.image }
         _ = window?.makeFirstResponder(gv)
-        gv.begin(volume: max(0.4, settings.volume))
+        gv.begin(volume: GilliganEntry.volume(from: settings.volume))
         gv.display()
     }
 
@@ -1303,6 +1467,7 @@ final class GameView: MTKView {
         gilligan?.removeFromSuperview()
         gilligan = nil
         tg_secret_other(&secret)
+        if hostAudioHold == .gilligan { resumeHostAudio() }
         claimKey()
     }
 
@@ -1347,6 +1512,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
     var window: NSWindow!
     var view: GameView!
     var introReel: IntroReelController?
+    var lanceurObserver: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let device = MTLCreateSystemDefaultDevice(), let renderer = MetalRenderer(device: device) else {
@@ -1409,6 +1575,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
             DispatchQueue.main.async { [weak self] in
                 self?.activateAndFocus()
             }
+            installLanceurObserver()
             let startMode = ProcessInfo.processInfo.environment["TG_START"]?.lowercased()
             if startMode == "guiliam" || startMode == "gilligan" {
                 /* Entrée directe dans Tetris Guiliam, sans simuler 6 appuis M :
@@ -1659,6 +1826,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
 
     func applicationDidBecomeActive(_ notification: Notification) {
         activateAndFocus()
+        view?.noteHostBecameActive()
+    }
+
+    /// Le lanceur (Gilligan / Pong / jeu) prévient l'instance déjà ouverte au lieu de seulement la mettre devant.
+    func installLanceurObserver() {
+        if lanceurObserver != nil { return }
+        lanceurObserver = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name(HostLaunchRequest.notificationName),
+            object: nil,
+            queue: .main
+        ) { [weak self] note in
+            let raw = (note.userInfo?["mode"] as? String) ?? ""
+            Task { @MainActor in
+                self?.appliquerModeLanceur(raw)
+            }
+        }
+    }
+
+    func appliquerModeLanceur(_ raw: String) {
+        guard let view, let req = HostLaunchRequest(mode: raw) else { return }
+        logApp("lanceur mode=\(raw)")
+        switch req {
+        case .gilligan:
+            if view.gilligan == nil {
+                view.enterGilligan(source: Int32(TG_SRC_KEY))
+            }
+            activateAndFocus()
+        case .pong:
+            view.suspendHostAudio(for: .externalApp)
+        case .jeu:
+            if view.gilligan != nil {
+                view.exitGilligan()
+            } else {
+                view.resumeHostAudioIfExternal()
+            }
+            activateAndFocus()
+        }
     }
 
     func presentMetalError() {
@@ -1703,6 +1907,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
 
     func applicationDidResignActive(_ notification: Notification) {
         logApp("applicationDidResignActive")
+        view?.noteHostResignedActive()
     }
 
     func draw(in view: MTKView) { (view as? GameView)?.frame() }

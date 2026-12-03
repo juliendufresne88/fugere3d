@@ -47,11 +47,11 @@ static int contains_ci(const char *s, const char *part) {
 static void test_strings(void) {
     int i, n = bf_script_count();
     CHECK(n > 40);
-    CHECK(strcmp(bf_speech_line(BF_CHAR_SAM, BF_SPEECH_QUIP, 0), "j'ai eu du gaz dans l'œil") == 0);
+    CHECK(strcmp(bf_speech_line(BF_CHAR_SAM, BF_SPEECH_QUIP, 0), "J'ai eu du gaz dans l'œil") == 0);
     CHECK(contains(bf_speech_line(BF_CHAR_HUGO, BF_SPEECH_INTRO, 0), "Vanier"));
     CHECK(contains(bf_speech_line(BF_CHAR_HUGO, BF_SPEECH_INTRO, 1), "informaticien"));
     CHECK(contains(bf_speech_line(BF_CHAR_HUGO, BF_SPEECH_INTRO, 2), "Laurie"));
-    CHECK(strcmp(bf_speech_line(BF_CHAR_MAXIME, BF_SPEECH_QUIP, 0), "vapoteuse !") == 0);
+    CHECK(strcmp(bf_speech_line(BF_CHAR_MAXIME, BF_SPEECH_QUIP, 0), "Vapoteuse !") == 0);
     CHECK(strcmp(bf_speech_line(BF_CHAR_MAXIME, BF_SPEECH_QUIP, 4), "Badou, asti qu'un chicks, Badou, asti qu'un chicks") == 0);
     CHECK(strcmp(bf_speech_line(BF_CHAR_HELENE, BF_SPEECH_QUIP, 0), "Hélène, Hélène") == 0);
     CHECK(contains(bf_character_name(BF_CHAR_FILOU), "Milou"));
@@ -78,7 +78,7 @@ static void test_strings(void) {
     CHECK(bf_quip_count(BF_CHAR_SAM) == 6);
     CHECK(bf_face_count(BF_CHAR_HUGO) == 4);
     CHECK(bf_face_count(BF_CHAR_SAM) == 4);
-    CHECK(contains(bf_ui(BF_UI_TITLE), "Bloc Fugeur 3D"));
+    CHECK(contains(bf_ui(BF_UI_TITLE), "Bloc-Fugeur 3D"));
     CHECK(strcmp(bf_mode_name(BF_MODE_MORPHOMANIE), bf_mode_name(BF_MODE_TEMPETE)) != 0);
     for (i = 0; i < n; i++) {
         const char *s = bf_script_line(i);
@@ -113,7 +113,7 @@ static void test_strings(void) {
     CHECK(strcmp(bf_over_narration(),
                  "Hélène arrive avec la fourchette. Les p'tits plats sont chauds.") == 0);
     CHECK(strcmp(bf_over_helene_line(),
-                 "C'est correct mon grand, mange un peu, on recommence.") == 0);
+                 "C'est correct, mon grand, mange un peu, on recommence.") == 0);
     CHECK(strcmp(bf_speech_line(BF_CHAR_HELENE, BF_SPEECH_OVER, 0),
                  bf_over_helene_line()) == 0);
     /* Les répliques aléatoires existantes ne changent pas. */
@@ -955,7 +955,7 @@ static void test_title_art(void) {
     CHECK(bf_title_art(1.0f, NULL, 50) == 0);
     CHECK(bf_title_art(1.0f, a, 0) == 0);
     /* Le titre officiel s'écrit Fugeur, sans accent. */
-    CHECK(contains(bf_ui(BF_UI_TITLE), "Bloc Fugeur 3D"));
+    CHECK(contains(bf_ui(BF_UI_TITLE), "Bloc-Fugeur 3D"));
 }
 
 static void test_portraits(void) {

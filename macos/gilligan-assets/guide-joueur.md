@@ -66,6 +66,6 @@ L'invention brevetée du Professeur Dufrane. Une pièce de Jell-O vert tombe de 
 - **Ginger** : la vedette glamour, qui t'appelle « chéri » à chaque triple.
 - **Mary Ann** : la fille fine de l'île, qui sort une tarte à la noix de coco pour tout fêter.
 - **Daniel San** : le disciple du karaté, « pose le bloc, enlève le bloc ».
-- **Sam le toucan** : le Gilligan de la gang, qui piaille « Oups ! » et se change en radeau pour sauver tout le monde.
+- **Sam le toucan** : le p'tit maladroit de la gang, qui piaille « Oups ! » et se change en radeau pour sauver tout le monde.
 
 Pis entre deux parties, va te chercher un verre d'eau, matelot. 💧

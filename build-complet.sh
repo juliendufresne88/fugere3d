@@ -28,6 +28,10 @@ build() {
     mkdir -p logs/pong-secret-build
     swiftc -swift-version 6 -O -module-name PongSecretTests $S/PongSecret.swift tests-pong-secret/main.swift -o logs/pong-secret-build/pong-secret-tests
     ./logs/pong-secret-build/pong-secret-tests
+    echo "=== tests du curseur de volume et du signal lanceur ==="
+    mkdir -p logs/audio-policy-build
+    swiftc -swift-version 6 -O -module-name AudioPolicyTests $S/HostAudioPolicy.swift tests-audio-policy/main.swift -o logs/audio-policy-build/audio-policy-tests
+    ./logs/audio-policy-build/audio-policy-tests
     echo "=== tests du module audio ==="
     mkdir -p logs/audio-build
     swiftc -swift-version 6 -O -module-name AudioTests $S/Audio/*.swift contrib/audio/Tests/main.swift -o logs/audio-build/tg-audio-tests
