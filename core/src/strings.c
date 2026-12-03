@@ -2,7 +2,7 @@
 
 const char *bf_ui(int id) {
     static const char *ui[BF_UI_COUNT] = {
-        "Bloc Fugeur 3D",
+        "Bloc-Fugeur 3D",
         "Des blocs tombent, les assurances paient pas. Marcotte Creuse...",
         "Entrée : les présentations",
         "Gauche et droite : niveau de départ",
@@ -29,7 +29,7 @@ const char *bf_mode_name(int mode) {
     switch (mode) {
     case BF_MODE_CLASSIQUE: return "Classique";
     case BF_MODE_MORPHOMANIE: return "Morphomanie";
-    case BF_MODE_TEMPETE: return "Tempête des Chaleurs";
+    case BF_MODE_TEMPETE: return "Tempête des chaleurs";
     default: return "";
     }
 }
@@ -41,7 +41,7 @@ const char *bf_mode_blurb(int mode) {
     case BF_MODE_MORPHOMANIE:
         return "Les pièces changent de forme en plein vol. Les chaînes s'emballent.";
     case BF_MODE_TEMPETE:
-        return "Rythme serre, couleurs qui tournent.";
+        return "Rythme serré, les couleurs tournent.";
     default:
         return "";
     }
@@ -204,21 +204,21 @@ static const char *max_intro[] = {
     "Maxime Fugeur. Je vape, pis je pense à ma Honda Prelude noire sport.",
     "Elle gronde, elle a de l'allure, pis le nuage fait. C'est ça ma vie."};
 static const char *max_quip[] = {
-    "vapoteuse !",
-    "prelude",
-    "hey Owen",
-    "hey Hélène, Hélène",
+    "Vapoteuse !",
+    "Prelude !",
+    "Hey, Owen.",
+    "Hey Hélène, Hélène",
     "Badou, asti qu'un chicks, Badou, asti qu'un chicks"};
 static const char *sam_intro[] = {
     "Sam le Toucan Fugeur, alias Julien. Jumeau d'Hugo Poudy, on vit à Vanier.",
     "J'ai eu du gaz dans l'œil au poste. Depuis, un toucan me sort de la tête."};
 static const char *sam_quip[] = {
-    "j'ai eu du gaz dans l'œil",
-    "asti que Charlotte est hot",
-    "j'aime les chats, j'ai 18 chats maintenant",
+    "J'ai eu du gaz dans l'œil",
+    "Asti que Charlotte est hot",
+    "J'aime les chats, j'ai 18 chats maintenant",
     "Vanier c'est cool en esti",
     "Vanier c'est super cool",
-    "vive Vanier"};
+    "Vive Vanier"};
 static const char *filou_intro[] = {
     "Lui, c'est Milou. Fox terrier à poils durs: blanc, feu et noir.",
     "Quand quatre lignes partent, c'est des boules en hurlant de joie."};
@@ -248,7 +248,7 @@ const char *bf_over_narration(void) {
 }
 
 const char *bf_over_helene_line(void) {
-    return "C'est correct mon grand, mange un peu, on recommence.";
+    return "C'est correct, mon grand, mange un peu, on recommence.";
 }
 
 static int count_of(int who, int kind) {

@@ -317,11 +317,11 @@ func buildInterface(
         pen.label(card.x + pad, card.y + pad, 16, snap.pauseTitle, pal.frame, card.w - pad * 2, true)
         pen.button("resume", uiRect(zc.resume), "REPRENDRE", pal)
         pen.button("menu", uiRect(zc.menu), "MENU", pal)
-        pen.button("music", uiRect(zc.music), snap.musicOn ? "MUSIQUE  OUI" : "MUSIQUE  NON", pal, selected: snap.musicOn)
-        pen.button("voice", uiRect(zc.voice), snap.voiceOn ? "VOIX  OUI" : "VOIX  NON", pal, selected: snap.voiceOn)
+        pen.button("music", uiRect(zc.music), snap.musicOn ? "MUSIQUE : OUI" : "MUSIQUE : NON", pal, selected: snap.musicOn)
+        pen.button("voice", uiRect(zc.voice), snap.voiceOn ? "VOIX : OUI" : "VOIX : NON", pal, selected: snap.voiceOn)
         pen.button("style-menu", uiRect(zc.style), "STYLE :", pal)
         pen.button("options", uiRect(zc.options), "OPTIONS", pal)
-        pen.button("quit", uiRect(zc.quit), "Quitter le jeu", pal)
+        pen.button("quit", uiRect(zc.quit), "QUITTER", pal)
     }
 
     if snap.phase == BF_PHASE_OVER && sheet == .none {
@@ -335,8 +335,8 @@ func buildInterface(
         pen.frame(card, thick, pal)
         pen.label(card.x + pad, card.y + pad, 26, snap.overTitle, pal.accent, card.w - pad * 2, true)
         pen.label(card.x + pad, card.y + pad + 48 * u, 18, "SCORE  \(snap.score)", pal.text, card.w - pad * 2, true)
-        pen.label(card.x + pad, card.y + pad + 78 * u, 16, "TOP  \(snap.best)", pal.frame, card.w - pad * 2, true)
-        /* Passage Hélène, entre TOP et REJOUER — rien d'autre ne change sur cette carte. */
+        pen.label(card.x + pad, card.y + pad + 78 * u, 16, "RECORD  \(snap.best)", pal.frame, card.w - pad * 2, true)
+        /* Passage Hélène, entre RECORD et REJOUER — rien d'autre ne change sur cette carte. */
         let narr = cString(bf_over_narration())
         let hline = cString(bf_over_helene_line())
         let hname = cString(bf_character_name(Int32(BF_CHAR_HELENE)))
@@ -383,7 +383,7 @@ func buildInterface(
         let overPts: Float = 16
         pen.button("replay", uiRect(oc.replay), "REJOUER", pal, selected: false, points: overPts)
         pen.button("menu", uiRect(oc.menu), "MENU", pal, selected: false, points: overPts)
-        pen.button("quit", uiRect(oc.quit), "Quitter le jeu", pal)
+        pen.button("quit", uiRect(oc.quit), "QUITTER", pal)
     }
 
     if sheet == .options || snap.optionsOpen {
@@ -507,7 +507,7 @@ private func playChrome(_ pen: inout Pen, snap: Snap, stats: [Int], mood: FaceMo
             "Gauche / A",
             "Droite / D",
             "Tourner / W ou X",
-            "L'autre / Z",
+            "Sens inverse / Z",
             "Bas / S",
             "Chute / Espace",
             "Pause / P"
@@ -593,7 +593,7 @@ private func introChrome(_ pen: inout Pen, snap: Snap, mood: FaceMood, pal: Cycl
     let skip = uiRect(ic.skip)
     pen.button("skip", skip, "PASSER", pal)
     if ic.quit.w > 8 {
-        pen.button("quit", uiRect(ic.quit), "Quitter le jeu", pal)
+        pen.button("quit", uiRect(ic.quit), "QUITTER", pal)
     }
     // Indice clavier sous la rangée de boutons, plus de chevauchement avec MUSIQUE / VOIX.
     pen.label(margin, margin + ic.skip.h + 10 * u, 13, snap.skipHint, pal.frame, min(W * 0.62, W - margin * 2), false)
@@ -812,11 +812,11 @@ private func titleChrome(_ pen: inout Pen, snap: Snap, settings: PlaySettings, p
         }
     }
     pen.button("play", playR, "JOUER", pal, selected: true)
-    pen.button("music", uiRect(tc.music), snap.musicOn ? "MUSIQUE  OUI" : "MUSIQUE  NON", pal, selected: snap.musicOn)
-    pen.button("voice", uiRect(tc.voice), snap.voiceOn ? "VOIX  OUI" : "VOIX  NON", pal, selected: snap.voiceOn)
+    pen.button("music", uiRect(tc.music), snap.musicOn ? "MUSIQUE : OUI" : "MUSIQUE : NON", pal, selected: snap.musicOn)
+    pen.button("voice", uiRect(tc.voice), snap.voiceOn ? "VOIX : OUI" : "VOIX : NON", pal, selected: snap.voiceOn)
     pen.button("options", optR, "OPTIONS", pal)
     if tc.quit.w > 8, tc.quit.h > 8 {
-        pen.button("quit", uiRect(tc.quit), "Quitter le jeu", pal)
+        pen.button("quit", uiRect(tc.quit), "QUITTER", pal)
     }
     if grid.w > 8, grid.h > 8 {
         var hoverWho: Int32 = 0
@@ -917,8 +917,8 @@ private func optionsCard(_ pen: inout Pen, settings: PlaySettings, pal: CyclePal
     pen.buttons.append(HitButton(id: "volume", rect: slider))
     y += 32 * u
     let half = (card.w - pad * 2 - 8 * u) * 0.5
-    pen.button("voice", UIRect(x: card.x + pad, y: y, w: half, h: 34 * u), settings.voiceOn ? "VOIX  OUI" : "VOIX  NON", pal, selected: settings.voiceOn)
-    pen.button("music", UIRect(x: card.x + pad + half + 8 * u, y: y, w: half, h: 34 * u), settings.musicOn ? "MUSIQUE  OUI" : "MUSIQUE  NON", pal, selected: settings.musicOn)
+    pen.button("voice", UIRect(x: card.x + pad, y: y, w: half, h: 34 * u), settings.voiceOn ? "VOIX : OUI" : "VOIX : NON", pal, selected: settings.voiceOn)
+    pen.button("music", UIRect(x: card.x + pad + half + 8 * u, y: y, w: half, h: 34 * u), settings.musicOn ? "MUSIQUE : OUI" : "MUSIQUE : NON", pal, selected: settings.musicOn)
     y += 46 * u
     pen.label(card.x + pad, y, 16, "STYLE :", pal.accent, card.w - pad * 2, false)
     y += 20 * u
@@ -937,7 +937,7 @@ private func optionsCard(_ pen: inout Pen, settings: PlaySettings, pal: CyclePal
     var oc = BfOptionsChrome()
     bf_options_chrome(W, H, &oc)
     pen.button("close", uiRect(oc.close), "FERMER", pal, selected: true)
-    pen.button("quit", uiRect(oc.quit), "Quitter le jeu", pal)
+    pen.button("quit", uiRect(oc.quit), "QUITTER", pal)
 }
 
 
