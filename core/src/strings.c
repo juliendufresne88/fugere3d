@@ -161,11 +161,11 @@ const BfCharBio *bf_char_bio(int who) {
         "",
         {
             "Travailleur social, père d'Hugo Poudy, de Maxime et de Sam le Toucan Fugeur, alias Julien.",
-            "",
-            "",
-            ""
+            "Le nom a viré selon l'humeur du papier, mais les trois gars sont à moi.",
+            "Je fais le suivi, je ferme les dossiers, pis je suis fier pareil.",
+            "Quand le niveau monte, c'est moi qui passe. Beau travail, mes enfants."
         },
-        1
+        4
     };
     static const BfCharBio helene = {
         "Hélène Latra",
@@ -173,11 +173,11 @@ const BfCharBio *bf_char_bio(int who) {
         "",
         {
             "Sous-ministre des affaires étrangères.",
-            "",
-            "",
-            ""
+            "Quand la pile déborde, j'arrive avec la tourtière, la soupe et les patates.",
+            "Les amis de mes gars ont toujours une place à table, même après une défaite.",
+            "Une défaite, ça se mange. On recommence après le dessert, mon grand."
         },
-        1
+        4
     };
     switch (who) {
     case BF_CHAR_HUGO: return &hugo;
@@ -199,7 +199,9 @@ static const char *hugo_quip[] = {
     "Une ligne. Le dossier compile, mes poignets moins.",
     "Aïe! Laurie m'aurait déjà fessé pour moins que ça.",
     "Vanier, le jumeau, pis la boîte d'avocats.",
-    "J'ai échappé la souris. Les jointures ont gagné."};
+    "J'ai échappé la souris. Les jointures ont gagné.",
+    "Vanier, le chantier, pis une ligne de plus dans le dossier.",
+    "Si Laurie voit ce score, je mets le casque avant la phrase."};
 static const char *max_intro[] = {
     "Maxime Fugeur. Je vape, pis je pense à ma Honda Prelude noire sport.",
     "Elle gronde, elle a de l'allure, pis le nuage fait. C'est ça ma vie."};
@@ -226,22 +228,32 @@ static const char *filou_quip[] = {
     "Wouaf! Quatre lignes! Milou hurle de joie!",
     "Ouah ouah! Le poil dur se dresse, la queue part en hélice!",
     "Quatre d'un coup! Tout le voisinage entend Milou.",
-    "Wouaf wouaf! Milou gratte le plancher de joie!"};
+    "Wouaf wouaf! Milou gratte le plancher de joie!",
+    "Wouaf! Encore une ligne, le poil dur danse tout seul!",
+    "Ouah! Le chantier tremble, Milou aussi, de joie!"};
 static const char *owen_intro[] = {
     "Owen Fugeur, travailleur social. Père d'Hugo Poudy, de Maxime et de Sam le Toucan Fugeur, alias Julien.",
-    "Le nom a viré selon l'humeur du papier, mais les trois gars sont à moi. Je fais le suivi."};
+    "Le nom a viré selon l'humeur du papier, mais les trois gars sont à moi. Je fais le suivi.",
+    "Quand le palier monte, je ferme le dossier. Le père, lui, reste pour le prochain niveau."};
 static const char *owen_quip[] = {
     "Fin de palier. Owen Fugeur ferme le dossier: beau travail.",
     "Le gouvernement m'envoie, mais c'est le père qui est fier.",
-    "Prochain niveau, mes enfants. Le suivi est à jour."};
+    "Prochain niveau, mes enfants. Le suivi est à jour.",
+    "Le chantier avance. Je note ça dans le dossier, pis je souris.",
+    "Encore un palier. Les assurances paient pas, mais moi je suis fier.",
+    "Suivi à jour, casque droit. On continue, la gang."};
 static const char *hel_intro[] = {
     "Hélène Latra, sous-ministre des affaires étrangères.",
-    "Quand la pile déborde, j'apporte des petits plats aux amis de mes gars. Tourtière, soupe, patates."};
+    "Quand la pile déborde, j'apporte des petits plats aux amis de mes gars. Tourtière, soupe, patates.",
+    "Diplomatie le jour, tourtière le soir. Une défaite a toujours droit au dessert."};
 static const char *hel_quip[] = {
     "Hélène, Hélène",
     "La pile a touché le plafond. Hélène arrive avec la tourtière.",
     "C'est correct, mon grand. Mange un peu, on recommence.",
-    "Les petits plats sont chauds. Même une défaite a droit au dessert."};
+    "Les petits plats sont chauds. Même une défaite a droit au dessert.",
+    "Mange un peu, le chantier sera encore là après le dessert.",
+    "La pile a gagné cette fois. La tourtière, elle, perd jamais.",
+    "C'est correct. On ramasse les blocs, pis on remet ça."};
 
 const char *bf_over_narration(void) {
     return "Hélène arrive avec la fourchette. Les p'tits plats sont chauds.";
@@ -257,9 +269,9 @@ static int count_of(int who, int kind) {
         case BF_CHAR_HUGO: return 3;
         case BF_CHAR_MAXIME:
         case BF_CHAR_SAM:
-        case BF_CHAR_FILOU:
+        case BF_CHAR_FILOU: return 2;
         case BF_CHAR_OWEN:
-        case BF_CHAR_HELENE: return 2;
+        case BF_CHAR_HELENE: return 3;
         default: return 0;
         }
     }
@@ -267,12 +279,12 @@ static int count_of(int who, int kind) {
         return (who == BF_CHAR_HELENE) ? 1 : 0;
     }
     switch (who) {
-    case BF_CHAR_HUGO: return 4;
+    case BF_CHAR_HUGO: return 6;
     case BF_CHAR_MAXIME: return 5;
     case BF_CHAR_SAM: return 6;
-    case BF_CHAR_FILOU: return 4;
-    case BF_CHAR_OWEN: return 3;
-    case BF_CHAR_HELENE: return 4;
+    case BF_CHAR_FILOU: return 6;
+    case BF_CHAR_OWEN: return 6;
+    case BF_CHAR_HELENE: return 7;
     default: return 0;
     }
 }
@@ -323,6 +335,8 @@ int bf_script_count(void) {
     n += BF_MODE_COUNT * 2;
     n += 7;
     n += 4;
+    n += bf_slogan_count();
+    n += bf_ambiance_count();
     return n;
 }
 
@@ -359,5 +373,69 @@ const char *bf_script_line(int index) {
         if (index == cursor) return bf_power_name(i);
         cursor++;
     }
+    for (i = 0; i < bf_slogan_count(); i++) {
+        if (index == cursor) return bf_slogan(i);
+        cursor++;
+    }
+    for (i = 0; i < bf_ambiance_count(); i++) {
+        if (index == cursor) return bf_ambiance(i);
+        cursor++;
+    }
     return 0;
+}
+
+const char *bf_over_titre(int score, int level, int lines, int best, int record_battu) {
+    if (record_battu || (best > 0 && score > best))
+        return "Record de la shop. Les assurances paient encore pas.";
+    if (lines <= 0 && score < 40)
+        return "Même pas une ligne. Marcotte a gagné cette ronde.";
+    if (level >= 10 || score >= 8000)
+        return "Chantier légendaire. Le puits a plié, pas toi tout de suite.";
+    if (level >= 5 || score >= 2000)
+        return "Belle run. La pile a fini par gagner, le moral reste.";
+    if (lines >= 20)
+        return "Pas mal de coffrage. On ramasse, on recommence.";
+    return "Les blocs ont eu le dernier mot. Hélène sort la tourtière.";
+}
+
+const char *bf_over_sous_titre(int score, int level, int lines, int record_battu) {
+    (void)score;
+    if (record_battu) return "Owen va le noter. Hélène sort quand même le dessert.";
+    if (level >= 8) return "T'as tenu haut. Mange un peu, on reprend le chantier.";
+    if (lines >= 40) return "Quarante lignes et plus. Le suivi est à jour.";
+    return "C'est correct. Les p'tits plats sont chauds.";
+}
+
+int bf_slogan_count(void) {
+    return 6;
+}
+
+const char *bf_slogan(int index) {
+    static const char *tab[] = {
+        "Des blocs tombent, les assurances paient pas.",
+        "Marcotte creuse, le chantier tient comme il peut.",
+        "Bloc-Fugeur 3D: le puits, la gang, pis la tourtière.",
+        "Vanier, le casque, pis des lignes à faire partir.",
+        "Ici on empile pas pour le plaisir: on tient le fort.",
+        "Owen fait le suivi. Hélène fait le manger. Toi, tu joues."
+    };
+    if (index < 0 || index >= 6) return "";
+    return tab[index];
+}
+
+int bf_ambiance_count(void) {
+    return 6;
+}
+
+const char *bf_ambiance(int index) {
+    static const char *tab[] = {
+        "Le puits retient son souffle.",
+        "Les blocs attendent leur tour, pas trop longtemps.",
+        "Casque attaché, la gravité a pas d'ami.",
+        "Une pièce à la fois, comme une journée de shop.",
+        "Si ça monte trop, c'est Marcotte qui a creusé trop creux.",
+        "Record ou pas, le chantier continue demain."
+    };
+    if (index < 0 || index >= 6) return "";
+    return tab[index];
 }

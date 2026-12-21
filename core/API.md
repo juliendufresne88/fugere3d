@@ -265,3 +265,15 @@ Minimum seulement, pour compiler et respecter les règles :
 
 Il reste au client d'interface : dessiner le sélecteur de style, les boutons souris,
 sauver les options, appliquer `fullscreen`, et remplacer l'ancien écran (modes, réserve, bannières).
+
+## Chantier créatif (commentateur, succès, joual)
+
+Modules autonomes, sans effet sur les règles ni la physique :
+
+- `bf_slogan` / `bf_ambiance` : phrases d'accueil et d'ambiance.
+- `bf_over_titre` / `bf_over_sous_titre` : fin de partie selon score, niveau, lignes, record.
+- `BfCommentateur` : réagit à `BF_EVT_CLEAR`, `LEVEL`, `GAMEOVER`, pile haute, record. Anti-spam et rotation.
+- `BfSucces` : 14 trophées, fichier texte local (`bf_succes_load` / `bf_succes_save`).
+- `BfJoualSecret` : taper `FUGEUR` ou `JOUAL` bascule le mode « Joual en feu » (répliques plus déjantées).
+
+Le client nourrit les évènements déjà lus par `bf_poll_event`. Le cœur de jeu n'appelle pas ces modules.
