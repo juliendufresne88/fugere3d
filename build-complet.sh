@@ -6,13 +6,97 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 case "$PWD" in */BlocFugeur3D-complet-20261130) ;; *) echo "mauvais dossier: $PWD"; exit 2;; esac
+# Usage : ./build-complet.sh [--strict]
+#   --strict  interrompt le build si macos/music, macos/music-v4 ou Pong 3D.app manquent.
+#   défaut    diagnostic clair + poursuite en mode dégradé (puce procédurale, secret Pong inactif).
+STRICT=0
+for arg in "$@"; do
+    case "$arg" in
+        --strict) STRICT=1 ;;
+        -h|--help)
+            echo "Usage : ./build-complet.sh [--strict]"
+            echo "  --strict  bloque si la musique v3/v4 ou Pong 3D embarqué manquent."
+            echo "  défaut    mode dégradé avec diagnostic (voir macos/ASSETS-AUDIOVISUEL.md)."
+            exit 0
+            ;;
+        *) echo "option inconnue : $arg (attendu --strict)"; exit 2 ;;
+    esac
+done
 # Option : REEMBARQUER_PONG=1 ./build-complet.sh  → recopie d'abord la dernière WIP Pong 3D (voir reembarquer-pong.sh).
 if [ "${REEMBARQUER_PONG:-0}" = "1" ]; then ./reembarquer-pong.sh || exit 1; fi
 mkdir -p logs
 LOG="logs/build-$(date +%Y%m%d-%H%M%S).log"
 APP="macos/staging-complet/Bloc Fugeur 3D.app"
+HAVE_MUSIC=0
+HAVE_MUSIC_V4=0
+HAVE_PONG=0
+
+dir_has_audio() {
+    local d="$1" f
+    [ -d "$d" ] || return 1
+    f=$(find "$d" -type f \( -iname '*.flac' -o -iname '*.m4a' -o -iname '*.mp3' \) -print -quit 2>/dev/null || true)
+    [ -n "$f" ]
+}
+
+diagnose_optional_assets() {
+    HAVE_MUSIC=0; HAVE_MUSIC_V4=0; HAVE_PONG=0
+    dir_has_audio macos/music && HAVE_MUSIC=1
+    dir_has_audio macos/music-v4 && HAVE_MUSIC_V4=1
+    if [ -d "macos/pong3d-embarque/Pong 3D.app" ] && [ -f "macos/pong3d-embarque/Pong 3D.app/Contents/MacOS/Pong-3D" ]; then
+        HAVE_PONG=1
+    fi
+    if [ "$HAVE_MUSIC" = 1 ] && [ "$HAVE_MUSIC_V4" = 1 ] && [ "$HAVE_PONG" = 1 ]; then
+        return 0
+    fi
+    echo "=== assets optionnels absents (clone Git léger) ==="
+    if [ "$HAVE_MUSIC" = 0 ]; then
+        echo "• macos/music manque ou ne contient aucun FLAC/M4A/MP3."
+        echo "  Ce dossier est exclu par .gitignore (lot lourd, décision 2026-12-02)."
+        echo "  Pour le fournir : copier le lot v3 dans macos/music/ (arborescence <tune>/NN-style-vN.flac, ou NN-*.flac à plat)."
+        echo "  Sans ce lot, FileMusic bascule sur la puce procédurale du cœur."
+    fi
+    if [ "$HAVE_MUSIC_V4" = 0 ]; then
+        echo "• macos/music-v4 manque ou ne contient aucun FLAC/M4A/MP3."
+        echo "  Ce dossier est exclu par .gitignore. Copier le lot v4 (mêmes noms que v3) dans macos/music-v4/."
+        echo "  Sans ce lot, les menus restent sur music v3, sinon sur la puce procédurale."
+    fi
+    if [ "$HAVE_PONG" = 0 ]; then
+        echo "• macos/pong3d-embarque/Pong 3D.app manque (les bundles *.app/ sont exclus par .gitignore)."
+        echo "  Pour le fournir : ./reembarquer-pong.sh"
+        echo "  Source attendue : ~/Pong3D/macos/wip/Pong 3D WIP.app (binaire Contents/MacOS/Pong-3D)."
+        echo "  Sans cette app, le secret 5 clics VOIX reste inactif."
+    fi
+    if [ "$STRICT" = 1 ]; then
+        echo "--strict : assets requis absents, build interrompu."
+        return 1
+    fi
+    echo "Poursuite du build en mode dégradé. Relancer avec --strict pour bloquer."
+    return 0
+}
+
+copy_optional_music() {
+    local dest="$APP/Contents/Resources"
+    if [ "$HAVE_MUSIC" = 1 ] && [ "$HAVE_MUSIC_V4" = 1 ]; then
+        cp -c -R macos/music macos/music-v4 "$dest/"
+        return 0
+    fi
+    if [ "$HAVE_MUSIC" = 1 ]; then
+        cp -c -R macos/music "$dest/"
+    else
+        mkdir -p "$dest/music"
+        echo "mode dégradé : macos/music non copié (puce procédurale)."
+    fi
+    if [ "$HAVE_MUSIC_V4" = 1 ]; then
+        cp -c -R macos/music-v4 "$dest/"
+    else
+        mkdir -p "$dest/music-v4"
+        echo "mode dégradé : macos/music-v4 non copié."
+    fi
+}
+
 build() {
     set -e
+    diagnose_optional_assets
     echo "=== tests du cœur (Bloc-Fugeur + Gilligan) ==="
     (cd core && make test)
     echo "=== tests du module camera-gags ==="
@@ -85,7 +169,7 @@ build() {
     mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/gilligan"
     cp .build/release/BlocFugeur3D "$APP/Contents/MacOS/Bloc-Fugeur-3D"
     cp macos/Info.plist "$APP/Contents/Info.plist"
-    cp -c -R macos/music macos/music-v4 "$APP/Contents/Resources/"
+    copy_optional_music
     mkdir -p "$APP/Contents/Resources/voices"; cp -f macos/voices/*.mp3 "$APP/Contents/Resources/voices/" 2>/dev/null || true
     if [ -f intro-blocfugeur-20s.mp4 ]; then
         cp -f intro-blocfugeur-20s.mp4 "$APP/Contents/Resources/intro.mp4"
@@ -103,13 +187,14 @@ build() {
     mkdir -p "$APP/Contents/Resources/vfx"; cp -R macos/vfx-assets/. "$APP/Contents/Resources/vfx/"
     mkdir -p "$APP/Contents/Resources/camera-gags-3d"; cp -f macos/camera-gags-3d-assets/* "$APP/Contents/Resources/camera-gags-3d/"
     python3 tools-gilligan/elevenlabs-integrer.py --review audio-review --app "$APP" || { echo "ElevenLabs : copie échouée"; exit 1; }
-    if [ -d "macos/pong3d-embarque/Pong 3D.app" ]; then
+    if [ "$HAVE_PONG" = 1 ]; then
         mkdir -p "$APP/Contents/Resources/Pong3D"
         cp -R "macos/pong3d-embarque/Pong 3D.app" "$APP/Contents/Resources/Pong3D/"
+        ./logs/pong-secret-build/pong-secret-tests "$PWD/$APP/Contents/Resources"
     else
-        echo "Pong 3D embarqué absent : macos/pong3d-embarque/Pong 3D.app"; exit 1
+        echo "mode dégradé : Pong 3D embarqué absent, secret VOIX inactif."
+        ./logs/pong-secret-build/pong-secret-tests
     fi
-    ./logs/pong-secret-build/pong-secret-tests "$PWD/$APP/Contents/Resources"
     chmod +x "$APP/Contents/MacOS/Bloc-Fugeur-3D"
     echo "Application prête : $PWD/$APP"
 }
