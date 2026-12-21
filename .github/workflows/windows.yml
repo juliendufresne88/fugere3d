@@ -1,0 +1,115 @@
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Cœur C + MinGW
+    runs-on: ubuntu-latest
+    env:
+      MINGW_CC: x86_64-w64-mingw32-gcc
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer MinGW-w64, CMake et outils de compilation
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y mingw-w64 cmake gcc make python3
+
+      - name: Tests hôte du cœur C
+        run: |
+          set -euo pipefail
+          # Tests unitaires présents sur main (et test_shared une fois la PR #6 fusionnée).
+          make -C core test
+
+      - name: Bibliothèque partagée hôte (si la cible existe)
+        run: |
+          set -euo pipefail
+          if grep -qE '^shared:' core/Makefile; then
+            make -C core shared
+            test -f core/build/libblocfugeur.so
+          else
+            echo "Pas de cible shared dans core/Makefile sur cette révision."
+          fi
+
+      - name: Cross-compiler le cœur C avec MinGW
+        run: |
+          set -euo pipefail
+          command -v "$MINGW_CC"
+          "$MINGW_CC" --version | head -n 1
+          mkdir -p core/build
+
+          if grep -qE '^shared:' core/Makefile; then
+            # PR #6+ : make shared écrit blocfugeur.dll quand CC contient « mingw ».
+            make -C core shared CC="$MINGW_CC"
+          else
+            # main actuel : pas encore de cible shared, on produit quand même la DLL.
+            "$MINGW_CC" -std=c11 -Wall -Wextra -Werror -O2 -Icore/include \
+              -shared -o core/build/blocfugeur.dll core/src/*.c -lm -pthread
+          fi
+          test -f core/build/blocfugeur.dll
+
+          # Compiler les tests C pour Windows sans les exécuter (binaires PE).
+          shopt -s nullglob
+          tests=(core/tests/test_*.c)
+          if [ "${#tests[@]}" -eq 0 ]; then
+            echo "Aucun test C dans core/tests/."
+            exit 1
+          fi
+          for src in "${tests[@]}"; do
+            base=$(basename "$src" .c)
+            "$MINGW_CC" -std=c11 -Wall -Wextra -Werror -O1 -g -Icore/include \
+              -o "core/build/${base}.exe" "$src" core/src/*.c -lm -pthread
+            test -f "core/build/${base}.exe"
+          done
+
+      - name: Compiler le client Windows (si windows/ est présent)
+        run: |
+          set -euo pipefail
+          if [ ! -d windows ]; then
+            echo "Répertoire windows/ absent : compilation du client ignorée."
+            echo "Le cœur C a tout de même été testé et cross-compilé."
+            exit 0
+          fi
+          if [ ! -f windows/CMakeLists.txt ]; then
+            echo "windows/ est présent mais windows/CMakeLists.txt manque."
+            exit 1
+          fi
+          if [ ! -f core/build/blocfugeur.dll ]; then
+            echo "blocfugeur.dll absent : le client Windows en a besoin."
+            exit 1
+          fi
+
+          cmake_args=(
+            -S windows
+            -B windows/build
+            -DCMAKE_BUILD_TYPE=Release
+          )
+          if [ -f windows/mingw64.cmake ]; then
+            cmake_args+=(-DCMAKE_TOOLCHAIN_FILE="${GITHUB_WORKSPACE}/windows/mingw64.cmake")
+          else
+            # PR #6 : CMakeLists MinGW sans fichier de toolchain dédié.
+            cmake_args+=(
+              -DCMAKE_SYSTEM_NAME=Windows
+              -DCMAKE_SYSTEM_PROCESSOR=x86_64
+              -DCMAKE_C_COMPILER="$MINGW_CC"
+              -DCMAKE_RC_COMPILER=x86_64-w64-mingw32-windres
+            )
+          fi
+
+          cmake "${cmake_args[@]}"
+          cmake --build windows/build --config Release --parallel
+          test -f windows/build/bin/BlocFugeur3D.exe
+          test -f windows/build/bin/blocfugeur.dll
