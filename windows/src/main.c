@@ -1,103 +1,171 @@
 /* Client Windows. Le cœur est blocfugeur.dll, chargé à côté de l'exe.
-   Boucle minimale : fenêtre, tick du cœur, texte d'intro depuis BfView. */
+   Boucle : fenêtre, souris, clavier, tick du cœur, rendu D3D11. */
 #include "blocfugeur.h"
 #include "platform.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <windowsx.h>
 
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static BfGame *g_game;
-static BfView g_paint;
-static int g_paint_ready;
+static BfWinRenderer *g_ren;
+static BfView g_view;
+static int g_down[256];
+static int g_phase;
+static int g_mouse_x, g_mouse_y;
+static int g_click_id;
+static int g_tab_pulse;
+static int g_tab_dir;
+static int g_applied_full = -1;
+static int g_saved_over;
+static char g_opt_path[MAX_PATH];
+static char g_score_path[MAX_PATH];
 
-static uint32_t key_mask(const int down[256]) {
+static void save_dir(char *out, int cap) {
+    const char *app = getenv("APPDATA");
+    if (app && app[0])
+        snprintf(out, (size_t)cap, "%s\\BlocFugeur3D", app);
+    else
+        snprintf(out, (size_t)cap, ".");
+    CreateDirectoryA(out, NULL);
+}
+
+static void persist_load(void) {
+    BfOptions o;
+    BfScores s;
+    char dir[MAX_PATH];
+    save_dir(dir, MAX_PATH);
+    snprintf(g_opt_path, sizeof(g_opt_path), "%s\\options.txt", dir);
+    snprintf(g_score_path, sizeof(g_score_path), "%s\\scores.txt", dir);
+    bf_options_default(&o);
+    bf_options_load(g_opt_path, &o);
+    bf_game_apply_options(g_game, &o);
+    bf_scores_clear(&s);
+    bf_scores_load(g_score_path, &s);
+    bf_game_apply_scores(g_game, &s);
+}
+
+static void persist_save(void) {
+    BfOptions o;
+    BfScores s;
+    if (!g_game) return;
+    bf_game_read_options(g_game, &o);
+    bf_options_save(g_opt_path, &o);
+    bf_scores_clear(&s);
+    bf_game_read_best(g_game, &s);
+    bf_scores_save(g_score_path, &s);
+}
+
+static uint32_t key_mask(void) {
     uint32_t m = 0;
-    if (down[VK_LEFT] || down['A']) m |= BF_KEY_LEFT;
-    if (down[VK_RIGHT] || down['D']) m |= BF_KEY_RIGHT;
-    if (down[VK_DOWN] || down['S']) m |= BF_KEY_SOFT;
-    if (down[VK_UP] || down['W'] || down['X']) m |= BF_KEY_ROT_CW | BF_KEY_UP;
-    if (down['Z']) m |= BF_KEY_ROT_CCW;
-    if (down[VK_SPACE]) m |= BF_KEY_HARD | BF_KEY_OK;
-    if (down[VK_RETURN]) m |= BF_KEY_OK;
-    if (down[VK_ESCAPE]) m |= BF_KEY_BACK;
-    if (down['P']) m |= BF_KEY_PAUSE;
-    if (down['Q']) m |= BF_KEY_QUITMENU;
+    if (g_down[VK_LEFT] || g_down['A']) m |= BF_KEY_LEFT;
+    if (g_down[VK_RIGHT] || g_down['D']) m |= BF_KEY_RIGHT;
+    if (g_down[VK_DOWN] || g_down['S']) m |= BF_KEY_SOFT;
+    /* Haut / W / X : rotation horaire en partie, BF_KEY_UP au menu. */
+    if (g_down['X'] || g_down[VK_UP] || g_down['W']) m |= BF_KEY_ROT_CW;
+    if (g_down['Z']) m |= BF_KEY_ROT_CCW;
+    if (g_down[VK_UP] || g_down['W']) m |= BF_KEY_UP;
+    if (g_down[VK_SPACE]) {
+        if (g_phase == BF_PHASE_PLAY) m |= BF_KEY_HARD;
+        else m |= BF_KEY_OK;
+    }
+    if (g_down[VK_RETURN]) m |= BF_KEY_OK;
+    if (g_down[VK_ESCAPE]) m |= BF_KEY_BACK;
+    if (g_down['P']) m |= BF_KEY_PAUSE;
+    if (g_down['Q']) m |= BF_KEY_QUITMENU;
     return m;
 }
 
-static void paint_intro(HWND hwnd) {
-    PAINTSTRUCT ps;
-    HDC dc;
-    RECT rc, title, hint_rc;
-    HFONT title_font = NULL;
-    HFONT hint_font = NULL;
-    HGDIOBJ old = NULL;
-    const char *line;
-    const char *hint;
-    wchar_t wline[512];
-    wchar_t whint[256];
-    int title_px;
-    int n;
-
-    dc = BeginPaint(hwnd, &ps);
-    GetClientRect(hwnd, &rc);
-    FillRect(dc, &rc, (HBRUSH)GetStockObject(BLACK_BRUSH));
-    if (g_paint_ready && g_paint.phase == BF_PHASE_INTRO) {
-        line = g_paint.speech_text ? g_paint.speech_text : "";
-        hint = bf_ui(BF_UI_SKIP_HINT);
-        title_px = g_paint.intro_line <= 0 ? 36 : 28;
-        title_font = CreateFontW(-title_px, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
-                                  DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-                                  CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
-        SetBkMode(dc, TRANSPARENT);
-        SetTextColor(dc, RGB(230, 232, 236));
-        old = GetCurrentObject(dc, OBJ_FONT);
-        if (title_font) SelectObject(dc, title_font);
-        title = rc;
-        title.top = rc.top + (rc.bottom - rc.top) * 2 / 5;
-        title.bottom = title.top + title_px + 24;
-        n = MultiByteToWideChar(CP_UTF8, 0, line, -1, wline, 512);
-        if (n > 0)
-            DrawTextW(dc, wline, -1, &title, DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
-        if (g_paint.time_sec > 0.55f && hint && hint[0]) {
-            hint_font = CreateFontW(-18, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-                                     DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-                                     CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
-            if (hint_font) SelectObject(dc, hint_font);
-            SetTextColor(dc, RGB(198, 208, 230));
-            hint_rc = rc;
-            hint_rc.top = rc.bottom - 72;
-            hint_rc.bottom = rc.bottom - 28;
-            n = MultiByteToWideChar(CP_UTF8, 0, hint, -1, whint, 256);
-            if (n > 0)
-                DrawTextW(dc, whint, -1, &hint_rc, DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
-        }
-        if (old) SelectObject(dc, old);
-        if (title_font) DeleteObject(title_font);
-        if (hint_font) DeleteObject(hint_font);
+static int hit_at(float x, float y) {
+    BfHit hits[96];
+    int n, i;
+    float W, H;
+    if (!g_game || !g_ren) return BF_HIT_NONE;
+    W = (float)bf_win_renderer_width(g_ren);
+    H = (float)bf_win_renderer_height(g_ren);
+    n = bf_ui_hits(g_game, W, H, hits, 96);
+    for (i = n - 1; i >= 0; i--) {
+        if (x >= hits[i].x && y >= hits[i].y &&
+            x < hits[i].x + hits[i].w && y < hits[i].y + hits[i].h)
+            return hits[i].id;
     }
-    EndPaint(hwnd, &ps);
+    return BF_HIT_NONE;
+}
+
+static void apply_fullscreen_if_needed(void) {
+    int want;
+    if (!g_game || !g_ren) return;
+    bf_view(g_game, &g_view);
+    want = g_view.fullscreen ? 1 : 0;
+    if (want == g_applied_full) return;
+    bf_win_renderer_set_fullscreen(g_ren, want);
+    g_applied_full = want;
 }
 
 static LRESULT CALLBACK bf_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
     case WM_CLOSE:
+        persist_save();
         DestroyWindow(hwnd);
         return 0;
     case WM_DESTROY:
         PostQuitMessage(0);
         return 0;
-    case WM_ERASEBKGND: {
-        RECT rc;
-        GetClientRect(hwnd, &rc);
-        FillRect((HDC)wp, &rc, (HBRUSH)GetStockObject(BLACK_BRUSH));
-        return 1;
-    }
-    case WM_PAINT:
-        paint_intro(hwnd);
+    case WM_SIZE:
+        if (g_ren && wp != SIZE_MINIMIZED) {
+            int w = LOWORD(lp), h = HIWORD(lp);
+            bf_win_renderer_resize(g_ren, w, h);
+        }
         return 0;
+    case WM_MOUSEMOVE:
+        g_mouse_x = GET_X_LPARAM(lp);
+        g_mouse_y = GET_Y_LPARAM(lp);
+        return 0;
+    case WM_LBUTTONDOWN:
+        g_mouse_x = GET_X_LPARAM(lp);
+        g_mouse_y = GET_Y_LPARAM(lp);
+        g_click_id = hit_at((float)g_mouse_x, (float)g_mouse_y);
+        if (g_click_id == BF_HIT_NONE && g_game)
+            bf_game_dropdown_outside_click(g_game);
+        SetCapture(hwnd);
+        return 0;
+    case WM_LBUTTONUP:
+        ReleaseCapture();
+        return 0;
+    case WM_KEYDOWN:
+    case WM_SYSKEYDOWN: {
+        unsigned vk = (unsigned)wp;
+        if (vk < 256) g_down[vk] = 1;
+        if (vk == VK_TAB && !(lp & (1 << 30))) {
+            g_tab_pulse = 1;
+            g_tab_dir = (GetKeyState(VK_SHIFT) & 0x8000) ? -1 : 1;
+        }
+        if (vk == VK_F11 && g_game) {
+            BfOptions o;
+            bf_game_read_options(g_game, &o);
+            o.fullscreen = o.fullscreen ? 0 : 1;
+            bf_game_apply_options(g_game, &o);
+        }
+        return 0;
+    }
+    case WM_KEYUP:
+    case WM_SYSKEYUP: {
+        unsigned vk = (unsigned)wp;
+        if (vk < 256) g_down[vk] = 0;
+        return 0;
+    }
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_PAINT: {
+        PAINTSTRUCT ps;
+        BeginPaint(hwnd, &ps);
+        EndPaint(hwnd, &ps);
+        return 0;
+    }
     default:
         break;
     }
@@ -109,11 +177,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     HWND hwnd;
     LARGE_INTEGER freq, now, t0;
     uint32_t seed;
-    int down[256];
     int quit_posted = 0;
     (void)prev;
     (void)cmd;
-    (void)bf_win_renderer_stub;
 
     memset(&wc, 0, sizeof(wc));
     wc.lpfnWndProc = bf_wndproc;
@@ -123,12 +189,18 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     wc.lpszClassName = L"BlocFugeur3DWindow";
     if (!RegisterClassW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return 1;
 
-    hwnd = CreateWindowExW(0, L"BlocFugeur3DWindow", L"Bloc Fugeur 3D", WS_OVERLAPPEDWINDOW,
-                            CW_USEDEFAULT, CW_USEDEFAULT, 1280, 720,
+    hwnd = CreateWindowExW(0, L"BlocFugeur3DWindow", L"Bloc-Fugeur 3D", WS_OVERLAPPEDWINDOW,
+                            CW_USEDEFAULT, CW_USEDEFAULT, 1280, 800,
                             NULL, NULL, inst, NULL);
     if (!hwnd) return 1;
     ShowWindow(hwnd, show ? show : SW_SHOW);
     UpdateWindow(hwnd);
+
+    if (!bf_win_renderer_create(hwnd, &g_ren)) {
+        MessageBoxW(hwnd, L"Direct3D 11 indisponible.", L"Bloc-Fugeur 3D", MB_ICONERROR);
+        DestroyWindow(hwnd);
+        return 1;
+    }
 
     QueryPerformanceFrequency(&freq);
     QueryPerformanceCounter(&t0);
@@ -136,29 +208,26 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     if (seed == 0) seed = 1;
     g_game = bf_game_create(seed);
     if (!g_game) {
+        bf_win_renderer_destroy(g_ren);
         DestroyWindow(hwnd);
         return 1;
     }
-
-    memset(down, 0, sizeof(down));
+    persist_load();
+    memset(g_down, 0, sizeof(g_down));
     now = t0;
+    g_phase = BF_PHASE_TITLE;
+
     for (;;) {
         MSG msg;
         LARGE_INTEGER t1;
         double dt_ms;
-        int dt;
+        int dt, hover;
         uint32_t keys;
+        float dt_sec;
         while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) {
             if (msg.message == WM_QUIT) {
                 quit_posted = 1;
                 break;
-            }
-            if (msg.message == WM_KEYDOWN || msg.message == WM_SYSKEYDOWN) {
-                unsigned vk = (unsigned)msg.wParam;
-                if (vk < 256) down[vk] = 1;
-            } else if (msg.message == WM_KEYUP || msg.message == WM_SYSKEYUP) {
-                unsigned vk = (unsigned)msg.wParam;
-                if (vk < 256) down[vk] = 0;
             }
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
@@ -172,20 +241,45 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
         if (dt_ms > 50.0) dt_ms = 50.0;
         dt = (int)dt_ms;
         if (dt < 1) dt = 1;
+        dt_sec = (float)dt_ms / 1000.0f;
 
-        keys = key_mask(down);
+        hover = hit_at((float)g_mouse_x, (float)g_mouse_y);
+        bf_game_hover(g_game, hover);
+        if (g_click_id != BF_HIT_NONE) {
+            bf_game_click(g_game, g_click_id);
+            g_click_id = BF_HIT_NONE;
+        }
+        if (g_tab_pulse) {
+            bf_game_focus_step(g_game, (float)bf_win_renderer_width(g_ren),
+                               (float)bf_win_renderer_height(g_ren), g_tab_dir);
+            g_tab_pulse = 0;
+        }
+
+        keys = key_mask();
         bf_game_tick(g_game, keys, dt);
         if (bf_game_wants_quit(g_game)) {
+            persist_save();
             DestroyWindow(hwnd);
             continue;
         }
-        bf_view(g_game, &g_paint);
-        g_paint_ready = 1;
-        InvalidateRect(hwnd, NULL, FALSE);
-        Sleep(1);
+        bf_view(g_game, &g_view);
+        g_phase = g_view.phase;
+        apply_fullscreen_if_needed();
+        if (g_view.phase == BF_PHASE_OVER) {
+            if (!g_saved_over) {
+                persist_save();
+                g_saved_over = 1;
+            }
+        } else {
+            g_saved_over = 0;
+        }
+        bf_win_renderer_frame(g_ren, g_game, &g_view, dt_sec);
     }
 
+    persist_save();
     bf_game_destroy(g_game);
     g_game = NULL;
+    bf_win_renderer_destroy(g_ren);
+    g_ren = NULL;
     return 0;
 }

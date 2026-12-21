@@ -7,7 +7,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 # Le cœur est le blocfugeur.dll déjà produit. Ce client ne recompile pas les .c.
 set(BF_DLL "${CMAKE_CURRENT_SOURCE_DIR}/../core/build/blocfugeur.dll")
 if(NOT EXISTS "${BF_DLL}")
-    message(FATAL_ERROR "blocfugeur.dll absent (${BF_DLL}). Ce client ne le reconstruit pas.")
+    message(FATAL_ERROR "blocfugeur.dll absent (${BF_DLL}). Compiler d'abord : make -C core shared CC=x86_64-w64-mingw32-gcc")
 endif()
 
 find_program(BF_OBJDUMP NAMES x86_64-w64-mingw32-objdump objdump REQUIRED)
@@ -64,7 +64,8 @@ set_target_properties(blocfugeur PROPERTIES
 
 add_executable(BlocFugeur3D WIN32
     src/main.c
-    src/renderer_d3d11.c)
+    src/renderer_d3d11.c
+    src/hud.c)
 
 target_include_directories(BlocFugeur3D PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../core/include
@@ -75,10 +76,10 @@ if(MSVC)
     target_compile_definitions(BlocFugeur3D PRIVATE _CRT_SECURE_NO_WARNINGS)
 else()
     target_compile_options(BlocFugeur3D PRIVATE -Wall -Wextra -Werror)
-    target_link_options(BlocFugeur3D PRIVATE -municode)
+    target_link_options(BlocFugeur3D PRIVATE -municode -static-libgcc)
 endif()
 
-target_link_libraries(BlocFugeur3D PRIVATE blocfugeur d3d11 dxgi d3dcompiler gdi32)
+target_link_libraries(BlocFugeur3D PRIVATE blocfugeur d3d11 dxgi d3dcompiler gdi32 user32)
 
 set_target_properties(BlocFugeur3D PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
