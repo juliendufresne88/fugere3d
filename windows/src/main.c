@@ -22,25 +22,36 @@ static int g_tab_pulse;
 static int g_tab_dir;
 static int g_applied_full = -1;
 static int g_saved_over;
-static char g_opt_path[MAX_PATH];
-static char g_score_path[MAX_PATH];
+/* APPDATA + suffixe : plus large que MAX_PATH pour éviter la troncature. */
+#define BF_SAVE_PATH 1024
+static char g_opt_path[BF_SAVE_PATH];
+static char g_score_path[BF_SAVE_PATH];
 
 static void save_dir(char *out, int cap) {
     const char *app = getenv("APPDATA");
+    int n;
     if (app && app[0])
-        snprintf(out, (size_t)cap, "%s\\BlocFugeur3D", app);
+        n = snprintf(out, (size_t)cap, "%s\\BlocFugeur3D", app);
     else
+        n = snprintf(out, (size_t)cap, ".");
+    if (n < 0 || n >= cap) {
         snprintf(out, (size_t)cap, ".");
+    }
     CreateDirectoryA(out, NULL);
 }
 
 static void persist_load(void) {
     BfOptions o;
     BfScores s;
-    char dir[MAX_PATH];
-    save_dir(dir, MAX_PATH);
-    snprintf(g_opt_path, sizeof(g_opt_path), "%s\\options.txt", dir);
-    snprintf(g_score_path, sizeof(g_score_path), "%s\\scores.txt", dir);
+    char dir[BF_SAVE_PATH];
+    int n_opt, n_sc;
+    save_dir(dir, BF_SAVE_PATH);
+    n_opt = snprintf(g_opt_path, sizeof(g_opt_path), "%s\\options.txt", dir);
+    n_sc = snprintf(g_score_path, sizeof(g_score_path), "%s\\scores.txt", dir);
+    if (n_opt < 0 || n_opt >= (int)sizeof(g_opt_path))
+        snprintf(g_opt_path, sizeof(g_opt_path), "options.txt");
+    if (n_sc < 0 || n_sc >= (int)sizeof(g_score_path))
+        snprintf(g_score_path, sizeof(g_score_path), "scores.txt");
     bf_options_default(&o);
     bf_options_load(g_opt_path, &o);
     bf_game_apply_options(g_game, &o);
