@@ -74,8 +74,15 @@ Bloc-Fugeur 3D — version Windows 64 bits
 Lancer BlocFugeur3D.exe (blocfugeur.dll doit rester dans le même dossier).
 
 Clavier : flèches ou WASD, X / Haut pour tourner, Z pour l'autre sens,
-Espace pour la chute, Entrée pour valider, Échap, P (pause), Q (menu).
+Espace pour la chute, Entrée pour valider, Échap, P (pause), Q (menu),
+M (musique oui/non). Volume et sourdine : options, ou volume à 0.
+Manette Xbox / XInput : D-pad ou stick gauche (répétition dans les menus),
+A / B rotation en partie (valider / retour au menu), X ou LB réserve
+(le cœur NES ignore encore BF_KEY_HOLD), RT / RB / haut chute rapide,
+Start pause, Y musique.
 Souris : boutons cliquables. Tab : focus clavier.
+Audio : XAudio2 branché sur la synthèse du cœur. Sans périphérique, le jeu
+reste jouable en silence. En pause, la sortie est coupée.
 
 Installeur : compiler windows/installer/BlocFugeur3D.iss avec Inno Setup.
 EOF

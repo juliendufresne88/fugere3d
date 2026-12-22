@@ -65,7 +65,9 @@ set_target_properties(blocfugeur PROPERTIES
 add_executable(BlocFugeur3D WIN32
     src/main.c
     src/renderer_d3d11.c
-    src/hud.c)
+    src/hud.c
+    src/audio_win.c
+    src/pad_win.c)
 
 target_include_directories(BlocFugeur3D PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../core/include
@@ -79,7 +81,8 @@ else()
     target_link_options(BlocFugeur3D PRIVATE -municode -static-libgcc)
 endif()
 
-target_link_libraries(BlocFugeur3D PRIVATE blocfugeur d3d11 dxgi d3dcompiler gdi32 user32)
+# XAudio2 et XInput sont chargés par LoadLibrary : pas d'import xaudio2_8 / xinput1_4.
+target_link_libraries(BlocFugeur3D PRIVATE blocfugeur d3d11 dxgi d3dcompiler gdi32 user32 ole32)
 
 set_target_properties(BlocFugeur3D PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")

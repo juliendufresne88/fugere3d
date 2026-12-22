@@ -2,6 +2,8 @@
    Boucle : fenêtre, souris, clavier, tick du cœur, rendu D3D11. */
 #include "blocfugeur.h"
 #include "platform.h"
+#include "audio_win.h"
+#include "pad_win.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -22,6 +24,7 @@ static int g_tab_pulse;
 static int g_tab_dir;
 static int g_applied_full = -1;
 static int g_saved_over;
+static HWND g_hwnd;
 /* APPDATA + suffixe : plus large que MAX_PATH pour éviter la troncature. */
 #define BF_SAVE_PATH 1024
 static char g_opt_path[BF_SAVE_PATH];
@@ -71,8 +74,17 @@ static void persist_save(void) {
     bf_scores_save(g_score_path, &s);
 }
 
+static void toggle_music(void) {
+    if (!g_game) return;
+    bf_game_click(g_game, BF_HIT_MUSIC);
+    persist_save();
+}
+
 static uint32_t key_mask(void) {
     uint32_t m = 0;
+    BfWinPadOut pad;
+    uint32_t now_ms;
+    int focused;
     if (g_down[VK_LEFT] || g_down['A']) m |= BF_KEY_LEFT;
     if (g_down[VK_RIGHT] || g_down['D']) m |= BF_KEY_RIGHT;
     if (g_down[VK_DOWN] || g_down['S']) m |= BF_KEY_SOFT;
@@ -88,6 +100,12 @@ static uint32_t key_mask(void) {
     if (g_down[VK_ESCAPE]) m |= BF_KEY_BACK;
     if (g_down['P']) m |= BF_KEY_PAUSE;
     if (g_down['Q']) m |= BF_KEY_QUITMENU;
+    now_ms = GetTickCount();
+    focused = (g_hwnd && GetForegroundWindow() == g_hwnd) ? 1 : 0;
+    memset(&pad, 0, sizeof(pad));
+    bf_win_pad_poll(g_game, focused, now_ms, &pad);
+    m |= pad.keys;
+    if (pad.music_toggle) toggle_music();
     return m;
 }
 
@@ -161,6 +179,7 @@ static LRESULT CALLBACK bf_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             o.fullscreen = o.fullscreen ? 0 : 1;
             bf_game_apply_options(g_game, &o);
         }
+        if ((vk == 'M') && !(lp & (1 << 30))) toggle_music();
         return 0;
     }
     case WM_KEYUP:
@@ -204,6 +223,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
                             CW_USEDEFAULT, CW_USEDEFAULT, 1280, 800,
                             NULL, NULL, inst, NULL);
     if (!hwnd) return 1;
+    g_hwnd = hwnd;
     ShowWindow(hwnd, show ? show : SW_SHOW);
     UpdateWindow(hwnd);
 
@@ -225,6 +245,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     }
     persist_load();
     memset(g_down, 0, sizeof(g_down));
+    bf_win_pad_start();
+    bf_win_audio_start(g_game);
     now = t0;
     g_phase = BF_PHASE_TITLE;
 
@@ -268,6 +290,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
 
         keys = key_mask();
         bf_game_tick(g_game, keys, dt);
+        /* Même fil que le tick : le cœur exige bf_audio_render ici. */
+        bf_win_audio_pump(g_game);
         if (bf_game_wants_quit(g_game)) {
             persist_save();
             DestroyWindow(hwnd);
@@ -288,9 +312,12 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     }
 
     persist_save();
+    bf_win_audio_stop();
+    bf_win_pad_stop();
     bf_game_destroy(g_game);
     g_game = NULL;
     bf_win_renderer_destroy(g_ren);
     g_ren = NULL;
+    g_hwnd = NULL;
     return 0;
 }
