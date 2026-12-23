@@ -9,6 +9,7 @@
  */
 #include "glload.h"
 #include "pong3d.h"
+#include "tables.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -341,7 +342,7 @@ static void build_decor(int arena, const PgPalette *pal) {
             push(g_static, &n_static, x, 4.0f, k * 7.0f, 0.5f, 8.0f, 0.5f, pal->accent, 1, 0.6f, 0, 0);
         }
     }
-    for (k = -1; k <= 1; k++) push(g_static, &n_static, 0, 12.0f, k * 8.0f, cw + 8, 0.25f, 0.6f, pal->light, 1, 1.2f, 0, 0);
+    /* Les barres du plafond sont dessinées hors menu : elles ne barrent plus « PONG 3D ». */
     if (q->crowd > 0) {  /* foule (Moyenne / Haute) */
         int per = q->crowd / 4;
         for (side = 0; side < 4 && nc < q->crowd; side++) {
@@ -629,7 +630,23 @@ static void render3d(const PgView *v, const PgPalette *pal, float t) {
     n_trans = n_sph = n_sph_t = 0;
     n_opaque = 0;
     ns = pg_scene_boxes(game, sb, 64);
+    pg_linux_recolor_table(arena, sb, ns);
     for (i = 0; i < ns; i++) box(sb[i].pos[0], sb[i].pos[1], sb[i].pos[2], sb[i].size[0], sb[i].size[1], sb[i].size[2], sb[i].rgba, sb[i].rgba[3], sb[i].glow);
+    {
+        PgLinuxFlagBox fb[512];
+        float cl, cw, ch;
+        int nf, fi;
+        pg_scene_court(game, &cl, &cw, &ch);
+        nf = pg_linux_flag_boxes(arena, cw, cl, fb, 512);
+        for (fi = 0; fi < nf; fi++)
+            push(g_opaque, &n_opaque, fb[fi].x, fb[fi].y, fb[fi].z, fb[fi].sx, fb[fi].sy, fb[fi].sz,
+                 fb[fi].rgb, 1, 0.04f, fb[fi].rot, 0);
+        if (v->phase != PG_PHASE_TITLE) {
+            int k;
+            for (k = -1; k <= 1; k++)
+                push(g_opaque, &n_opaque, 0, 12.0f, k * 8.0f, cw + 8, 0.25f, 0.6f, pal->light, 1, 1.2f, 0, 0);
+        }
+    }
     box(v->paddle_l[0], v->paddle_l[1], v->paddle_l[2], v->paddle_size[0], v->paddle_size[1], v->paddle_size[2], pal->paddle_l, 1, 0.35f + 0.6f * pg_char_hit(game, 0));
     box(v->paddle_r[0], v->paddle_r[1], v->paddle_r[2], v->paddle_size[0], v->paddle_size[1], v->paddle_size[2], pal->paddle_r, 1, 0.35f + 0.6f * pg_char_hit(game, 1));
     box(v->ball[0], 0.01f, v->ball[2], v->ball_radius * 1.8f, 0.01f, v->ball_radius * 1.8f, sh, 0.45f, 0); /* ombre */

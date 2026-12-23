@@ -30,8 +30,8 @@ all: $(BIN)
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BIN): src/main.c src/glload.h src/glibc_wrap.c src/glibc_compat.h $(CORE_SRCS) | $(BUILD)
-	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ src/main.c $(CORE_SRCS) $(LDFLAGS)
+$(BIN): src/main.c src/tables.c src/tables.h src/glload.h src/glibc_wrap.c src/glibc_compat.h $(CORE_SRCS) | $(BUILD)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ src/main.c src/tables.c $(CORE_SRCS) $(LDFLAGS)
 
 clean:
 	rm -rf $(BUILD)

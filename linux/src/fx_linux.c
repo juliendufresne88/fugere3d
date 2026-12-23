@@ -416,7 +416,7 @@ void bf_fx_draw_globe(BfLinuxFx *fx, BfLinuxRenderer *r, float time_sec, int wid
     bf_mat4_perspective(proj, 32.0f, (float)width / (float)height, 0.1f, 40.0f);
     bf_mat4_look_at(view, eye, target, up);
     bf_mat4_mul(vp, proj, view);
-    bf_mat4_trs(world, 2.35f, -0.15f, 0, 0.25f, time_sec * 0.18f, 0, 1.55f, 1.55f, 1.55f);
+    bf_mat4_trs(world, 3.70f, -0.85f, 0, 0.25f, time_sec * 0.18f, 0, 1.15f, 1.15f, 1.15f);
     bf_glEnable(GL_DEPTH_TEST);
     bf_glUseProgram(fx->prog_globe);
     bf_glUniformMatrix4fv(bf_glGetUniformLocation(fx->prog_globe, "viewProj"), 1, GL_FALSE, vp);
@@ -441,8 +441,8 @@ void bf_fx_draw_globe(BfLinuxFx *fx, BfLinuxRenderer *r, float time_sec, int wid
 void bf_fx_draw_title_3d(BfLinuxFx *fx, BfLinuxRenderer *r, const BfView *view) {
     BfTitleChrome tc;
     static BfArtRect art[BF_TITLE_ART_MAX];
-    float aw = 0, ah = 0, sx, rotateX, c, s, floatY;
-    float eye[3] = {0.0f, 0.35f, 11.4f}, target[3] = {0, 0, 0}, up[3] = {0, 1, 0};
+    float aw = 0, ah = 0, sx, rotateX, c, s, floatY, gap, span, aspect, visH, visW;
+    float eye[3] = {0.0f, 0.15f, 11.4f}, target[3] = {0, 0, 0}, up[3] = {0, 1, 0};
     float viewM[16], proj[16], vp[16];
     int n, i, W, H;
     (void)fx;
@@ -455,12 +455,19 @@ void bf_fx_draw_title_3d(BfLinuxFx *fx, BfLinuxRenderer *r, const BfView *view) 
     if (aw < 1) aw = BF_TITLE_ART_W;
     if (ah < 1) ah = BF_TITLE_ART_H;
     n = bf_title_art(view->time_sec, art, BF_TITLE_ART_MAX);
-    sx = 26.0f / aw;
-    rotateX = 0.62f + view->time_sec * 0.45f;
+    /* Écart entre BLOC et Fugeur, puis échelle pour tenir dans le cadre du titre. */
+    gap = 48.0f;
+    span = aw + gap;
+    aspect = tc.title.w / tc.title.h;
+    visH = 2.0f * 11.4f * tanf(16.0f * 3.14159265f / 180.0f);
+    visW = visH * aspect;
+    sx = (visW * 0.90f) / span;
+    if (ah * sx > visH * 0.72f) sx = (visH * 0.72f) / ah;
+    rotateX = 0.16f + 0.05f * sinf(view->time_sec * 0.7f);
     c = cosf(rotateX);
     s = sinf(rotateX);
-    floatY = sinf(view->time_sec * 0.9f) * 0.12f;
-    bf_mat4_perspective(proj, 32.0f, tc.title.w / tc.title.h, 0.12f, 80.0f);
+    floatY = sinf(view->time_sec * 0.9f) * 0.06f;
+    bf_mat4_perspective(proj, 32.0f, aspect, 0.12f, 80.0f);
     bf_mat4_look_at(viewM, eye, target, up);
     bf_mat4_mul(vp, proj, viewM);
     bf_linux_draw_set_camera(r, vp, eye, 0);
@@ -471,7 +478,11 @@ void bf_fx_draw_title_3d(BfLinuxFx *fx, BfLinuxRenderer *r, const BfView *view) 
         const BfArtRect *q = &art[i];
         float x, y, z, yr, zr, bw, bh, bd, rgb[3], cxArt, chroma, luma, m[16];
         int brick = 0;
-        x = (q->x + q->w * 0.5f - aw * 0.5f) * sx;
+        {
+            float ax = q->x;
+            if (ax + q->w * 0.5f >= 168.0f) ax += gap;
+            x = (ax + q->w * 0.5f - span * 0.5f) * sx;
+        }
         y = (ah * 0.5f - (q->y + q->h * 0.5f)) * sx + floatY;
         z = ((float)i / (float)(n > 0 ? n : 1) - 0.5f) * 0.9f;
         yr = y * c - z * s;

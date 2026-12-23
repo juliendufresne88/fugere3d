@@ -270,41 +270,74 @@ static void draw_pong(BfArcade *a, BfLinuxRenderer *r) {
 
 static void draw_nibbles(BfArcade *a, BfLinuxRenderer *r) {
     int x, y, i, n = 0, W = bf_linux_renderer_width(r), H = bf_linux_renderer_height(r);
-    float vp[16], eye[3] = {0, 28, 22}, m[16];
+    float vp[16], eye[3] = {0, 22, 16}, m[16];
+    float cell = 0.72f, pulse;
     char line[80];
-    camera_look(vp, 0, 26, 20, 0, 0, 0, (float)W / (float)H);
+    camera_look(vp, 0, 20.5f, 15.5f, 0, 0.2f, 0, (float)W / (float)H);
     bf_linux_draw_set_camera(r, vp, eye, 0);
-    bf_linux_draw_begin(r, 0.04f, 0.07f, 0.06f);
+    bf_linux_draw_begin(r, 0.03f, 0.05f, 0.08f);
+    /* Table de plexiglas, comme le dessus de l'arène de Pong 3D. */
+    bf_mat4_trs(m, 0, -0.55f, 0, 0, 0, 0, PG_NIBBLES_W * cell + 1.6f, 0.35f, PG_NIBBLES_H * cell + 1.6f);
+    bf_linux_draw_cube(r, m, 0.08f, 0.10f, 0.14f, 1, 0, 0);
+    bf_mat4_trs(m, 0, -0.28f, 0, 0, 0, 0, PG_NIBBLES_W * cell + 0.4f, 0.12f, PG_NIBBLES_H * cell + 0.4f);
+    bf_linux_draw_cube(r, m, 0.55f, 0.82f, 0.92f, 0.28f, 1, 1);
     for (y = 0; y < PG_NIBBLES_H; y++) {
         for (x = 0; x < PG_NIBBLES_W; x++) {
-            float px = (x - PG_NIBBLES_W * 0.5f) * 0.85f;
-            float pz = (y - PG_NIBBLES_H * 0.5f) * 0.85f;
+            float px = (x + 0.5f - PG_NIBBLES_W * 0.5f) * cell;
+            float pz = (y + 0.5f - PG_NIBBLES_H * 0.5f) * cell;
+            int edge = (x == 0 || y == 0 || x == PG_NIBBLES_W - 1 || y == PG_NIBBLES_H - 1);
             if (pg_nibbles_wall_at(a->nib.level, x, y)) {
-                bf_mat4_trs(m, px, 0.35f, pz, 0, 0, 0, 0.80f, 0.70f, 0.80f);
-                bf_linux_draw_cube(r, m, 0.18f, 0.42f, 0.55f, 1, 0, 0);
+                bf_mat4_trs(m, px, 0.32f, pz, 0, 0, 0, cell * 0.94f, 0.62f, cell * 0.94f);
+                bf_linux_draw_cube(r, m, 0.75f, 0.14f, 0.22f, 1, 0, 0);
+                if (((x + y) & 3) == 0) {
+                    bf_mat4_trs(m, px, 0.66f, pz, 0, 0, 0, cell * 0.48f, 0.04f, cell * 0.48f);
+                    bf_linux_draw_cube(r, m, 1.15f, 0.22f, 0.32f, 0.7f, 1, 1);
+                }
             } else {
-                bf_mat4_trs(m, px, -0.08f, pz, 0, 0, 0, 0.82f, 0.08f, 0.82f);
-                bf_linux_draw_cube(r, m, 0.10f, 0.16f, 0.14f, 1, 1, 0);
+                float shade = edge ? 0.42f : 0.30f + 0.04f * ((x + y) & 1);
+                bf_mat4_trs(m, px, -0.06f, pz, 0, 0, 0, cell * 0.96f, 0.06f, cell * 0.96f);
+                bf_linux_draw_cube(r, m, shade * 0.55f, shade * 0.85f, shade, 0.55f, 1, 1);
             }
         }
     }
+    pulse = 0.5f + 0.5f * sinf(a->nib.time_sec * 12.0f);
     for (i = 0; i < a->nib.len; i++) {
-        float px = (a->nib.sx[i] - PG_NIBBLES_W * 0.5f) * 0.85f;
-        float pz = (a->nib.sy[i] - PG_NIBBLES_H * 0.5f) * 0.85f;
-        float g = i == 0 ? 0.95f : 0.45f + 0.4f * (1.0f - (float)i / (float)(a->nib.len + 1));
-        bf_mat4_trs(m, px, 0.45f, pz, 0, 0, 0, 0.72f, 0.72f, 0.72f);
-        bf_linux_draw_cube(r, m, 0.35f, g, 0.28f, 1, 0, 0);
+        float px = (a->nib.sx[i] + 0.5f - PG_NIBBLES_W * 0.5f) * cell;
+        float pz = (a->nib.sy[i] + 0.5f - PG_NIBBLES_H * 0.5f) * cell;
+        float t = (float)i / (float)(a->nib.len > 1 ? a->nib.len : 1);
+        float sc = i == 0 ? 1.05f : (0.92f - t * 0.28f);
+        if (sc < 0.55f) sc = 0.55f;
+        if (i == 0) {
+            bf_mat4_trs(m, px, 0.42f, pz, 0, 0, 0, cell * 1.12f, cell * 0.85f, cell * 1.12f);
+            bf_linux_draw_cube(r, m, 0.10f, 0.58f, 0.22f, 1, 0, 0);
+            bf_mat4_trs(m, px - cell * 0.22f, 0.72f, pz + cell * 0.18f, 0, 0, 0, cell * 0.22f, cell * 0.18f, cell * 0.18f);
+            bf_linux_draw_cube(r, m, 1.6f, 0.12f + 0.2f * pulse, 0.12f, 1, 1, 0);
+            bf_mat4_trs(m, px + cell * 0.22f, 0.72f, pz + cell * 0.18f, 0, 0, 0, cell * 0.22f, cell * 0.18f, cell * 0.18f);
+            bf_linux_draw_cube(r, m, 1.6f, 0.12f + 0.2f * pulse, 0.12f, 1, 1, 0);
+        } else {
+            bf_mat4_trs(m, px, 0.36f, pz, 0, 0, 0, cell * 0.86f * sc, cell * 0.70f * sc, cell * 0.86f * sc);
+            bf_linux_draw_cube(r, m, 0.08f + 0.10f * pulse, 0.42f * (1.0f - 0.30f * t), 0.16f, 1, 0, 0);
+        }
     }
     {
-        float px = (a->nib.bat_x - PG_NIBBLES_W * 0.5f) * 0.85f;
-        float pz = (a->nib.bat_y - PG_NIBBLES_H * 0.5f) * 0.85f;
-        float wing = 0.35f + 0.25f * sinf(a->nib.bat_wing_phase);
-        bf_mat4_trs(m, px, 0.7f, pz, 0, a->nib.time_sec, 0, 0.45f, 0.35f, 0.45f);
-        bf_linux_draw_cube(r, m, 0.55f, 0.22f, 0.70f, 1, 0, 0);
-        bf_mat4_trs(m, px - 0.45f, 0.7f, pz, 0, 0, wing, 0.55f, 0.08f, 0.28f);
-        bf_linux_draw_cube(r, m, 0.40f, 0.16f, 0.55f, 1, 0, 0);
-        bf_mat4_trs(m, px + 0.45f, 0.7f, pz, 0, 0, -wing, 0.55f, 0.08f, 0.28f);
-        bf_linux_draw_cube(r, m, 0.40f, 0.16f, 0.55f, 1, 0, 0);
+        float px = (a->nib.bat_x + 0.5f - PG_NIBBLES_W * 0.5f) * cell;
+        float pz = (a->nib.bat_y + 0.5f - PG_NIBBLES_H * 0.5f) * cell;
+        float flap = sinf(a->nib.bat_wing_phase) * 0.65f;
+        float lift = sinf(a->nib.bat_wing_phase) * cell * 0.18f;
+        bf_mat4_trs(m, px, 0.78f, pz, 0, 0, 0, cell * 0.50f, cell * 0.42f, cell * 0.68f);
+        bf_linux_draw_cube(r, m, 0.14f, 0.10f, 0.18f, 1, 0, 0);
+        bf_mat4_trs(m, px - cell * 0.14f, 1.05f, pz + cell * 0.12f, 0, 0, 0, cell * 0.10f, cell * 0.24f, cell * 0.08f);
+        bf_linux_draw_cube(r, m, 0.14f, 0.10f, 0.18f, 1, 0, 0);
+        bf_mat4_trs(m, px + cell * 0.14f, 1.05f, pz + cell * 0.12f, 0, 0, 0, cell * 0.10f, cell * 0.24f, cell * 0.08f);
+        bf_linux_draw_cube(r, m, 0.14f, 0.10f, 0.18f, 1, 0, 0);
+        bf_mat4_trs(m, px - cell * 0.62f, 0.78f + lift, pz, 0, 0, flap, cell * 0.95f, cell * 0.08f, cell * 0.52f);
+        bf_linux_draw_cube(r, m, 0.24f, 0.12f, 0.30f, 1, 0, 0);
+        bf_mat4_trs(m, px + cell * 0.62f, 0.78f + lift, pz, 0, 0, -flap, cell * 0.95f, cell * 0.08f, cell * 0.52f);
+        bf_linux_draw_cube(r, m, 0.24f, 0.12f, 0.30f, 1, 0, 0);
+        bf_mat4_trs(m, px - cell * 0.12f, 0.88f, pz + cell * 0.32f, 0, 0, 0, cell * 0.12f, cell * 0.12f, cell * 0.12f);
+        bf_linux_draw_cube(r, m, 1.6f, 0.25f, 0.85f, 1, 1, 0);
+        bf_mat4_trs(m, px + cell * 0.12f, 0.88f, pz + cell * 0.32f, 0, 0, 0, cell * 0.12f, cell * 0.12f, cell * 0.12f);
+        bf_linux_draw_cube(r, m, 1.6f, 0.25f, 0.85f, 1, 1, 0);
     }
     snprintf(line, sizeof(line), "NIVEAU %d   VIES %d   SCORE %d", a->nib.level, a->nib.lives, a->nib.score);
     hud_text(a->hud, &n, 24000, 24, 18, 1.6f, "NIBBLES 3D", 0.55f, 0.95f, 0.55f);
@@ -336,44 +369,125 @@ static void gill_rgb(int piece, float rgb[3]) {
     rgb[2] = pal[i][2];
 }
 
+static void gill_block(BfLinuxRenderer *r, float x, float y, float z, const float rgb[3],
+                       float alpha, int ghost, float wobble) {
+    float m[16];
+    float sx = 0.92f + wobble;
+    float sy = 0.92f - wobble * 0.6f;
+    bf_mat4_trs(m, x, y, z, 0, 0, 0, sx, sy, 0.92f);
+    bf_linux_draw_cube(r, m, rgb[0], rgb[1], rgb[2], alpha, ghost, ghost);
+    if (!ghost) {
+        bf_mat4_trs(m, x, y + sy * 0.42f, z, 0, 0, 0, sx * 0.72f, 0.06f, 0.72f);
+        bf_linux_draw_cube(r, m, rgb[0] * 0.55f + 0.45f, rgb[1] * 0.55f + 0.45f, rgb[2] * 0.55f + 0.45f,
+                           alpha * 0.55f, 1, 1);
+    }
+}
+
+static void gill_palm(BfLinuxRenderer *r, float x, float z, float lean, float t) {
+    float m[16];
+    int i;
+    for (i = 0; i < 7; i++) {
+        float yy = 0.4f + i * 0.85f;
+        float xx = x + lean * i * 0.18f;
+        bf_mat4_trs(m, xx, yy, z, 0, 0, lean * 0.08f, 0.38f, 0.90f, 0.38f);
+        bf_linux_draw_cube(r, m, 0.48f, 0.30f, 0.14f, 1, 0, 0);
+    }
+    for (i = 0; i < 7; i++) {
+        float a = (float)i / 7.0f * 6.2831853f + sinf(t * 1.3f + (float)i) * 0.08f;
+        float topx = x + lean * 1.3f;
+        float topy = 6.3f;
+        bf_mat4_trs(m, topx + cosf(a) * 1.15f, topy + sinf(a) * 0.25f, z + sinf(a) * 0.55f,
+                    0, a, 0.35f, 2.1f, 0.10f, 0.42f);
+        bf_linux_draw_cube(r, m, 0.18f, 0.55f, 0.22f, 1, 0, 0);
+    }
+}
+
 static void draw_gilligan(BfArcade *a, BfLinuxRenderer *r) {
     int x, y, i, n = 0, W = bf_linux_renderer_width(r), H = bf_linux_renderer_height(r);
-    float vp[16], eye[3] = {0, 12, 22}, m[16], rgb[3];
-    int cells[8];
+    float vp[16], eye[3] = {0, 13.5f, 30.0f}, m[16], rgb[3];
+    float t = (float)SDL_GetTicks() * 0.001f;
+    int cells[8], ghost[8];
     char line[80];
-    /* Cadrer tout le puits : y = 0 au plancher, pièce d'apparition vers y = 20. */
-    camera_look(vp, 0, 12.5f, 34.0f, 0, 10.5f, 0, (float)W / (float)H);
-    bf_linux_draw_set_camera(r, vp, eye, 0);
-    bf_linux_draw_begin(r, 0.10f, 0.18f, 0.28f);
-    bf_mat4_trs(m, 0, -0.6f, 0, 0, 0, 0, 16.0f, 0.4f, 8.0f);
-    bf_linux_draw_cube(r, m, 0.86f, 0.74f, 0.42f, 1, 0, 0);
-    bf_mat4_trs(m, 0, 10.5f, -1.2f, 0, 0, 0, 12.4f, 23.0f, 0.3f);
-    bf_linux_draw_cube(r, m, 0.08f, 0.16f, 0.28f, 1, 1, 0);
-    bf_mat4_trs(m, -6.3f, 10.5f, 0, 0, 0, 0, 0.45f, 23.0f, 1.3f);
-    bf_linux_draw_cube(r, m, 0.12f, 0.22f, 0.34f, 1, 1, 0);
-    bf_mat4_trs(m, 6.3f, 10.5f, 0, 0, 0, 0, 0.45f, 23.0f, 1.3f);
-    bf_linux_draw_cube(r, m, 0.12f, 0.22f, 0.34f, 1, 1, 0);
+    camera_look(vp, 0, 13.0f, 29.0f, 0, 10.0f, 0, (float)W / (float)H);
+    bf_linux_draw_set_camera(r, vp, eye, a->gill.clear_flash ? 0.35f : 0);
+    bf_linux_draw_begin(r, 0.28f, 0.62f, 0.92f);
+    /* Île : ciel déjà dans le fond, soleil, mer, sable, palmiers. */
+    bf_mat4_trs(m, 10.5f, 16.5f, -8.0f, 0, 0, 0, 2.4f, 2.4f, 0.4f);
+    bf_linux_draw_cube(r, m, 1.0f, 0.92f, 0.45f, 1, 1, 0);
+    bf_mat4_trs(m, 0, 1.1f, -14.0f, 0, 0, 0, 48.0f, 3.2f, 1.2f);
+    bf_linux_draw_cube(r, m, 0.05f, 0.55f, 0.72f, 1, 0, 0);
+    for (i = 0; i < 5; i++) {
+        float wy = 1.6f + i * 0.28f + sinf(t * 1.5f + (float)i) * 0.06f;
+        bf_mat4_trs(m, 0, wy, -13.2f, 0, 0, 0, 46.0f, 0.05f, 0.08f);
+        bf_linux_draw_cube(r, m, 0.85f, 0.95f, 1.0f, 0.35f, 1, 1);
+    }
+    bf_mat4_trs(m, 0, -0.35f, 0.4f, 0, 0, 0, 36.0f, 0.7f, 16.0f);
+    bf_linux_draw_cube(r, m, 0.93f, 0.80f, 0.48f, 1, 0, 0);
+    gill_palm(r, -12.5f, -1.5f, 0.35f, t);
+    gill_palm(r, 12.8f, -1.2f, -0.40f, t + 1.0f);
+    /* Puits de verre. */
+    bf_mat4_trs(m, 0, 10.4f, -0.85f, 0, 0, 0, 11.2f, 21.2f, 0.12f);
+    bf_linux_draw_cube(r, m, 0.04f, 0.10f, 0.16f, 1, 0, 0);
+    bf_mat4_trs(m, -5.7f, 10.4f, 0.1f, 0, 0, 0, 0.28f, 21.2f, 1.5f);
+    bf_linux_draw_cube(r, m, 0.55f, 0.82f, 0.95f, 0.55f, 1, 1);
+    bf_mat4_trs(m, 5.7f, 10.4f, 0.1f, 0, 0, 0, 0.28f, 21.2f, 1.5f);
+    bf_linux_draw_cube(r, m, 0.55f, 0.82f, 0.95f, 0.55f, 1, 1);
+    bf_mat4_trs(m, 0, -0.15f, 0.1f, 0, 0, 0, 11.4f, 0.28f, 1.6f);
+    bf_linux_draw_cube(r, m, 0.82f, 0.70f, 0.38f, 1, 0, 0);
+    for (x = 0; x <= TG_W; x++) {
+        bf_mat4_trs(m, (x - 5.0f) * 1.05f, 10.4f, -0.72f, 0, 0, 0, 0.03f, 20.8f, 0.03f);
+        bf_linux_draw_cube(r, m, 0.70f, 0.88f, 0.98f, 0.28f, 1, 1);
+    }
+    for (y = 0; y <= TG_VISIBLE; y++) {
+        bf_mat4_trs(m, 0, y * 1.05f, -0.72f, 0, 0, 0, 10.5f, 0.03f, 0.03f);
+        bf_linux_draw_cube(r, m, 0.70f, 0.88f, 0.98f, 0.22f, 1, 1);
+    }
     for (y = 0; y < TG_VISIBLE; y++) {
         for (x = 0; x < TG_W; x++) {
             int piece = tg_cell(&a->gill, x, y);
+            float wob = 0;
             if (!piece) continue;
             gill_rgb(piece, rgb);
-            bf_mat4_trs(m, (x - 4.5f) * 1.05f, y * 1.05f + 0.5f, 0, 0, 0, 0, 1, 1, 1);
-            bf_linux_draw_cube(r, m, rgb[0], rgb[1], rgb[2], 1, piece == TG_JELLO, 0);
+            if (piece == TG_JELLO) {
+                wob = sinf(t * 7.0f + (float)x) * 0.08f;
+                rgb[0] = 0.45f; rgb[1] = 0.92f; rgb[2] = 0.55f;
+            }
+            gill_block(r, (x - 4.5f) * 1.05f, y * 1.05f + 0.52f, 0.05f, rgb,
+                       piece == TG_JELLO ? 0.72f : 1.0f, piece == TG_JELLO, wob);
         }
     }
     if (tg_active_cells(&a->gill, cells) == 4) {
+        int gy = tg_ghost_y(&a->gill);
         gill_rgb(a->gill.jello ? TG_JELLO : a->gill.piece, rgb);
+        tg_piece_cells(a->gill.piece, a->gill.rot, a->gill.px, gy, ghost);
         for (i = 0; i < 4; i++) {
-            bf_mat4_trs(m, (cells[i * 2] - 4.5f) * 1.05f, cells[i * 2 + 1] * 1.05f + 0.5f, 0,
-                        0, 0, 0, 1, 1, 1);
-            bf_linux_draw_cube(r, m, rgb[0], rgb[1], rgb[2], 1, 0, 0);
+            if (ghost[i * 2 + 1] >= TG_VISIBLE) continue;
+            gill_block(r, (ghost[i * 2] - 4.5f) * 1.05f, ghost[i * 2 + 1] * 1.05f + 0.52f, 0.05f,
+                       rgb, 0.28f, 1, 0);
         }
+        for (i = 0; i < 4; i++) {
+            float wob = a->gill.jello ? sinf(t * 9.0f) * 0.10f : 0;
+            if (cells[i * 2 + 1] >= TG_VISIBLE) continue;
+            gill_block(r, (cells[i * 2] - 4.5f) * 1.05f, cells[i * 2 + 1] * 1.05f + 0.52f, 0.08f,
+                       rgb, a->gill.jello ? 0.78f : 1.0f, a->gill.jello, wob);
+        }
+    }
+    if (a->gill.next > 0) {
+        int nextc[8];
+        gill_rgb(a->gill.next_jello ? TG_JELLO : a->gill.next, rgb);
+        tg_piece_cells(a->gill.next, 0, 0, 0, nextc);
+        bf_mat4_trs(m, 9.4f, 16.6f, 0.2f, 0, 0, 0, 4.6f, 4.2f, 0.2f);
+        bf_linux_draw_cube(r, m, 0.08f, 0.16f, 0.22f, 0.55f, 1, 1);
+        for (i = 0; i < 4; i++)
+            gill_block(r, 8.2f + nextc[i * 2] * 0.85f, 16.2f + nextc[i * 2 + 1] * 0.85f, 0.4f,
+                       rgb, 1, 0, 0);
     }
     snprintf(line, sizeof(line), "SCORE %d   LIGNES %d   NIVEAU %d",
              a->gill.score, a->gill.lines, a->gill.level);
+    hud_quad(a->hud, &n, 24000, 16, 12, 420, 78, 0.04f, 0.10f, 0.16f, 0.55f);
     hud_text(a->hud, &n, 24000, 24, 18, 1.6f, "TETRIS GILLIGAN", 1.0f, 0.86f, 0.35f);
     hud_text(a->hud, &n, 24000, 24, 48, 1.2f, line, 0.95f, 0.95f, 0.97f);
+    hud_text(a->hud, &n, 24000, (float)W - 210, 18, 1.2f, "SUIVANTE", 0.95f, 0.95f, 0.85f);
     if (a->gill.over)
         hud_text(a->hud, &n, 24000, 24, 78, 1.3f, "FIN  -  ENTREE POUR REJOUER", 1, 0.45f, 0.35f);
     bf_linux_draw_hud_quads(r, a->hud, n);
