@@ -1,0 +1,54 @@
+name: macOS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: Swift + cœur C
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versions
+        run: |
+          set -euo pipefail
+          swift --version
+          xcodebuild -version
+          cc --version
+          make --version | head -n 1
+
+      - name: Tests du cœur C
+        run: |
+          set -euo pipefail
+          # Même recette que build-complet.sh : make -C core test
+          # (ASan/UBSan, test_core + test_gilligan, et test_shared s'il est présent).
+          make -C core test
+
+      - name: Bibliothèque partagée du cœur (si la cible existe)
+        run: |
+          set -euo pipefail
+          if grep -qE '^shared:' core/Makefile; then
+            make -C core shared
+            test -f core/build/libblocfugeur.dylib
+          else
+            echo "Pas de cible shared dans core/Makefile sur cette révision."
+          fi
+
+      - name: Compiler le client macOS
+        run: |
+          set -euo pipefail
+          # Package.swift : exécutable BlocFugeur3D + cible C CBlocFugeur (core/).
+          # Pas d'assets privés ni de chemins locaux : la compilation suffit.
+          swift build -c release --product BlocFugeur3D
+          test -x .build/release/BlocFugeur3D

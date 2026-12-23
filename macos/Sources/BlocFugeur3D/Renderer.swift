@@ -779,13 +779,13 @@ final class MetalRenderer {
         atlas = built
         let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: built.width, height: built.height, mipmapped: false)
         td.usage = [.shaderRead]
-        /* Texture locale : `font.replace` dans la closure capturerait `self`
-           avant `vfxPbr` / `vfxFire` / `vfxSmoke`, encore non initialisés. */
-        let fontTexture = device.makeTexture(descriptor: td)!
-        built.pixels.withUnsafeBytes { raw in
+        font = device.makeTexture(descriptor: td)!
+        /* Copie locale : withUnsafeBytes ne doit pas capturer self avant la fin de init. */
+        let fontTexture = font
+        let atlasPixels = built.pixels
+        atlasPixels.withUnsafeBytes { raw in
             fontTexture.replace(region: MTLRegionMake2D(0, 0, built.width, built.height), mipmapLevel: 0, withBytes: raw.baseAddress!, bytesPerRow: built.width * 4)
         }
-        font = fontTexture
         let vfx = VfxLibrary.make(device: device)
         vfxPbr = vfx.pbr
         vfxFire = vfx.fire

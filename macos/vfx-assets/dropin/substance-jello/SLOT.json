@@ -4,5 +4,6 @@
   "status": "en attente du compte de Julien",
   "drop": ["albedo.png", "normal.png", "roughness.png", "extra.png"],
   "also": [".jpg"],
-  "effect": "Remplace le détail de la gélatine du générique et des gouttes (kind 3 et 9). La couleur des blocs reste celle des éclats."
+  "effect": "Remplace le détail de la gélatine du générique et des gouttes (kind 3 et 9). La couleur des blocs reste celle des éclats.",
+  "fallback": "En attendant le dépôt : Ice001 / snow_02 (CC0) + repli procédural gélatine et gouttes. Voir manifest.json."
 }

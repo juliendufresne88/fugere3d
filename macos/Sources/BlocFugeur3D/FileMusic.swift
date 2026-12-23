@@ -40,10 +40,18 @@ final class FileMusicPlayer {
     private var gainLogT = 0.0
     /// Tant que c'est vrai, `update` ne relance aucune boucle (Tetris Guiliam, Pong 3D).
     private var silenceHeld = false
-    private let logURL = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("BlocFugeur3D-complet-20261130/logs/music-fade.log")
-    private let v4LogURL = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("BlocFugeur3D-complet-20261130/logs/music-v4.log")
+    /// Journaux hors du bundle : écrire dans Contents/Resources casserait le sceau codesign.
+    private static func logsDirectory() -> URL {
+        let fm = FileManager.default
+        let base = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? fm.homeDirectoryForCurrentUser
+        let dir = base.appendingPathComponent("BlocFugeur3D", isDirectory: true)
+            .appendingPathComponent("logs", isDirectory: true)
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+    private let logURL = FileMusicPlayer.logsDirectory().appendingPathComponent("music-fade.log")
+    private let v4LogURL = FileMusicPlayer.logsDirectory().appendingPathComponent("music-v4.log")
 
     private struct Slot {
         let node: AVAudioPlayerNode
@@ -238,9 +246,8 @@ final class FileMusicPlayer {
         }
         let text = "bank=\(bank) loop=\(index) rel=\(String(cString: rel))\n"
         /* Ne pas écrire dans Contents/Resources : ça casse le sceau codesign. */
-        let home = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("BlocFugeur3D-complet-20261130/logs/music-now.txt")
-        try? text.write(to: home, atomically: true, encoding: .utf8)
+        let now = FileMusicPlayer.logsDirectory().appendingPathComponent("music-now.txt")
+        try? text.write(to: now, atomically: true, encoding: .utf8)
         logLine("playing bank=\(bank) loop=\(index) \(String(cString: rel))")
     }
 
