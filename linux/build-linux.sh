@@ -15,6 +15,8 @@ make -C pong3d
 make
 mkdir -p build/fonts build/globe-assets build/vfx-assets/cc0/jangafx
 cp -f fonts/LiberationSans-Regular.ttf fonts/LiberationSans-Bold.ttf fonts/OFL.txt build/fonts/
+cp -f pong3d/fonts/Audiowide-Regular.ttf pong3d/fonts/Exo2.ttf build/
+cp -f pong3d/fonts/Audiowide-Regular.ttf pong3d/fonts/Exo2.ttf build/fonts/
 cp -f ../macos/globe-assets/earth_albedo_4096.jpg ../macos/globe-assets/earth_clouds_2048.png build/globe-assets/
 cp -f ../macos/vfx-assets/cc0/jangafx/chimney-smoke-flipbook.png ../macos/vfx-assets/cc0/jangafx/simple-fire-flipbook.png build/vfx-assets/cc0/jangafx/
 echo "Binaires :"

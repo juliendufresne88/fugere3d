@@ -40,6 +40,9 @@ for bin in bloc-fugeur-3d pong-3d nibbles-3d tetris-gilligan; do
 done
 mkdir -p "$APPDIR/bin/fonts" "$APPDIR/bin/globe-assets" "$APPDIR/bin/vfx-assets/cc0/jangafx"
 cp -f fonts/LiberationSans-Regular.ttf fonts/LiberationSans-Bold.ttf fonts/OFL.txt "$APPDIR/bin/fonts/"
+cp -f pong3d/fonts/Audiowide-Regular.ttf pong3d/fonts/Exo2.ttf "$APPDIR/bin/"
+cp -f pong3d/fonts/Audiowide-Regular.ttf pong3d/fonts/Exo2.ttf "$APPDIR/bin/fonts/"
+cp -f pong3d/fonts/OFL-Audiowide.txt pong3d/fonts/OFL-Exo2.txt "$APPDIR/bin/fonts/"
 cp -f ../macos/globe-assets/earth_albedo_4096.jpg ../macos/globe-assets/earth_clouds_2048.png "$APPDIR/bin/globe-assets/"
 cp -f ../macos/vfx-assets/cc0/jangafx/chimney-smoke-flipbook.png ../macos/vfx-assets/cc0/jangafx/simple-fire-flipbook.png "$APPDIR/bin/vfx-assets/cc0/jangafx/"
 cp -f icons/icone-blocfugeur-1024.png "$APPDIR/icons/bloc-fugeur-3d.png"

@@ -56,9 +56,18 @@ HDRS := src/fx_linux.h src/renderer_gl.h src/arcade.h src/hud.h src/gl_linux.h
 $(BUILD)/bloc-fugeur-3d: src/main_bloc.c $(COMMON) $(HDRS) $(BF_CORE) $(PG_CORE) | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) -o $@ src/main_bloc.c $(COMMON) $(BF_CORE) $(PG_CORE) $(LIBS)
 
-$(BUILD)/pong-3d: | $(BUILD)
+PONG_DEPS := pong3d/src/main.c pong3d/src/tables.c pong3d/src/tables.h \
+	pong3d/src/font_ttf.c pong3d/src/font_ttf.h pong3d/Makefile \
+	pong3d/fonts/Audiowide-Regular.ttf pong3d/fonts/Exo2.ttf $(PG_CORE)
+
+pong3d/build/pong-3d: $(PONG_DEPS)
 	$(MAKE) -C pong3d
+
+$(BUILD)/pong-3d: pong3d/build/pong-3d | $(BUILD)
 	cp pong3d/build/pong-3d $@
+	mkdir -p $(BUILD)/fonts
+	cp -f pong3d/fonts/Audiowide-Regular.ttf pong3d/fonts/Exo2.ttf $(BUILD)/
+	cp -f pong3d/fonts/Audiowide-Regular.ttf pong3d/fonts/Exo2.ttf $(BUILD)/fonts/
 
 $(BUILD)/nibbles-3d: src/main_standalone.c $(COMMON) $(HDRS) $(BF_CORE) $(PG_CORE) | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) -o $@ src/main_standalone.c $(COMMON) $(BF_CORE) $(PG_CORE) $(LIBS)

@@ -10,6 +10,7 @@
 #include "glload.h"
 #include "pong3d.h"
 #include "tables.h"
+#include "font_ttf.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -149,7 +150,7 @@ static int quality = Q_MED;
 static GLuint prog3, progBG, prog2;
 static GLuint vaoStatic, vboInstStatic;
 static int staticDirty = 1;
-static GLuint vaoCube, vaoSph, vboCube, vboSph, vboInstCube, vboInstSph, vaoBG, vao2, vbo2, texFont;
+static GLuint vaoCube, vaoSph, vboCube, vboSph, vboInstCube, vboInstSph, vaoBG, vao2, vbo2, texFont, texTtf;
 static int nCubeV, nSphV, sphSt = -1, sphSl = -1;
 static GLuint fbo, rbC, rbD, fboR, rbR;
 static int fbW, fbH, fbSamples = -1;
@@ -229,20 +230,115 @@ static void quad(float x, float y, float w, float h, float u0, float v0, float u
 }
 static void panel(float x, float y, float w, float h, const float c[4]) { quad(x, y, w, h, -1, 0, -1, 0, c); }
 static int utf8_len(const char *s) { int n = 0; while (s && *s) { pg_utf8_next(&s); n++; } return n; }
-static float text_w(const char *s, float size) { return utf8_len(s) * size * 0.75f; }
-static void text(float x, float y, float size, const char *s, const float c[4]) {
-    float px = size / 8.f;
+static float text_w_face(const char *s, float size, int face) {
+    float w = 0, k;
+    if (!pg_ttf_ready()) return utf8_len(s) * size * 0.75f;
+    k = size / pg_ttf_bake_px();
     while (s && *s) {
-        uint32_t cp = pg_utf8_next(&s);
-        if (cp != ' ') {
-            int sl = glyph_slot(cp);
-            float u0 = (sl % 16) * 8 / 128.f, v0 = (sl / 16) * 8 / 128.f;
-            quad(x, y, 8 * px, 8 * px, u0, v0, u0 + 8 / 128.f, v0 + 8 / 128.f, c);
+        const PgTtfGlyph *g = pg_ttf_glyph(face, pg_utf8_next(&s));
+        if (g) w += g->adv * k;
+    }
+    return w;
+}
+static float text_w(const char *s, float size) { return text_w_face(s, size, PG_TTF_BODY); }
+static void text_face(float x, float y, float size, const char *s, const float c[4], int face) {
+    float px, k, base;
+    if (!pg_ttf_ready()) {
+        px = size / 8.f;
+        while (s && *s) {
+            uint32_t cp = pg_utf8_next(&s);
+            if (cp != ' ') {
+                int sl = glyph_slot(cp);
+                float u0 = (sl % 16) * 8 / 128.f, v0 = (sl / 16) * 8 / 128.f;
+                quad(x, y, 8 * px, 8 * px, u0, v0, u0 + 8 / 128.f, v0 + 8 / 128.f, c);
+            }
+            x += 6 * px;
         }
-        x += 6 * px;
+        return;
+    }
+    k = size / pg_ttf_bake_px();
+    base = y + pg_ttf_ascent(face) * k;
+    while (s && *s) {
+        const PgTtfGlyph *g = pg_ttf_glyph(face, pg_utf8_next(&s));
+        if (g && g->w > 0 && g->h > 0)
+            quad(x + g->xoff * k, base + g->yoff * k, g->w * k, g->h * k, g->u0, g->v0, g->u1, g->v1, c);
+        if (g) x += g->adv * k;
     }
 }
+static void text(float x, float y, float size, const char *s, const float c[4]) {
+    text_face(x, y, size, s, c, PG_TTF_BODY);
+}
+static void text_title(float x, float y, float size, const char *s, const float c[4]) {
+    text_face(x, y, size, s, c, PG_TTF_TITLE);
+}
 static void textC(float cx, float y, float size, const char *s, const float c[4]) { text(cx - text_w(s, size) * 0.5f, y, size, s, c); }
+static void glow_title(float cx, float y, float size, const char *s, const float accent[3], const float accent2[3], float pulse) {
+    float w = text_w_face(s, size, PG_TTF_TITLE);
+    float x = cx - w * 0.5f;
+    float r = size * (0.035f + 0.02f * pulse);
+    float halo[4] = {accent[0], accent[1], accent[2], 0.22f};
+    float ink[4] = {accent2[0] * 0.35f + 0.65f, accent2[1] * 0.35f + 0.65f, accent2[2] * 0.35f + 0.65f, 1};
+    const float off[6][2] = {{-r, 0}, {r, 0}, {0, -r}, {0, r}, {-r, -r}, {r, r}};
+    int i;
+    for (i = 0; i < 6; i++) text_title(x + off[i][0], y + off[i][1], size, s, halo);
+    text_title(x, y, size, s, ink);
+}
+static void spectacular_title(float cx, float y, float size, const char *s, const float accent[3], const float accent2[3], float pulse, float clock) {
+    float k, w, pen, base, sweep, gx, gw;
+    int index = 0;
+    const char *p = s;
+    if (!pg_ttf_ready()) { glow_title(cx, y, size, s, accent, accent2, pulse); return; }
+    k = size / pg_ttf_bake_px();
+    w = text_w_face(s, size, PG_TTF_TITLE);
+    pen = cx - w * 0.5f;
+    base = y + pg_ttf_ascent(PG_TTF_TITLE) * k;
+    while (p && *p) {
+        uint32_t cp = pg_utf8_next(&p);
+        const PgTtfGlyph *g = pg_ttf_glyph(PG_TTF_TITLE, cp);
+        float h, col[3], luma, x0, y0, y1, halo, ink[4], glow[4], fade[4];
+        if (!g) continue;
+        h = clock * 0.55f + (float)index * 0.46f;
+        col[0] = 0.55f + 0.45f * sinf(h);
+        col[1] = 0.22f + 0.78f * sinf(h + 2.094f);
+        col[2] = 0.32f + 0.68f * sinf(h + 4.189f);
+        col[0] = col[0] * 0.40f + accent[0] * 0.32f + accent2[0] * 0.28f;
+        col[1] = col[1] * 0.40f + accent[1] * 0.32f + accent2[1] * 0.28f;
+        col[2] = col[2] * 0.40f + accent[2] * 0.32f + accent2[2] * 0.28f;
+        luma = col[0] * 0.2126f + col[1] * 0.7152f + col[2] * 0.0722f;
+        col[0] = luma + (col[0] - luma) * 1.65f;
+        col[1] = luma + (col[1] - luma) * 1.65f;
+        col[2] = luma + (col[2] - luma) * 1.65f;
+        x0 = pen + g->xoff * k;
+        y0 = base + g->yoff * k;
+        y1 = y0 + g->h * k;
+        halo = size * 0.072f;
+        glow[0] = col[0]; glow[1] = col[1]; glow[2] = col[2]; glow[3] = 0.38f;
+        ink[0] = col[0]; ink[1] = col[1]; ink[2] = col[2]; ink[3] = 1;
+        if (g->w > 0 && g->h > 0) {
+            quad(x0 - halo, y0, g->w * k, g->h * k, g->u0, g->v0, g->u1, g->v1, glow);
+            quad(x0 + halo, y0, g->w * k, g->h * k, g->u0, g->v0, g->u1, g->v1, glow);
+            quad(x0, y0 - halo, g->w * k, g->h * k, g->u0, g->v0, g->u1, g->v1, glow);
+            quad(x0, y0 + halo, g->w * k, g->h * k, g->u0, g->v0, g->u1, g->v1, glow);
+            quad(x0, y0, g->w * k, g->h * k, g->u0, g->v0, g->u1, g->v1, ink);
+            if (y1 + size * 0.03f + size * 0.16f < y + size * 1.12f) {
+                float rh = g->h * k;
+                if (rh > size * 0.16f) rh = size * 0.16f;
+                fade[0] = col[0]; fade[1] = col[1]; fade[2] = col[2]; fade[3] = 0.20f;
+                quad(x0, y1 + size * 0.03f, g->w * k, rh, g->u0, g->v1, g->u1, g->v0, fade);
+            }
+        }
+        pen += g->adv * k;
+        index++;
+    }
+    sweep = clock * 0.37f - floorf(clock * 0.37f);
+    gx = cx - w * 0.5f + sweep * w;
+    gw = size * 0.16f;
+    if (gw < 2) gw = 2;
+    {
+        float glint[4] = {1, 1, 1, 0.28f};
+        panel(gx, y, gw, size, glint);
+    }
+}
 static void textR(float rx, float y, float size, const char *s, const float c[4]) { text(rx - text_w(s, size), y, size, s, c); }
 static void emit_line(float cx, float y, float size, const char *line, const float c[4], int center) {
     if (center) textC(cx, y, size, line, c); else text(cx, y, size, line, c);
@@ -377,6 +473,26 @@ static void build_decor(int arena, const PgPalette *pal) {
     for (i = 0; i < q->stars; i++) {  /* étoiles */
         float th = frand() * 6.2832f, el = 0.15f + frand() * 1.2f, R = 170.f;
         push(g_static, &n_static, cosf(th) * cosf(el) * R, sinf(el) * R, sinf(th) * cosf(el) * R, 0.5f, 0.5f, 0.5f, white, 1, 2.0f, 0, 0);
+    }
+    {   /* Entretien selon le pays : Mexique plus abîmé, Russie fatiguée, États-Unis et Canada mieux tenus. */
+        const char *cc = pg_arena_country_code(arena);
+        int worn = cc && !strcmp(cc, "MX") ? 2 : (cc && !strcmp(cc, "RU") ? 1 : 0);
+        float crack[3] = {0.18f, 0.14f, 0.12f};
+        if (worn) {
+            for (i = 0; i < 6 + worn * 5; i++) {
+                unsigned h = (unsigned)i * 2246822519u + (unsigned)arena * 17u;
+                float x = ((h >> 3) % 100) / 100.f * (cw + 8) - (cw + 8) * 0.5f;
+                float z = ((h >> 11) % 100) / 100.f * (cl + 10) - (cl + 10) * 0.5f;
+                push(g_static, &n_static, x, 0.04f, z, 1.2f + worn * 0.6f, 0.05f, 0.18f, crack, 1, 0, (h % 60) * 0.05f, 0);
+            }
+            for (i = 0; i < worn * 3; i++)
+                push(g_static, &n_static, (i - 1) * 5.0f, 3.2f, cl * 0.5f + 12.0f, 0.35f, 2.4f, 0.2f, crack, 1, 0, 0.2f, 0);
+        } else {
+            float trim[3] = {0.82f, 0.86f, 0.92f};
+            push(g_static, &n_static, 0, 0.06f, 0, cw + 3.4f, 0.04f, cl + 3.4f, trim, 1, 0.08f, 0, 0);
+            for (k = -2; k <= 2; k++)
+                push(g_static, &n_static, k * 4.5f, 8.6f, -cl * 0.5f - 12.0f, 0.18f, 0.18f, 0.18f, pal->light, 1, 1.1f, 0, 0);
+        }
     }
 }
 
@@ -603,6 +719,96 @@ static int mouse_target(float mx, float my, float out[2]) {
     return 1;
 }
 
+/* Raquette : modèle, texture et effet propres à chaque camp. */
+static void draw_paddle(PgGame *g, int side, const float pos[3], const float size[3], const float base[3], float hit) {
+    int model = pg_opt_get(g, PG_OPT_PADDLE_MODEL);
+    int cid = pg_char_id(g, side);
+    const PgCharInfo *ch = pg_char_get(cid);
+    float face[3], edge[3], grip[3], mark[3];
+    float flash = 0.25f + 0.7f * hit;
+    int i;
+    if (model < 0 || model > 5) model = 1;
+    if (ch) pg_char_rgb(ch->paddle_hex, face); else { face[0] = base[0]; face[1] = base[1]; face[2] = base[2]; }
+    /* Chaque modèle a sa matière ; chaque personnage teinte la face. */
+    if (model == 0) { edge[0] = 0.55f; edge[1] = 0.32f; edge[2] = 0.16f; grip[0] = 0.28f; grip[1] = 0.16f; grip[2] = 0.08f; }
+    else if (model == 1) { edge[0] = 0.12f; edge[1] = 0.12f; edge[2] = 0.14f; grip[0] = 0.18f; grip[1] = 0.10f; grip[2] = 0.08f; }
+    else if (model == 2) { edge[0] = 0.75f; edge[1] = 0.78f; edge[2] = 0.82f; grip[0] = 0.10f; grip[1] = 0.10f; grip[2] = 0.12f; }
+    else if (model == 3) { edge[0] = 0.85f; edge[1] = 0.18f; edge[2] = 0.22f; grip[0] = 0.35f; grip[1] = 0.08f; grip[2] = 0.08f; }
+    else if (model == 4) { edge[0] = 0.15f; edge[1] = 0.55f; edge[2] = 0.28f; grip[0] = 0.08f; grip[1] = 0.22f; grip[2] = 0.12f; }
+    else { edge[0] = 0.95f; edge[1] = 0.78f; edge[2] = 0.22f; grip[0] = 0.25f; grip[1] = 0.18f; grip[2] = 0.05f; }
+    face[0] = face[0] * 0.65f + base[0] * 0.35f;
+    face[1] = face[1] * 0.65f + base[1] * 0.35f;
+    face[2] = face[2] * 0.65f + base[2] * 0.35f;
+    mark[0] = edge[0]; mark[1] = edge[1]; mark[2] = edge[2];
+    push(g_opaque, &n_opaque, pos[0], pos[1], pos[2], size[0], size[1], size[2] * 0.72f, face, 1, flash * (0.15f + 0.08f * model), 0, 0);
+    push(g_opaque, &n_opaque, pos[0], pos[1], pos[2], size[0] * 1.04f, size[1] * 1.04f, size[2] * 0.28f, edge, 1, 0.2f + hit, 0, 0);
+    push(g_opaque, &n_opaque, pos[0], pos[1] - size[1] * 0.62f, pos[2], size[0] * 0.28f, size[1] * 0.55f, size[2] * 0.45f, grip, 1, 0.05f, 0, 0);
+    if (model == 0) {
+        for (i = -2; i <= 2; i++)
+            push(g_opaque, &n_opaque, pos[0] + i * size[0] * 0.16f, pos[1], pos[2], size[0] * 0.04f, size[1] * 0.82f, size[2] * 0.8f, mark, 1, 0.1f, 0, 0);
+    } else if (model == 1) {
+        push(g_opaque, &n_opaque, pos[0], pos[1], pos[2], size[0] * 0.55f, size[1] * 0.55f, size[2] * 0.85f, mark, 1, 0.35f + hit, 0, 0);
+    } else if (model == 2) {
+        for (i = -1; i <= 1; i++)
+            push(g_opaque, &n_opaque, pos[0], pos[1] + i * size[1] * 0.22f, pos[2], size[0] * 0.8f, size[1] * 0.05f, size[2] * 0.82f, mark, 1, 0.45f, 0, 0);
+    } else if (model == 3) {
+        push(g_trans, &n_trans, pos[0], pos[1], pos[2], size[0] * 1.25f, size[1] * 1.25f, size[2] * 1.4f, face, 0.22f + hit * 0.3f, 0.8f, 0, 0);
+    } else if (model == 4) {
+        push(g_opaque, &n_opaque, pos[0], pos[1] + size[1] * 0.28f, pos[2], size[0] * 0.7f, size[1] * 0.12f, size[2] * 0.9f, mark, 1, 0.5f + hit, 0, 0);
+        push(g_opaque, &n_opaque, pos[0], pos[1] - size[1] * 0.18f, pos[2], size[0] * 0.35f, size[1] * 0.35f, size[2] * 0.9f, edge, 1, 0.3f, 0.4f, 0);
+    } else {
+        push(g_sph, &n_sph, pos[0], pos[1] + size[1] * 0.15f, pos[2], size[0] * 0.35f, size[1] * 0.35f, size[2] * 0.5f, mark, 1, 0.9f + hit, 0, 0);
+    }
+    if (hit > 0.05f) {
+        float burstc[3] = {face[0], face[1], face[2]};
+        push(g_trans, &n_trans, pos[0], pos[1], pos[2], size[0] * (1.3f + model * 0.08f), size[1] * 1.4f, size[2] * 1.6f, burstc, 0.25f * hit, 0.6f + model * 0.1f, 0, 0);
+    }
+}
+
+static float ballRotX, ballRotY, ballRotZ, ballClock;
+static void draw_ball(const PgView *v, const PgPalette *pal, float t) {
+    float dt = t - ballClock, rad = v->ball_radius, invR, white[3] = {0.96f, 0.96f, 0.94f};
+    float stripe[3] = {0.85f, 0.22f, 0.18f};
+    float spinMag, speed;
+    int i;
+    (void)pal;
+    if (dt < 0 || dt > 0.1f) dt = 0.016f;
+    ballClock = t;
+    invR = 1.f / (rad > 0.05f ? rad : 0.05f);
+    ballRotX += (v->ball_spin[1] * 2.8f + v->ball_vel[2] * invR * 0.55f) * dt;
+    ballRotY += (v->ball_spin[0] * 3.0f + v->ball_vel[0] * invR * 0.45f) * dt;
+    ballRotZ += (-v->ball_vel[0] * invR * 0.45f + v->ball_spin[0] * 1.1f) * dt;
+    push(g_sph, &n_sph, v->ball[0], v->ball[1], v->ball[2], rad * 2, rad * 2, rad * 2, white, 1, 0.0f, ballRotY, 0);
+    for (i = 0; i < 3; i++) {
+        float a = ballRotY + i * 2.094f;
+        float b = ballRotX * 0.6f + i;
+        float ox = cosf(a) * rad * 0.72f;
+        float oy = sinf(b) * rad * 0.55f;
+        float oz = sinf(a) * rad * 0.72f;
+        push(g_sph, &n_sph, v->ball[0] + ox, v->ball[1] + oy, v->ball[2] + oz, rad * 0.28f, rad * 0.28f, rad * 0.28f, stripe, 1, 0.0f, ballRotZ, 0);
+    }
+    speed = sqrtf(v->ball_vel[0] * v->ball_vel[0] + v->ball_vel[1] * v->ball_vel[1] + v->ball_vel[2] * v->ball_vel[2]);
+    spinMag = sqrtf(v->ball_spin[0] * v->ball_spin[0] + v->ball_spin[1] * v->ball_spin[1]);
+    if (spinMag > 0.30f) {
+        float spinK = spinMag / 6.f; if (spinK > 1) spinK = 1;
+        float swirl[3];
+        if (v->ball_spin[1] > 0.2f) { swirl[0] = 1.0f; swirl[1] = 0.45f; swirl[2] = 0.15f; }
+        else if (v->ball_spin[1] < -0.2f) { swirl[0] = 0.20f; swirl[1] = 0.85f; swirl[2] = 1.0f; }
+        else { swirl[0] = 0.35f; swirl[1] = 0.75f; swirl[2] = 1.0f; }
+        for (i = 0; i < 4; i++) {
+            float a = ballRotY * 1.6f + ballRotX * 1.4f + i * 1.5708f;
+            float s = rad * (0.24f + 0.14f * spinK);
+            push(g_spht, &n_sph_t, v->ball[0] + cosf(a) * rad * 1.55f, v->ball[1] + sinf(a) * rad * 1.15f,
+                 v->ball[2] + sinf(a + ballRotZ) * rad * 0.85f, s, s, s, swirl, 0.45f * spinK, 0.4f, 0, 0);
+        }
+    }
+    if (speed > 0.5f && v->phase == PG_PHASE_PLAY) {
+        float dust[3] = {0.9f, 0.9f, 0.88f};
+        push(g_spht, &n_sph_t, v->ball[0] - v->ball_vel[0] * 0.03f, v->ball[1], v->ball[2] - v->ball_vel[2] * 0.03f,
+             rad * 0.7f, rad * 0.7f, rad * 0.7f, dust, 0.25f, 0.05f, 0, 0);
+    }
+}
+
 /* Image 3D */
 static float beatv;
 static void draw_inst(GLuint vao, GLuint vbo, int nverts, const Inst *a, int n) {
@@ -647,14 +853,30 @@ static void render3d(const PgView *v, const PgPalette *pal, float t) {
                 push(g_opaque, &n_opaque, 0, 12.0f, k * 8.0f, cw + 8, 0.25f, 0.6f, pal->light, 1, 1.2f, 0, 0);
         }
     }
-    box(v->paddle_l[0], v->paddle_l[1], v->paddle_l[2], v->paddle_size[0], v->paddle_size[1], v->paddle_size[2], pal->paddle_l, 1, 0.35f + 0.6f * pg_char_hit(game, 0));
-    box(v->paddle_r[0], v->paddle_r[1], v->paddle_r[2], v->paddle_size[0], v->paddle_size[1], v->paddle_size[2], pal->paddle_r, 1, 0.35f + 0.6f * pg_char_hit(game, 1));
+    draw_paddle(game, 0, v->paddle_l, v->paddle_size, pal->paddle_l, pg_char_hit(game, 0));
+    draw_paddle(game, 1, v->paddle_r, v->paddle_size, pal->paddle_r, pg_char_hit(game, 1));
     box(v->ball[0], 0.01f, v->ball[2], v->ball_radius * 1.8f, 0.01f, v->ball_radius * 1.8f, sh, 0.45f, 0); /* ombre */
-    push(g_sph, &n_sph, v->ball[0], v->ball[1], v->ball[2], v->ball_radius * 2, v->ball_radius * 2, v->ball_radius * 2, pal->ball, 1, 0.5f, 0, 0);
+    draw_ball(v, pal, t);
     if (q->trail && pg_opt_get(game, PG_OPT_TRAIL) && v->phase == PG_PHASE_PLAY) {
         for (i = 0; i < ntrail; i++) {
             float k = 1.f - (float)i / ntrail, s = v->ball_radius * 2 * (0.3f + 0.6f * k);
-            push(g_spht, &n_sph_t, trail[i][0], trail[i][1], trail[i][2], s, s, s, pal->ball, 0.35f * k, 0.8f, 0, 0);
+            float white[3] = {0.92f, 0.92f, 0.90f};
+            push(g_spht, &n_sph_t, trail[i][0], trail[i][1], trail[i][2], s, s, s, white, 0.28f * k, 0.05f, 0, 0);
+        }
+    }
+    {   /* Toit de plexiglas, visible comme sur Mac. */
+        float cl, cw, ch, topY, glass[3] = {0.78f, 0.90f, 1.0f}, shine[3] = {0.95f, 0.98f, 1.0f};
+        pg_scene_court(game, &cl, &cw, &ch);
+        topY = ch > 2.8f ? ch : 2.8f;
+        push(g_trans, &n_trans, 0, topY, 0, cw + 0.3f, 0.05f, cl + 0.3f, glass, 0.28f, 0.15f, 0, 0);
+        push(g_trans, &n_trans, 0, topY, -cl * 0.5f, cw + 0.3f, 0.08f, 0.08f, shine, 0.55f, 0.2f, 0, 0);
+        push(g_trans, &n_trans, 0, topY, cl * 0.5f, cw + 0.3f, 0.08f, 0.08f, shine, 0.55f, 0.2f, 0, 0);
+        push(g_trans, &n_trans, -cw * 0.5f, topY, 0, 0.08f, 0.08f, cl + 0.3f, shine, 0.55f, 0.2f, 0, 0);
+        push(g_trans, &n_trans, cw * 0.5f, topY, 0, 0.08f, 0.08f, cl + 0.3f, shine, 0.55f, 0.2f, 0, 0);
+        for (i = 0; i < 5; i++) {
+            float ux = ((float)i - 2.0f) * (cw * 0.22f);
+            float uz = sinf((float)i * 1.7f) * (cl * 0.28f);
+            push(g_trans, &n_trans, ux, topY + 0.03f, uz, 1.35f, 0.02f, 0.08f, shine, 0.35f, 0.25f, 0.42f, 0);
         }
     }
     for (i = 0; i < nparts; i++) {
@@ -720,33 +942,65 @@ static void flag_chip(float x, float y, int a, float h) {
     for (i = 0; i < 3; i++) { hex3(kFlag[a][i == 0 ? 1 : i == 1 ? 0 : 2], c); c4(col, c, 1); panel(x + w / 3 * i, y, w / 3, h, col); }
 }
 static void draw_menu(float W, float H, float u, const float A[4], const float B[4], const float fill[4]) {
-    int page = pg_menu_page(game), n = pg_menu_count(game), cur = pg_menu_cursor(game), i, first = 0, rows;
-    float y, pw = 900 * u, px = (W - pw) * 0.5f, lh = 34 * u;
-    char b[512];
-    textC(W * 0.5f, 40 * u, 96 * u, "PONG 3D", A);
-    textC(W * 0.5f, 150 * u, 24 * u, pg_ui(PG_UI_COMPANY), B);
-    rows = (int)((H - 330 * u) / lh);
-    if (rows < 4) rows = 4;
-    if (cur >= rows) first = cur - rows + 1;
-    frame_box(px, 200 * u, pw, (float)(rows < n ? rows : n) * lh + 70 * u, fill, A, 3 * u);
-    textC(W * 0.5f, 214 * u, 28 * u, page == PG_PAGE_MAIN ? "Menu" : pg_menu_page_title(page), SOFT);
-    y = 258 * u;
-    for (i = first; i < n && i < first + rows; i++) {
+    int page = pg_menu_page(game), n = pg_menu_count(game), cur = pg_menu_cursor(game), i;
+    float py, rowH, pw, px, ph, fs, beat, clock;
+    float accent[3] = {A[0], A[1], A[2]}, accent2[3] = {B[0], B[1], B[2]};
+    float edge[4], idleFill[4] = {0, 0, 0, 0.18f}, idleEdge[4];
+    char title[32];
+    const char *src = pg_ui(PG_UI_TITLE);
+    int ti = 0;
+    while (src && src[ti] && ti < 31) {
+        char ch = src[ti];
+        title[ti] = (ch >= 'a' && ch <= 'z') ? (char)(ch - 32) : ch;
+        ti++;
+    }
+    title[ti] = 0;
+    beat = beatv;
+    clock = (float)SDL_GetTicks() * 0.001f;
+    spectacular_title(W * 0.5f, 46 * u, 118 * u, title, accent, accent2, beat, clock);
+    textC(W * 0.5f, 186 * u, 26 * u, pg_ui(PG_UI_COMPANY), B);
+    py = n > 9 ? 232 * u : 250 * u;
+    rowH = n > 9 ? 40 * u : 50 * u;
+    if (n > 0 && rowH > (H - 62 * u - py - 96 * u) / (float)n) rowH = (H - 62 * u - py - 96 * u) / (float)n;
+    pw = 840 * u;
+    px = (W - pw) * 0.5f;
+    ph = 76 * u + (float)n * rowH + 20 * u;
+    edge[0] = A[0]; edge[1] = A[1]; edge[2] = A[2]; edge[3] = 0.85f;
+    idleEdge[0] = A[0]; idleEdge[1] = A[1]; idleEdge[2] = A[2]; idleEdge[3] = 0.28f;
+    frame_box(px, py, pw, ph, fill, edge, 3 * u);
+    text_title(px + 30 * u, py + 18 * u, 34 * u, page == PG_PAGE_MAIN ? "Menu" : pg_menu_page_title(page), A);
+    fs = n > 9 ? 23 * u : 27 * u;
+    for (i = 0; i < n; i++) {
+        float y = py + 76 * u + (float)i * rowH;
         const char *label = pg_menu_label(game, i), *val;
         int kind = pg_menu_kind(game, i);
+        int sel = i == cur;
+        float lx = px + 36 * u;
         val = (kind == PG_ITEM_PLAY || kind == PG_ITEM_PAGE || kind == PG_ITEM_BACK || kind == PG_ITEM_RESET_BINDS || kind == PG_ITEM_RESET_STATS) ? "" : pg_menu_value(game, i);
-        if (i == cur) { float hl[4] = {A[0], A[1], A[2], 0.25f}; panel(px + 10 * u, y - 4 * u, pw - 20 * u, lh, hl); }
-        text(px + 30 * u, y, 22 * u, label, i == cur ? WHITE : SOFT);
-        if (val && *val) textR(px + pw - 30 * u, y, 22 * u, val, i == cur ? B : DIM);
-        y += lh;
+        if (sel) {
+            float hi[4] = {A[0], A[1], A[2], 0.22f + 0.10f * beat};
+            frame_box(px + 14 * u, y - 4 * u, pw - 28 * u, rowH - 6 * u, hi, B, 2 * u);
+            panel(px + 14 * u, y - 4 * u, 6 * u, rowH - 6 * u, B);
+        } else {
+            frame_box(px + 14 * u, y - 4 * u, pw - 28 * u, rowH - 6 * u, idleFill, idleEdge, 1 * u);
+        }
+        if (kind == PG_ITEM_PLAY) text_title(lx, y - 3 * u, fs * 1.15f, label, sel ? B : SOFT);
+        else text(lx, y, fs, label, sel ? WHITE : SOFT);
+        if (kind == PG_ITEM_PAGE) {
+            char shown[160];
+            snprintf(shown, sizeof shown, "%s%s", val && val[0] ? val : "", val && val[0] ? "  >" : ">");
+            textR(px + pw - 36 * u, y, fs, shown, sel ? B : DIM);
+        } else if (val && *val) {
+            textR(px + pw - 36 * u, y, fs, val, sel ? B : DIM);
+        }
     }
-    textC(W * 0.5f, H - 70 * u, 18 * u, pg_ui(PG_UI_MENU_HINT), DIM);
-    snprintf(b, sizeof b, "T : Tournoi des nations   -   F2 : qualité %s   -   F3 : FPS   -   F11 : plein écran", kQ[quality].name);
-    textC(W * 0.5f, H - 40 * u, 16 * u, b, DIM);
+    textC(W * 0.5f, H - 48 * u, 18 * u,
+          page == PG_PAGE_MAIN ? "Choisir · Entrée OK · Échap Quitter" : pg_ui(PG_UI_MENU_HINT), DIM);
     if (pg_bind_capturing(game) >= 0) {
-        float bk[4] = {0, 0, 0, 0.85f};
-        panel(W * 0.25f, H * 0.4f, W * 0.5f, 120 * u, bk);
-        textC(W * 0.5f, H * 0.4f + 44 * u, 24 * u, pg_ui(PG_UI_CAPTURE), WHITE);
+        float bk[4] = {0, 0, 0, 0.55f};
+        panel(0, 0, W, H, bk);
+        frame_box((W - 900 * u) * 0.5f, (H - 230 * u) * 0.5f, 900 * u, 230 * u, fill, B, 3 * u);
+        textC(W * 0.5f, (H - 230 * u) * 0.5f + 120 * u, 25 * u, pg_ui(PG_UI_CAPTURE), SOFT);
     }
 }
 static void draw_select(float W, float H, float u, const float A[4], const float B[4], const float fill[4]) {
@@ -946,7 +1200,24 @@ static void flush_ui(float W, float H) {
     p_glUniform2f(U(prog2, "uScr"), W, H);
     p_glUniform1i(U(prog2, "uF"), 0);
     p_glActiveTexture(GL_TEXTURE0);
-    p_glBindTexture(GL_TEXTURE_2D, texFont);
+    if (pg_ttf_ready()) {
+        if (pg_ttf_dirty() || !texTtf) {
+            int sz = pg_ttf_atlas_size();
+            if (!texTtf) p_glGenTextures(1, &texTtf);
+            p_glBindTexture(GL_TEXTURE_2D, texTtf);
+            p_glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+            p_glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, sz, sz, 0, GL_RED, GL_UNSIGNED_BYTE, pg_ttf_pixels());
+            p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            pg_ttf_clean();
+        } else {
+            p_glBindTexture(GL_TEXTURE_2D, texTtf);
+        }
+    } else {
+        p_glBindTexture(GL_TEXTURE_2D, texFont);
+    }
     p_glBindVertexArray(vao2);
     p_glBindBuffer(GL_ARRAY_BUFFER, vbo2);
     p_glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(nui * sizeof(V2)), NULL, GL_STREAM_DRAW);
@@ -1087,6 +1358,12 @@ int main(int argc, char **argv) {
     p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glyph_slot('?');
+    if (pg_ttf_init()) {
+        p_glGenTextures(1, &texTtf);
+        printf("polices : Audiowide-Regular.ttf + Exo2.ttf\n");
+    } else {
+        fprintf(stderr, "polices Audiowide / Exo 2 introuvables, repli bitmap\n");
+    }
 
     game = pg_game_create((uint32_t)SDL_GetTicks() ^ 0x5eedu);
     if (BN.active) {

@@ -30,8 +30,11 @@ all: $(BIN)
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BIN): src/main.c src/tables.c src/tables.h src/glload.h src/glibc_wrap.c src/glibc_compat.h $(CORE_SRCS) | $(BUILD)
-	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ src/main.c src/tables.c $(CORE_SRCS) $(LDFLAGS)
+$(BIN): src/main.c src/tables.c src/tables.h src/font_ttf.c src/font_ttf.h src/glload.h src/glibc_wrap.c src/glibc_compat.h $(CORE_SRCS) | $(BUILD)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ src/main.c src/tables.c src/font_ttf.c $(CORE_SRCS) $(LDFLAGS)
+	mkdir -p $(BUILD)/fonts
+	cp -f fonts/Audiowide-Regular.ttf fonts/Exo2.ttf fonts/OFL-Audiowide.txt fonts/OFL-Exo2.txt $(BUILD)/
+	cp -f fonts/Audiowide-Regular.ttf fonts/Exo2.ttf $(BUILD)/fonts/
 
 clean:
 	rm -rf $(BUILD)
