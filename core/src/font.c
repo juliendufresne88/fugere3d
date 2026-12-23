@@ -208,12 +208,25 @@ uint32_t bf_utf8_next(const char **ps) {
         *ps += 1;
         return s[0];
     }
-    if ((s[0] & 0xE0) == 0xC0 && (s[1] & 0xC0) == 0x80) {
+    /* Ne pas lire au-delà du NUL : une séquence tronquée ne doit pas déborder. */
+    if ((s[0] & 0xE0) == 0xC0) {
+        if (s[1] == 0 || (s[1] & 0xC0) != 0x80) {
+            *ps += 1;
+            return 0xFFFD;
+        }
         cp = ((uint32_t)(s[0] & 0x1F) << 6) | (uint32_t)(s[1] & 0x3F);
         *ps += 2;
         return cp;
     }
-    if ((s[0] & 0xF0) == 0xE0 && (s[1] & 0xC0) == 0x80 && (s[2] & 0xC0) == 0x80) {
+    if ((s[0] & 0xF0) == 0xE0) {
+        if (s[1] == 0 || (s[1] & 0xC0) != 0x80) {
+            *ps += 1;
+            return 0xFFFD;
+        }
+        if (s[2] == 0 || (s[2] & 0xC0) != 0x80) {
+            *ps += 2;
+            return 0xFFFD;
+        }
         cp = ((uint32_t)(s[0] & 0x0F) << 12) | ((uint32_t)(s[1] & 0x3F) << 6) | (uint32_t)(s[2] & 0x3F);
         *ps += 3;
         return cp;

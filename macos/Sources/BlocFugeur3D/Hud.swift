@@ -240,7 +240,8 @@ private struct Pen {
         }
         if lit && !stable { marks.append(.glow(r, true)) } // contour sous le texte : le libellé reste par-dessus
         if focused {
-            /* Focus Tab : liseré jaune, assez épais pour rester net en Retina. */
+            /* Focus Tab : liseré jaune, assez épais pour rester net en Retina.
+               Le halo de survol ne suffit pas : le liseré reste le marqueur clavier. */
             let k = max(4 as Float, px * 2)
             let ring = SIMD3<Float>(1.0, 0.86, 0.18)
             fill(UIRect(x: r.x - k, y: r.y - k, w: r.w + k * 2, h: k), ring, 1)
@@ -301,10 +302,13 @@ func buildInterface(
     focus: String? = nil
 ) -> InterfaceModel {
     let pal = CyclePalette.forLevel(snap.phase == BF_PHASE_TITLE || snap.phase == BF_PHASE_INTRO ? 0 : Int(snap.level))
-    var pen = Pen(hover: hover, pressed: pressed, focus: focus, px: max(pointScale, 1))
     let W = width
     let H = height
-    let u = pen.px
+    /* Même unité que bf_title_chrome : les glyphes suivent la fenêtre, pas seulement le Retina. */
+    let layoutU = max(bf_ui_unit(W, H), 0.60)
+    _ = pointScale
+    var pen = Pen(hover: hover, pressed: pressed, focus: focus, px: layoutU)
+    let u = layoutU
     let margin = 12 * u
     let playing = snap.phase == BF_PHASE_PLAY || snap.phase == BF_PHASE_PAUSE || snap.phase == BF_PHASE_OVER
 
@@ -816,7 +820,7 @@ private func titleChrome(_ pen: inout Pen, snap: Snap, settings: PlaySettings, p
     if st < 0 || st > 23 { st = snap.musicStyle }
     var styleName = cString(bf_music_style_name(st))
     if styleName.isEmpty { styleName = "—" }
-    if snap.musicStyle == 24 { styleName = "Aléatoire (\(styleName))" }
+    if snap.musicStyle == Int32(BF_MUSIC_STYLE_RANDOM) { styleName = "Aléatoire (\(styleName))" }
     let tuneName = tunePretty(snap.musicIndex)
     pen.button("style-menu", styleBtn, "STYLE :  \(styleName)  \(tuneName)", pal, stable: true)
     pen.label(card.x + cardPad, levelLblY, 17, "NIVEAU DE DÉPART", pal.accent, card.w - cardPad * 2, true)
@@ -878,18 +882,25 @@ private func titleChrome(_ pen: inout Pen, snap: Snap, settings: PlaySettings, p
         }
     }
     pen.marks.append(.titleArt(title, snap.time))
-    // Chaque ligne est réduite si besoin pour tenir dans la largeur du titre (aucun glyphe contre un bord).
+    /* Le slogan se cale sur la carte (plus large qu'un titre réduit), sans retour à la ligne. */
+    let sloganW = min(W - 16 * u, max(title.w, card.w))
+    let sloganX = (W - sloganW) * 0.5
     func sloganPts(_ s: String) -> Float {
         var p: Float = 18
-        while p > 10, PixelFont.measure(s, scale: pen.fs(p), maxWidth: 0).x > title.w - 8 * u { p -= 1 }
+        while p > 10, PixelFont.measure(s, scale: pen.fs(p), maxWidth: 0).x > sloganW - 8 * u { p -= 1 }
         return p
     }
     let l1 = "DES BLOCS TOMBENT,"
     let l2 = "LES ASSURANCES PAIENT PAS."
     let l3 = "MARCOTTE CREUSE..."
-    pen.label(title.x, tc.slogan0_y, sloganPts(l1), l1, pal.text, title.w, true)
-    pen.label(title.x, tc.slogan1_y, sloganPts(l2), l2, pal.text, title.w, true)
-    pen.label(title.x, tc.slogan2_y, sloganPts(l3), l3, pal.text, title.w, true)
+    let p1 = sloganPts(l1), p2 = sloganPts(l2), p3 = sloganPts(l3)
+    let plateTop = tc.slogan0_y - 4 * u
+    let plateBot = tc.slogan2_y + 12 * pen.fs(p3)
+    pen.fill(UIRect(x: sloganX, y: plateTop, w: sloganW, h: max(8 * u, plateBot - plateTop)), pal.bg, 0.72)
+    /* maxWidth = largeur de bande : centrage dans la carte, sans glyphe hors cadre. */
+    pen.label(sloganX, tc.slogan0_y, p1, l1, pal.text, sloganW, true)
+    pen.label(sloganX, tc.slogan1_y, p2, l2, pal.text, sloganW, true)
+    pen.label(sloganX, tc.slogan2_y, p3, l3, pal.text, sloganW, true)
     /* Fiche bio : personnage survolé, puis le focus, puis le choix sauvé. */
     var bioWho: Int32 = 0
     if let h = pen.hover, h.hasPrefix("char-"), let i = Int(h.dropFirst(5)), (0..<6).contains(i) {

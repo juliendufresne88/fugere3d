@@ -2,24 +2,76 @@ CC = gcc
 CFLAGS ?= -std=c11 -Wall -Wextra -Werror -O1 -g -Iinclude -fno-omit-frame-pointer -fsanitize=address,undefined
 LDFLAGS ?= -fsanitize=address,undefined -lm -pthread
 
-SRCS = src/game.c src/font.c src/mesh.c src/math3d.c src/music.c src/characters.c src/strings.c src/synth.c src/title_art.c src/portraits.c src/gilligan.c
+# Bibliothèque partagée pour les clients de bureau. Pas d'ASan : le chargeur
+# (Windows blocfugeur.dll, macOS libblocfugeur.dylib, sinon libblocfugeur.so)
+# n'a pas le runtime sanitizer. Les symboles publics restent exportés.
+SHARED_CFLAGS = -std=c11 -Wall -Wextra -Werror -O2 -fPIC -Iinclude
+SHARED_LDFLAGS = -lm -pthread
+UNAME_S := $(shell uname -s)
+SHARED_LIB = build/libblocfugeur.so
+SHARED_LINK = -shared
+SHARED_INSTALL =
+ifneq (,$(findstring mingw,$(CC)))
+SHARED_LIB = build/blocfugeur.dll
+endif
+ifeq ($(OS),Windows_NT)
+SHARED_LIB = build/blocfugeur.dll
+endif
+ifeq ($(UNAME_S),Darwin)
+SHARED_LIB = build/libblocfugeur.dylib
+SHARED_LINK = -dynamiclib
+SHARED_INSTALL = -install_name @rpath/libblocfugeur.dylib
+endif
 
-.PHONY: test test-gilligan clean
+SRCS = src/game.c src/font.c src/mesh.c src/math3d.c src/music.c src/characters.c src/strings.c src/synth.c src/title_art.c src/portraits.c src/gilligan.c src/bf_commentateur.c src/bf_succes.c src/bf_creatif.c
+HDRS = include/blocfugeur.h include/portraits_api.h include/gilligan.h
+HDRS_CREATIF = include/bf_commentateur.h include/bf_succes.h include/bf_creatif.h
 
-test: build/test_core build/test_gilligan
+.PHONY: test test-gilligan test-creatif test-shared shared clean
+
+test: build/test_core build/test_gilligan build/test_creatif test-shared
 	./build/test_core
 	./build/test_gilligan
+	./build/test_creatif
 
 test-gilligan: build/test_gilligan
 	./build/test_gilligan
 
-build/test_core: tests/test_core.c $(SRCS) include/blocfugeur.h include/portraits_api.h include/gilligan.h
+test-creatif: build/test_creatif
+	./build/test_creatif
+
+shared: $(SHARED_LIB)
+
+$(SHARED_LIB): $(SRCS) $(HDRS) $(HDRS_CREATIF)
+	mkdir -p build
+	$(CC) $(SHARED_CFLAGS) $(SHARED_LINK) $(SHARED_INSTALL) -o $@ $(SRCS) $(SHARED_LDFLAGS)
+
+test-shared: build/test_shared
+ifeq ($(UNAME_S),Darwin)
+	./build/test_shared
+else
+	LD_LIBRARY_PATH=build ./build/test_shared
+endif
+
+build/test_core: tests/test_core.c $(SRCS) $(HDRS) $(HDRS_CREATIF)
 	mkdir -p build
 	$(CC) $(CFLAGS) -o $@ tests/test_core.c $(SRCS) $(LDFLAGS)
 
-build/test_gilligan: tests/test_gilligan.c $(SRCS) include/blocfugeur.h include/gilligan.h
+build/test_gilligan: tests/test_gilligan.c $(SRCS) $(HDRS) $(HDRS_CREATIF)
 	mkdir -p build
 	$(CC) $(CFLAGS) -o $@ tests/test_gilligan.c $(SRCS) $(LDFLAGS)
+
+build/test_creatif: tests/test_creatif.c $(SRCS) include/blocfugeur.h $(HDRS_CREATIF)
+	mkdir -p build
+	$(CC) $(CFLAGS) -o $@ tests/test_creatif.c $(SRCS) $(LDFLAGS)
+
+build/test_shared: tests/test_shared.c $(SHARED_LIB) $(HDRS)
+	mkdir -p build
+ifeq ($(UNAME_S),Darwin)
+	$(CC) -std=c11 -Wall -Wextra -Werror -O1 -g -Iinclude -o $@ tests/test_shared.c $(SHARED_LIB) -Wl,-rpath,@loader_path -lm -pthread
+else
+	$(CC) -std=c11 -Wall -Wextra -Werror -O1 -g -Iinclude -o $@ tests/test_shared.c -Lbuild -l:$(notdir $(SHARED_LIB)) -Wl,-rpath,'$$ORIGIN' -lm -pthread
+endif
 
 clean:
 	rm -rf build
