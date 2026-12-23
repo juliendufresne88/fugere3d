@@ -1,0 +1,46 @@
+Bloc-Fugeur 3D — clients Linux natifs
+=====================================
+
+Krackhead Productions.
+
+Quatre jeux Linux x86_64, compilés avec gcc et make (cmake n'est pas requis) :
+
+- Bloc-Fugeur 3D
+- Pong 3D
+- Nibbles 3D
+- Tetris Gilligan
+
+Dans Bloc-Fugeur 3D, les trois autres jeux restent secrets. Ils se débloquent
+en cliquant cinq fois sur l'icône VOIX ou sur l'icône MUSIQUE. Une fois ouverts,
+ils se jouent dans la même fenêtre. Échap revient à Bloc-Fugeur 3D.
+
+Chaque jeu a aussi un lanceur autonome et sa propre icône de bureau.
+
+CachyOS / Arch, session Wayland
+------------------------------
+
+Paquets :
+  sudo pacman -S --needed gcc make pkgconf sdl2-compat mesa libglvnd wayland libxkbcommon
+
+Compiler :
+  ./linux/build-linux.sh
+
+Installer pour l'utilisateur, avec les icônes sur le Bureau :
+  ./linux/install-user.sh
+
+Le bureau de Julien est /home/julien/Bureau. L'installateur y pose :
+  Bloc-Fugeur 3D.desktop
+  Pong 3D.desktop
+  Nibbles 3D.desktop
+  Tetris Gilligan.desktop
+
+Ces fichiers .desktop sont exécutables, comme les autres icônes du bureau.
+
+Les binaires vont dans ~/.local/share/krackhead-productions/bin/
+Les polices Liberation Sans sont copiées à côté des binaires.
+
+Lancer sans installer :
+  linux/build/bloc-fugeur-3d
+  linux/build/pong-3d
+  linux/build/nibbles-3d
+  linux/build/tetris-gilligan

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Tetris Gilligan
+Comment=Tetris Gilligan — Krackhead Productions
+Exec=tetris-gilligan
+Icon=tetris-gilligan
+Terminal=false
+Categories=Game;
+StartupNotify=true

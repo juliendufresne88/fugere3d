@@ -103,3 +103,7 @@ macos/music-v4/
 dist/
 .swiftpm/build/
 .swiftpm/xcode/
+
+# Clients Linux
+linux/build/
+linux/pong3d/build/

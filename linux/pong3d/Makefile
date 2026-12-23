@@ -1,0 +1,37 @@
+# Pong 3D — client Linux natif (SDL2 + OpenGL 3.3).
+# Pas de cmake : gcc + make suffisent (CachyOS / Arch).
+CC := gcc
+PKG_CONFIG ?= pkg-config
+
+SDL_CFLAGS := $(shell $(PKG_CONFIG) --cflags sdl2 2>/dev/null || sdl2-config --cflags 2>/dev/null)
+SDL_LIBS := $(shell $(PKG_CONFIG) --libs sdl2 2>/dev/null || sdl2-config --libs 2>/dev/null)
+
+CFLAGS ?= -std=c11 -O2 -Wall -Wextra
+CPPFLAGS += -Icore/include -Icore/src -Isrc $(SDL_CFLAGS)
+LDFLAGS += $(SDL_LIBS) -lm -ldl -pthread
+
+CORE_SRCS := \
+	core/src/game.c core/src/scene.c core/src/paddles.c core/src/ball.c \
+	core/src/intro.c core/src/physics.c core/src/ai.c core/src/menu.c \
+	core/src/font.c core/src/math3d.c core/src/mesh.c core/src/audio.c \
+	core/src/settings.c core/src/world.c core/src/pad.c core/src/characters.c \
+	core/src/net.c core/src/ranking.c core/src/arenas.c core/src/briefing.c \
+	core/src/tournament.c core/src/noc.c core/src/crowd.c core/src/glass.c \
+	core/src/replay.c core/src/stands.c core/src/drinks.c core/src/faces.c \
+	core/src/board.c core/src/nibbles.c
+
+BUILD := build
+BIN := $(BUILD)/pong-3d
+
+.PHONY: all clean
+
+all: $(BIN)
+
+$(BUILD):
+	mkdir -p $(BUILD)
+
+$(BIN): src/main.c src/glload.h src/glibc_wrap.c src/glibc_compat.h $(CORE_SRCS) | $(BUILD)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ src/main.c $(CORE_SRCS) $(LDFLAGS)
+
+clean:
+	rm -rf $(BUILD)

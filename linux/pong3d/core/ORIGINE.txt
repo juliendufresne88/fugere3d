@@ -1,0 +1,2 @@
+Cœur C de Pong 3D, copié depuis juliendufresne88/pong3d (main) pour le client Linux autonome.
+Les sources restent celles du dépôt Pong 3D. Ce dossier ne remplace pas ce dépôt.

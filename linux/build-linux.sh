@@ -1,0 +1,19 @@
+#!/bin/bash
+# Compile les quatre jeux Linux. Pas de cmake.
+set -euo pipefail
+cd "$(dirname "$0")"
+need() {
+    command -v "$1" >/dev/null 2>&1 || { echo "outil manquant : $1"; exit 1; }
+}
+need gcc
+need make
+if ! pkg-config --exists sdl2 2>/dev/null && ! command -v sdl2-config >/dev/null 2>&1; then
+    echo "SDL2 introuvable. Sur CachyOS / Arch : sudo pacman -S --needed gcc make pkgconf sdl2-compat mesa libglvnd wayland"
+    exit 1
+fi
+make -C pong3d
+make
+mkdir -p build/fonts
+cp -f fonts/LiberationSans-Regular.ttf fonts/LiberationSans-Bold.ttf fonts/OFL.txt build/fonts/
+echo "Binaires :"
+ls -l build/bloc-fugeur-3d build/pong-3d build/nibbles-3d build/tetris-gilligan
