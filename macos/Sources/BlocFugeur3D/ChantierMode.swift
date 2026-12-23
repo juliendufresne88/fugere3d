@@ -3,10 +3,14 @@ import Foundation
 import simd
 
 /// Session Mac du Mode Chantier. Le cœur garde les plans, les objectifs et la sauvegarde.
+@MainActor
 final class ChantierHost {
     var state = BfChantier()
     var selectOpen = false
+    var briefingOpen = false
+    var briefingLevel = 0
     var resultOpen = false
+    var focusBouton: String?
     private var path: String = ""
     private var lastDebris = 0
     private var winFlash: Float = 0
@@ -20,6 +24,7 @@ final class ChantierHost {
         path = dir.appendingPathComponent("chantier.txt").path
         _ = bf_chantier_load(path, &state)
         MacVisualTheme.apply(state.theme)
+        ChantierSaisie.shared.demarrer(host: self)
     }
 
     func save() {
@@ -28,17 +33,43 @@ final class ChantierHost {
     }
 
     var theme: Int32 { state.theme }
-    var playing: Bool { state.active != 0 && state.status == BF_CHANTIER_PLAY }
-    var frozen: Bool { resultOpen }
+    var playing: Bool { state.active != 0 && state.status == BF_CHANTIER_PLAY && !briefingOpen && !resultOpen }
+    var overlayOpen: Bool { selectOpen || briefingOpen || resultOpen }
+    /// Lu par App.swift avant le tick. Le getter recoud la manette du poller existant.
+    var frozen: Bool {
+        ChantierSaisie.shared.avantTickSiBesoin()
+        return resultOpen || briefingOpen
+    }
 
     func openSelect() {
         selectOpen = true
+        briefingOpen = false
         resultOpen = false
         bf_chantier_abandon(&state)
+        assurerFocus()
+        poserFocusVue()
     }
 
     func closeSelect() {
         selectOpen = false
+        briefingOpen = false
+        focusBouton = nil
+    }
+
+    func ouvrirConsigne(level: Int) {
+        guard bf_chantier_unlocked(&state, Int32(level)) != 0 else { return }
+        briefingLevel = level
+        briefingOpen = true
+        selectOpen = false
+        resultOpen = false
+        bf_chantier_abandon(&state)
+        focusBouton = "chantier-brief-go"
+        poserFocusVue()
+    }
+
+    func fermerConsigne() {
+        briefingOpen = false
+        openSelect()
     }
 
     func toggleTheme() {
@@ -53,16 +84,22 @@ final class ChantierHost {
         guard let game else { return false }
         guard bf_chantier_begin(&state, game, Int32(level)) != 0 else { return false }
         selectOpen = false
+        briefingOpen = false
         resultOpen = false
+        focusBouton = nil
         lastDebris = Int(state.debris_left)
         winFlash = 0
+        poserFocusVue()
+        ChantierSaisie.shared.noterEtatManette()
         return true
     }
 
     func abandonToTitle() {
         bf_chantier_abandon(&state)
         selectOpen = false
+        briefingOpen = false
         resultOpen = false
+        focusBouton = nil
     }
 
     /// Après le tick du cœur : objectifs, débris nettoyés, victoire ou puits plein.
@@ -75,6 +112,10 @@ final class ChantierHost {
         if state.status == BF_CHANTIER_WON || state.status == BF_CHANTIER_LOST {
             if !resultOpen { save() }
             resultOpen = true
+            briefingOpen = false
+            selectOpen = false
+            assurerFocus()
+            poserFocusVue()
         }
         return cleared
     }
@@ -88,6 +129,103 @@ final class ChantierHost {
     }
 
     var flash: Float { winFlash }
+
+    func boutonsVisibles() -> [String] {
+        if briefingOpen {
+            return ["chantier-brief-go", "chantier-brief-back"]
+        }
+        if resultOpen {
+            if state.status == BF_CHANTIER_WON {
+                return ["chantier-next", "chantier-retry", "chantier-list"]
+            }
+            return ["chantier-retry", "chantier-retry", "chantier-list"]
+        }
+        if selectOpen {
+            var ids: [String] = []
+            for i in 0..<Int(BF_CHANTIER_LEVELS) where bf_chantier_unlocked(&state, Int32(i)) != 0 {
+                ids.append("chantier-lv-\(i)")
+            }
+            ids.append("chantier-back")
+            return ids
+        }
+        return []
+    }
+
+    func assurerFocus() {
+        let ids = boutonsVisibles()
+        if let focusBouton, ids.contains(focusBouton) { return }
+        focusBouton = ids.first
+    }
+
+    func deplacerFocus(dx: Int, dy: Int) {
+        assurerFocus()
+        if briefingOpen {
+            if dx != 0 || dy != 0 {
+                focusBouton = focusBouton == "chantier-brief-go" ? "chantier-brief-back" : "chantier-brief-go"
+            }
+            poserFocusVue()
+            return
+        }
+        if resultOpen {
+            let ids = ["chantier-next", "chantier-retry", "chantier-list"]
+            let visibles = state.status == BF_CHANTIER_WON ? ids : ["chantier-retry", "chantier-list"]
+            var i = visibles.firstIndex(of: focusBouton ?? "") ?? 0
+            if dx < 0 || dy < 0 { i = (i + visibles.count - 1) % visibles.count }
+            if dx > 0 || dy > 0 { i = (i + 1) % visibles.count }
+            focusBouton = visibles[i]
+            poserFocusVue()
+            return
+        }
+        if selectOpen {
+            deplacerFocusPlans(dx: dx, dy: dy)
+            poserFocusVue()
+        }
+    }
+
+    private func deplacerFocusPlans(dx: Int, dy: Int) {
+        if focusBouton == "chantier-back" {
+            if dy < 0 {
+                focusBouton = dernierPlanOuvert() ?? "chantier-back"
+            }
+            return
+        }
+        guard let focusBouton, focusBouton.hasPrefix("chantier-lv-"),
+              let cur = Int(focusBouton.dropFirst("chantier-lv-".count)) else {
+            self.focusBouton = premierPlanOuvert() ?? "chantier-back"
+            return
+        }
+        var next = cur
+        if dx != 0 {
+            next = cur + dx
+        } else if dy != 0 {
+            next = cur + dy * 2
+        }
+        if next < 0 || next >= Int(BF_CHANTIER_LEVELS) || bf_chantier_unlocked(&state, Int32(next)) == 0 {
+            if dy > 0 { self.focusBouton = "chantier-back" }
+            return
+        }
+        self.focusBouton = "chantier-lv-\(next)"
+    }
+
+    private func premierPlanOuvert() -> String? {
+        for i in 0..<Int(BF_CHANTIER_LEVELS) where bf_chantier_unlocked(&state, Int32(i)) != 0 {
+            return "chantier-lv-\(i)"
+        }
+        return nil
+    }
+
+    private func dernierPlanOuvert() -> String? {
+        var last: String?
+        for i in 0..<Int(BF_CHANTIER_LEVELS) where bf_chantier_unlocked(&state, Int32(i)) != 0 {
+            last = "chantier-lv-\(i)"
+        }
+        return last
+    }
+
+    private func poserFocusVue() {
+        ChantierSaisie.shared.trouverVue()?.focusId = focusBouton
+        ChantierSaisie.shared.noterEtatManette()
+    }
 
     /// 1 si le clic est pris en charge par le chantier.
     func handleFire(_ id: String, game: UnsafeMutablePointer<BfGame>?) -> Bool {
@@ -106,13 +244,21 @@ final class ChantierHost {
             return true
         }
         if id.hasPrefix("chantier-lv-"), let n = Int(id.dropFirst("chantier-lv-".count)) {
-            _ = start(level: n, game: game)
+            ouvrirConsigne(level: n)
+            return true
+        }
+        if id == "chantier-brief-go" {
+            _ = start(level: briefingLevel, game: game)
+            return true
+        }
+        if id == "chantier-brief-back" {
+            fermerConsigne()
             return true
         }
         if id == "chantier-next" {
             let n = Int(state.level) + 1
             if n < Int(BF_CHANTIER_LEVELS), bf_chantier_unlocked(&state, Int32(n)) != 0 {
-                _ = start(level: n, game: game)
+                ouvrirConsigne(level: n)
             } else {
                 openSelect()
                 if let game { bf_game_click(game, Int32(BF_HIT_MENU)) }
@@ -120,7 +266,7 @@ final class ChantierHost {
             return true
         }
         if id == "chantier-retry" {
-            _ = start(level: Int(state.level), game: game)
+            ouvrirConsigne(level: Int(state.level))
             return true
         }
         if id == "chantier-list" {
@@ -137,6 +283,7 @@ final class ChantierHost {
     }
 }
 
+@MainActor
 enum ChantierOverlay {
     static func decorate(
         _ ui: inout InterfaceModel,
@@ -149,12 +296,13 @@ enum ChantierOverlay {
     ) {
         let pal = ui.palette
         let u = max(bf_ui_unit(width, height), 0.60)
+        let hoverFocus = hover ?? host.focusBouton
 
-        if snap.phase == BF_PHASE_TITLE, !host.selectOpen, !snap.optionsOpen {
+        if snap.phase == BF_PHASE_TITLE, !host.selectOpen, !host.briefingOpen, !snap.optionsOpen {
             let w = min(280 * u, width * 0.42)
             let h = 44 * u
             let r = UIRect(x: width - w - 18 * u, y: height - h - 18 * u, w: w, h: h)
-            button(&ui, id: "chantier-open", rect: r, text: "MODE CHANTIER", pal: pal, hover: hover, pressed: pressed, u: u)
+            button(&ui, id: "chantier-open", rect: r, text: "MODE CHANTIER", pal: pal, hover: hoverFocus, pressed: pressed, u: u)
         }
 
         if snap.optionsOpen || snap.phase == BF_PHASE_TITLE {
@@ -165,17 +313,21 @@ enum ChantierOverlay {
             let h = 42 * u
             let r = UIRect(x: (width - w) * 0.5, y: height - h - 16 * u, w: w, h: h)
             let label = host.theme == BF_THEME_PORTE_CRAYONS ? "THÈME : PORTE-CRAYONS" : "THÈME : CLASSIQUE"
-            button(&ui, id: "chantier-theme", rect: r, text: label, pal: pal, hover: hover, pressed: pressed, u: u)
-        } else if snap.phase == BF_PHASE_TITLE, !host.selectOpen {
+            button(&ui, id: "chantier-theme", rect: r, text: label, pal: pal, hover: hoverFocus, pressed: pressed, u: u)
+        } else if snap.phase == BF_PHASE_TITLE, !host.selectOpen, !host.briefingOpen {
             let w = min(300 * u, width * 0.4)
             let h = 40 * u
             let r = UIRect(x: 18 * u, y: height - h - 18 * u, w: w, h: h)
             let label = host.theme == BF_THEME_PORTE_CRAYONS ? "THÈME : PORTE-CRAYONS" : "THÈME : CLASSIQUE"
-            button(&ui, id: "chantier-theme", rect: r, text: label, pal: pal, hover: hover, pressed: pressed, u: u)
+            button(&ui, id: "chantier-theme", rect: r, text: label, pal: pal, hover: hoverFocus, pressed: pressed, u: u)
         }
 
         if host.selectOpen {
-            drawSelect(&ui, host: host, width: width, height: height, pal: pal, hover: hover, pressed: pressed, u: u)
+            drawSelect(&ui, host: host, width: width, height: height, pal: pal, hover: hoverFocus, pressed: pressed, u: u)
+        }
+
+        if host.briefingOpen {
+            drawBriefing(&ui, host: host, width: width, height: height, pal: pal, hover: hoverFocus, pressed: pressed, u: u)
         }
 
         if host.playing || host.resultOpen {
@@ -183,7 +335,7 @@ enum ChantierOverlay {
         }
 
         if host.resultOpen {
-            drawResult(&ui, host: host, width: width, height: height, pal: pal, hover: hover, pressed: pressed, u: u)
+            drawResult(&ui, host: host, width: width, height: height, pal: pal, hover: hoverFocus, pressed: pressed, u: u)
         }
     }
 
@@ -234,6 +386,43 @@ enum ChantierOverlay {
         }
         let back = UIRect(x: card.x + 24 * u, y: card.y + card.h - 58 * u, w: 180 * u, h: 40 * u)
         button(&ui, id: "chantier-back", rect: back, text: "RETOUR", pal: pal, hover: hover, pressed: pressed, u: u)
+        label(&ui, x: card.x + 220 * u, y: card.y + card.h - 48 * u, pts: 12, text: "Flèches / D-pad, A ou Entrée, B ou Échap.", color: pal.frame, maxW: card.w - 250 * u, center: false, u: u)
+    }
+
+    private static func drawBriefing(
+        _ ui: inout InterfaceModel,
+        host: ChantierHost,
+        width: Float,
+        height: Float,
+        pal: CyclePalette,
+        hover: String?,
+        pressed: String?,
+        u: Float
+    ) {
+        ui.marks.append(.fill(UIRect(x: 0, y: 0, w: width, h: height), pal.bg, 0.74))
+        let cardW = min(680 * u, width - 36 * u)
+        let cardH = min(460 * u, height - 36 * u)
+        let card = UIRect(x: (width - cardW) * 0.5, y: (height - cardH) * 0.5, w: cardW, h: cardH)
+        ui.marks.append(.brickFill(card, 8 * u, pal.panel, 0.97))
+        ui.marks.append(.bricks(card, 8 * u, pal.brick, pal.brickLight, pal.mortar))
+        let lv = host.briefingLevel
+        let name = String(cString: bf_chantier_level_name(Int32(lv)))
+        let blurb = String(cString: bf_chantier_level_blurb(Int32(lv)))
+        let consigne = String(cString: bf_chantier_level_consigne(Int32(lv)))
+        let titre = "PLAN \(lv + 1)  ·  \(name.uppercased())"
+        label(&ui, x: card.x, y: card.y + 18 * u, pts: 20, text: "CONSIGNES DE CHANTIER", color: pal.accent, maxW: card.w, center: true, u: u)
+        label(&ui, x: card.x + 20 * u, y: card.y + 54 * u, pts: 16, text: titre, color: pal.text, maxW: card.w - 40 * u, center: true, u: u)
+        label(&ui, x: card.x + 24 * u, y: card.y + 88 * u, pts: 13, text: blurb, color: pal.frame, maxW: card.w - 48 * u, center: true, u: u)
+        let consigneColor = MacVisualTheme.porteCrayons ? PorteCrayonsTheme.consigne : pal.accent
+        label(&ui, x: card.x + 24 * u, y: card.y + 122 * u, pts: 14, text: consigne, color: consigneColor, maxW: card.w - 48 * u, center: true, u: u)
+        label(&ui, x: card.x + 28 * u, y: card.y + 162 * u, pts: 13, text: String(cString: bf_chantier_regles()), color: pal.text, maxW: card.w - 56 * u, center: false, u: u)
+        label(&ui, x: card.x + 28 * u, y: card.y + 214 * u, pts: 12, text: String(cString: bf_chantier_commandes_clavier()), color: pal.text, maxW: card.w - 56 * u, center: false, u: u)
+        label(&ui, x: card.x + 28 * u, y: card.y + 248 * u, pts: 12, text: String(cString: bf_chantier_commandes_manette()), color: pal.text, maxW: card.w - 56 * u, center: false, u: u)
+        label(&ui, x: card.x + 28 * u, y: card.y + 286 * u, pts: 12, text: "A ou Entrée : commencer.  B ou Échap : revenir aux plans.", color: pal.frame, maxW: card.w - 56 * u, center: false, u: u)
+        let bw = (card.w - 56 * u) / 2
+        let y = card.y + card.h - 64 * u
+        button(&ui, id: "chantier-brief-go", rect: UIRect(x: card.x + 20 * u, y: y, w: bw, h: 42 * u), text: "COMMENCER", pal: pal, hover: hover, pressed: pressed, u: u)
+        button(&ui, id: "chantier-brief-back", rect: UIRect(x: card.x + 36 * u + bw, y: y, w: bw, h: 42 * u), text: "LES PLANS", pal: pal, hover: hover, pressed: pressed, u: u)
     }
 
     private static func drawObjective(_ ui: inout InterfaceModel, host: ChantierHost, width: Float, pal: CyclePalette, u: Float) {
