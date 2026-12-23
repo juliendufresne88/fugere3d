@@ -1,8 +1,12 @@
 # API publique du cœur — `core/include/blocfugeur.h`
 
 Contrat pour les clients macOS (Swift + Metal) et Windows (C++ / D3D11).
-Le cœur est en C11. Les deux clients incluent le même en-tête et lient les mêmes `.c`.
-Ne pas dupliquer les règles, les répliques ni la musique dans un client.
+Le cœur est en C11. `make -C core shared` produit `build/libblocfugeur.so`,
+`build/libblocfugeur.dylib` sur macOS, ou `build/blocfugeur.dll` si `OS` vaut
+`Windows_NT` ou si `CC` contient `mingw`.
+Un client de bureau inclut `blocfugeur.h` et lie cette bibliothèque.
+Le client macOS compile encore les mêmes `.c` dans la cible SwiftPM `CBlocFugeur` :
+mêmes symboles, même en-tête. Ne pas dupliquer les règles, les répliques ni la musique dans un client.
 
 `BF_GAME_FULL` n'est défini que par `core/src/internal.h`. Les clients voient
 `struct BfGame { unsigned _opaque; }` et ne lisent l'état que via `BfView` et les fonctions ci-dessous.

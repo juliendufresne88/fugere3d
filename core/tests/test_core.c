@@ -1538,6 +1538,106 @@ static void test_menu_correctifs(void) {
     }
 }
 
+static void test_utf8_bounds(void) {
+    const char *p;
+    char trunc2[2];
+    char trunc3[3];
+    trunc2[0] = (char)0xC3; /* é tronqué */
+    trunc2[1] = 0;
+    p = trunc2;
+    CHECK(bf_utf8_next(&p) == 0xFFFD);
+    CHECK(*p == 0);
+    trunc3[0] = (char)0xE2;
+    trunc3[1] = (char)0x82; /* euro tronqué */
+    trunc3[2] = 0;
+    p = trunc3;
+    CHECK(bf_utf8_next(&p) == 0xFFFD);
+    CHECK(*p == 0);
+    p = "é";
+    CHECK(bf_utf8_next(&p) == 0xE9);
+    CHECK(*p == 0);
+}
+
+static void test_options_io(void) {
+    BfOptions o, r;
+    BfScores s, t;
+    FILE *f;
+    const char *opt = "/tmp/bf-options-test.txt";
+    const char *sc = "/tmp/bf-scores-badline.txt";
+    remove(opt);
+    remove(sc);
+    bf_options_default(&o);
+    o.music_on = 0;
+    o.style = 7;
+    o.voice_on = 0;
+    o.volume = 3;
+    o.fullscreen = 1;
+    o.selected_character = BF_CHAR_SAM;
+    CHECK(bf_options_save(opt, &o) == 1);
+    CHECK(bf_options_load(opt, &r) == 1);
+    CHECK(r.music_on == 0 && r.style == 7 && r.voice_on == 0);
+    CHECK(r.volume == 3 && r.fullscreen == 1);
+    CHECK(r.selected_character == BF_CHAR_SAM);
+    /* Une ligne cassée ne doit plus faire perdre les clés suivantes. */
+    f = fopen(opt, "w");
+    CHECK(f != 0);
+    if (f) {
+        fputs("music 1\nstyle oops\nvoice 0\nvolume 9\nfull 0\ncharacter 2\n", f);
+        fclose(f);
+    }
+    CHECK(bf_options_load(opt, &r) == 1);
+    CHECK(r.music_on == 1);
+    CHECK(r.voice_on == 0);
+    CHECK(r.volume == 9);
+    CHECK(r.fullscreen == 0);
+    remove(opt);
+
+    f = fopen(sc, "w");
+    CHECK(f != 0);
+    if (f) {
+        fputs("best 50\nscore xx\nscore 80\n", f);
+        fclose(f);
+    }
+    CHECK(bf_scores_load(sc, &s) == 1);
+    CHECK(s.best >= 80);
+    CHECK(s.n >= 1 && s.entries[0] == 80);
+    CHECK(bf_scores_save(sc, &s) == 1);
+    CHECK(bf_scores_load(sc, &t) == 1);
+    CHECK(t.best == s.best && t.n == s.n);
+    remove(sc);
+}
+
+static void test_title_slogan_layout(void) {
+    static const float res[][2] = {
+        {800, 500}, {1024, 640}, {1280, 800}, {1440, 900}, {1920, 1080}, {1280, 720}, {640, 400}
+    };
+    int ri;
+    for (ri = 0; ri < 7; ri++) {
+        float W = res[ri][0], H = res[ri][1];
+        BfTitleChrome tc;
+        float u, lineH;
+        bf_title_chrome(W, H, &tc);
+        u = tc.u;
+        CHECK(u > 0.5f);
+        CHECK(tc.title.w > 40.0f * u);
+        CHECK(tc.title.h > 28.0f * u);
+        /* Slogan entièrement sous le titre, 3 lignes distinctes, au-dessus de la carte. */
+        CHECK(tc.slogan0_y >= tc.title.y + tc.title.h + 4.0f * u);
+        CHECK(tc.slogan1_y >= tc.slogan0_y + 20.0f * u);
+        CHECK(tc.slogan2_y >= tc.slogan1_y + 20.0f * u);
+        lineH = 26.0f * u;
+        CHECK(tc.slogan2_y + lineH <= tc.card.y + 1.0f);
+        CHECK(tc.card.y + tc.card.h <= H + 0.75f);
+        CHECK(tc.card.y >= tc.title.y + tc.title.h);
+        CHECK(tc.quit.y + tc.quit.h <= tc.card.y + tc.card.h + 0.75f);
+        CHECK(rect_inside(tc.quit, tc.card));
+        CHECK(rect_onscreen(tc.card, W, H));
+        CHECK(rect_onscreen(tc.title, W, H));
+    }
+    /* bf_title_chrome(NULL) ne doit pas planter. */
+    bf_title_chrome(1280, 800, 0);
+}
+
 int main(void) {
     test_strings();
     test_mesh_math_fly();
@@ -1552,6 +1652,9 @@ int main(void) {
     test_portraits();
     test_scores_and_layout();
     test_menu_correctifs();
+    test_utf8_bounds();
+    test_options_io();
+    test_title_slogan_layout();
     printf("%d checks ok, %d echecs\n", oks, fails);
     return fails ? 1 : 0;
 }
