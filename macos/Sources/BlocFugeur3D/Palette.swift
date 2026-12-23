@@ -38,6 +38,7 @@ struct CyclePalette {
     ]
 
     static func forLevel(_ level: Int) -> CyclePalette {
+        if MacVisualTheme.porteCrayons { return PorteCrayonsTheme.palette }
         let lv = max(level, 0)
         return cycles[(lv / 10) % cycles.count]
     }

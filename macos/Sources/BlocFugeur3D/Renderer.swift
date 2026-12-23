@@ -780,8 +780,12 @@ final class MetalRenderer {
         let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: built.width, height: built.height, mipmapped: false)
         td.usage = [.shaderRead]
         font = device.makeTexture(descriptor: td)!
-        built.pixels.withUnsafeBytes { raw in
-            font.replace(region: MTLRegionMake2D(0, 0, built.width, built.height), mipmapLevel: 0, withBytes: raw.baseAddress!, bytesPerRow: built.width * 4)
+        let atlasPixels = built.pixels
+        let atlasW = built.width
+        let atlasH = built.height
+        let fontTexture = font
+        atlasPixels.withUnsafeBytes { raw in
+            fontTexture.replace(region: MTLRegionMake2D(0, 0, atlasW, atlasH), mipmapLevel: 0, withBytes: raw.baseAddress!, bytesPerRow: atlasW * 4)
         }
         let vfx = VfxLibrary.make(device: device)
         vfxPbr = vfx.pbr
@@ -1356,6 +1360,9 @@ final class MetalRenderer {
     }
 
     private func pieceColor(_ level: Int32, _ piece: Int32) -> SIMD3<Float> {
+        if piece == BF_CELL_DEBRIS { return PorteCrayonsTheme.debris }
+        if piece == BF_CELL_SCAFFOLD { return PorteCrayonsTheme.scaffold }
+        if MacVisualTheme.porteCrayons { return PorteCrayonsTheme.piece(Int(piece)) }
         var rgb = [Float](repeating: 1, count: 3)
         rgb.withUnsafeMutableBufferPointer { bf_palette(level, piece, $0.baseAddress) }
         return SIMD3(rgb[0], rgb[1], rgb[2])

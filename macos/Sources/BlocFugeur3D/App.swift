@@ -240,6 +240,7 @@ final class GameView: MTKView {
     var hover: String?
     var pressed: String?
     var lastUI = InterfaceModel()
+    let chantier = ChantierHost()
     private var voiceWasOn = true
     /* Tetris Guiliam : code secret (6 × musique) et vue du mode caché */
     var secret = TgSecret()
@@ -273,6 +274,7 @@ final class GameView: MTKView {
         speech = FrenchSpeech()
         lastTime = CACurrentMediaTime()
         loadBfOptions()
+        chantier.bind(optionsPath: bfOptionsPath())
         voiceWasOn = settings.voiceOn
         pushOptions()
         levels.apply(startLevel: settings.startLevel, game: game)
@@ -326,6 +328,7 @@ final class GameView: MTKView {
         var o = BfOptions()
         bf_game_read_options(game, &o)
         _ = bf_options_save(bfOptionsPath(), &o)
+        chantier.save()
     }
 
     func loadBfOptions() {
@@ -903,6 +906,7 @@ final class GameView: MTKView {
     }
 
     func fire(_ id: String) {
+        if chantier.handleFire(id, game: game) { return }
         if id != "voice" { pongVoice.casser() }
         if id.hasPrefix("lvl-"), let n = Int(id.dropFirst(4)) {
             settings.startLevel = n
@@ -1062,7 +1066,10 @@ final class GameView: MTKView {
             fpsStamp = now
         }
         let phaseBefore = lastPhase
-        bf_game_tick(game, mask(), Int32(dt * 1000))
+        if !chantier.frozen {
+            let keys = chantier.selectOpen ? 0 : mask()
+            bf_game_tick(game, keys, Int32(dt * 1000))
+        }
         pulse = 0
         if bf_game_wants_quit(game) != 0 {
             (NSApp.delegate as? AppDelegate)?.requestQuitFromMenu()
@@ -1162,10 +1169,28 @@ final class GameView: MTKView {
             speechRate: snap.speechRate,
             speechLife: snap.voiceBusy ? 1 : 0
         )
-        let ui = buildInterface(
+        var ui = buildInterface(
             snap: snap, stats: stats, mood: mood, settings: settings, sheet: sheet,
             width: Float(drawableSize.width), height: Float(drawableSize.height),
             pointScale: pointScale(), hover: hover, pressed: pressed, focus: focusId
+        )
+        let debrisCleared = chantier.sync(game: game)
+        chantier.noteWinFlash(dt)
+        if debrisCleared > 0 || (MacVisualTheme.porteCrayons && snap.flash > 0.15) {
+            let spark = PorteCrayonsTheme.spark
+            parts.withUnsafeMutableBufferPointer {
+                _ = bf_particle_burst($0.baseAddress, 4096, 0, 9, 5, spark.x, spark.y, spark.z, Int32(debrisCleared * 17 + 5), Int32(22 + debrisCleared * 8))
+            }
+        }
+        if chantier.resultOpen, chantier.state.status == BF_CHANTIER_WON, chantier.flash < 0.08 {
+            parts.withUnsafeMutableBufferPointer {
+                _ = bf_particle_burst($0.baseAddress, 4096, 0, 12, 4, 1.0, 0.84, 0.2, 77, 48)
+            }
+        }
+        ChantierOverlay.decorate(
+            &ui, host: chantier, snap: snap,
+            width: Float(drawableSize.width), height: Float(drawableSize.height),
+            hover: hover, pressed: pressed
         )
         lastUI = ui
         if snap.phase != lastPhase {

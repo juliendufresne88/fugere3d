@@ -634,3 +634,5 @@ int bf_debug_count_cells(const BfGame *g);
 
 /* Tetris Gilligan (mode caché) — exposé au client Swift via le module CBlocFugeur */
 #include "gilligan.h"
+/* Mode Chantier et thème Porte-Crayons Jaunes — module autonome. */
+#include "chantier.h"
