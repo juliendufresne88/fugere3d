@@ -2,7 +2,8 @@
 
 Contrat pour les clients macOS (Swift + Metal) et Windows (C++ / D3D11).
 Le cœur est en C11. `make -C core shared` produit `build/libblocfugeur.so`,
-ou `build/blocfugeur.dll` si `OS` vaut `Windows_NT` ou si `CC` contient `mingw`.
+`build/libblocfugeur.dylib` sur macOS, ou `build/blocfugeur.dll` si `OS` vaut
+`Windows_NT` ou si `CC` contient `mingw`.
 Un client de bureau inclut `blocfugeur.h` et lie cette bibliothèque.
 Le client macOS compile encore les mêmes `.c` dans la cible SwiftPM `CBlocFugeur` :
 mêmes symboles, même en-tête. Ne pas dupliquer les règles, les répliques ni la musique dans un client.
@@ -268,3 +269,15 @@ Minimum seulement, pour compiler et respecter les règles :
 
 Il reste au client d'interface : dessiner le sélecteur de style, les boutons souris,
 sauver les options, appliquer `fullscreen`, et remplacer l'ancien écran (modes, réserve, bannières).
+
+## Chantier créatif (commentateur, succès, joual)
+
+Modules autonomes, sans effet sur les règles ni la physique :
+
+- `bf_slogan` / `bf_ambiance` : phrases d'accueil et d'ambiance.
+- `bf_over_titre` / `bf_over_sous_titre` : fin de partie selon score, niveau, lignes, record.
+- `BfCommentateur` : réagit à `BF_EVT_CLEAR`, `LEVEL`, `GAMEOVER`, pile haute, record. Anti-spam et rotation.
+- `BfSucces` : 14 trophées, fichier texte local (`bf_succes_load` / `bf_succes_save`).
+- `BfJoualSecret` : taper `FUGEUR` ou `JOUAL` bascule le mode « Joual en feu » (répliques plus déjantées).
+
+Le client nourrit les évènements déjà lus par `bf_poll_event`. Le cœur de jeu n'appelle pas ces modules.
