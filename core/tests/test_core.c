@@ -1027,10 +1027,11 @@ static void test_portraits(void) {
             CHECK(contains(bf_char_bio(BF_CHAR_MAXIME)->lines[0], "Honda Prelude"));
             CHECK(strcmp(bf_character_name(BF_CHAR_HELENE), "Hélène Latra") == 0);
             CHECK(strcmp(bf_char_bio(BF_CHAR_HELENE)->full_name, "Hélène Latra") == 0);
-            CHECK(bf_char_bio(BF_CHAR_HELENE)->line_n == 1);
+            CHECK(bf_char_bio(BF_CHAR_HELENE)->line_n == 4);
             CHECK(contains(bf_char_bio(BF_CHAR_HELENE)->lines[0], "Sous-ministre"));
+            CHECK(contains(bf_char_bio(BF_CHAR_HELENE)->lines[1], "tourtière"));
             CHECK(bf_char_bio(BF_CHAR_OWEN)->title[0] == 0);
-            CHECK(bf_char_bio(BF_CHAR_OWEN)->line_n == 1);
+            CHECK(bf_char_bio(BF_CHAR_OWEN)->line_n == 4);
             CHECK(contains(bf_char_bio(BF_CHAR_OWEN)->lines[0], "père"));
             CHECK(!contains(bf_char_bio(BF_CHAR_OWEN)->lines[0], "trente") && !contains(bf_char_bio(BF_CHAR_OWEN)->lines[0], "plus tard"));
             CHECK(bf_char_bio(BF_CHAR_FILOU)->line_n == 2);

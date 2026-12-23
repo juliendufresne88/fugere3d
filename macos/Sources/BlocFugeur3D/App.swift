@@ -249,6 +249,7 @@ final class GameView: MTKView {
     var externalHoldSawResign = false
     var hostIsFrontmost = true
     var gilligan: GilliganView?
+    let creatif = CreatifPont()
     var fireSource: Int32 = Int32(TG_SRC_MOUSE)
     var manetteCrochets = TgManetteCrochetsSaisie()
     /// Bits directionnels tenus par la manette (D-pad / stick), pour le DAS en partie.
@@ -275,6 +276,7 @@ final class GameView: MTKView {
         loadBfOptions()
         voiceWasOn = settings.voiceOn
         pushOptions()
+        brancherCreatif()
         levels.apply(startLevel: settings.startLevel, game: game)
         installKeyBridge()
     }
@@ -693,6 +695,7 @@ final class GameView: MTKView {
         }
         if hostAudioHold == .externalApp { resumeHostAudioIfExternal() }
         if gilligan != nil { return }
+        creatifTouche(event)
         if menuOkBlocked(), (event.keyCode == 36 || event.keyCode == 76 || event.keyCode == 49) {
             return
         }
@@ -1078,6 +1081,7 @@ final class GameView: MTKView {
         while bf_poll_event(game) != 0 {
             let type = bf_event_type(game)
             faces.note(type: type, a: bf_event_a(game), now: snap.time)
+            creatifEvenement(game: game, type: type)
             if type == BF_EVT_CLEAR {
                 let n = Int(bf_event_cell_count(game))
                 for i in 0..<n {
@@ -1162,15 +1166,17 @@ final class GameView: MTKView {
             speechRate: snap.speechRate,
             speechLife: snap.voiceBusy ? 1 : 0
         )
-        let ui = buildInterface(
+        var ui = buildInterface(
             snap: snap, stats: stats, mood: mood, settings: settings, sheet: sheet,
             width: Float(drawableSize.width), height: Float(drawableSize.height),
             pointScale: pointScale(), hover: hover, pressed: pressed, focus: focusId
         )
+        creatifDecor(ui: &ui, game: game, snap: snap, dt: dt)
         lastUI = ui
         if snap.phase != lastPhase {
             if snap.phase == BF_PHASE_OVER {
                 saveBfScores()
+                creatifSauverFin()
             }
             focusId = nil
             bf_game_set_focus(game, Int32(BF_HIT_NONE))
