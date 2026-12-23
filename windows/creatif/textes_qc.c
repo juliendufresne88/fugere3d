@@ -2,6 +2,7 @@
    cursor/creatif-qc-commentateur-3502 (core/src/strings.c).
    Préfixe bf_win_qc_ : pas de collision avec blocfugeur.dll. */
 #include "textes_qc.h"
+#include "speech_qc_win.h"
 
 const BfCharBio *bf_win_qc_bio(int who) {
     static const BfCharBio hugo = {
@@ -208,6 +209,8 @@ const char *bf_win_qc_speech_affiche(const BfView *v) {
     const char *qc;
     int who, kind, index;
     if (!v) return "";
+    if (bf_win_speech_qc_texte()[0] && v->speech_who != 0)
+        return bf_win_speech_qc_texte();
     who = v->speech_who;
     kind = v->speech_kind;
     index = v->speech_index;

@@ -396,10 +396,27 @@ static void hud_intro(const BfView *v, float W, float H) {
     line = bf_win_qc_speech_affiche(v);
     draw_text(barH + 8.0f * u, barY + 68.0f * u, 1.25f, line,
               text[0], text[1], text[2], W - barH - 40.0f * u, 0);
+    /* Lignes d'intro QC que le cœur de cette pile ne déclenche pas encore. */
+    if (v->phase == BF_PHASE_INTRO) {
+        int core_n = bf_intro_lines(who);
+        int qc_n = bf_win_qc_intro_lines(who);
+        int extra;
+        float ey = barY + 84.0f * u;
+        if (qc_n > core_n && v->intro_line >= core_n - 1) {
+            for (extra = core_n; extra < qc_n; extra++) {
+                const char *more = bf_win_qc_speech(who, BF_SPEECH_INTRO, extra);
+                if (more && more[0]) {
+                    draw_text(barH + 8.0f * u, ey, 1.05f, more,
+                              text[0], text[1], text[2], W - barH - 40.0f * u, 0);
+                    ey += 16.0f * u;
+                }
+            }
+        }
+    }
     {
         const BfCharBio *bio = bf_win_qc_bio(who);
         int li;
-        float ly = barY + 92.0f * u;
+        float ly = barY + 104.0f * u;
         if (bio) {
             for (li = 0; li < bio->line_n && li < BF_BIO_LINES; li++) {
                 if (!bio->lines[li] || !bio->lines[li][0]) continue;

@@ -74,6 +74,8 @@ add_executable(BlocFugeur3D WIN32
     src/music_file_win.c
     src/voice_win.c
     src/creatif_win.c
+    src/speech_qc_win.c
+    src/secret_win.c
     creatif/bf_commentateur.c
     creatif/bf_succes.c
     creatif/bf_creatif.c

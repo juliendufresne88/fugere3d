@@ -2,6 +2,7 @@
    Les modules viennent de la PR #11, copies non modifiées dans windows/creatif/.
    bf_over_titre / bf_slogan restent dans core/src/strings.c de cette PR : non branchés ici. */
 #include "creatif_win.h"
+#include "secret_win.h"
 
 #include "bf_creatif.h"
 #include "font_win.h"
@@ -205,6 +206,11 @@ int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, in
     }
     if (bf_joual_actif(&g_secret))
         text(out, cap, &nv, 16.0f * u, H - 22.0f * u, 1.0f, "JOUAL EN FEU", 1.0f, 0.45f, 0.18f, 180.0f * u, 0);
+    if (bf_win_secret_message()[0]) {
+        const char *msg = bf_win_secret_message();
+        quad(out, cap, &nv, W * 0.12f, H * 0.42f, W * 0.76f, 32.0f * u, 0.10f, 0.08f, 0.06f, 0.88f);
+        text(out, cap, &nv, W * 0.12f, H * 0.42f + 8.0f * u, 1.05f, msg, 1.0f, 0.92f, 0.55f, W * 0.76f, 1);
+    }
     n = bf_succes_nb(&g_suc);
     if (n > 0 && (view->phase == BF_PHASE_TITLE || view->phase == BF_PHASE_OVER)) {
         snprintf(ligne, sizeof(ligne), "Succes %d/%d", n, bf_succes_count());

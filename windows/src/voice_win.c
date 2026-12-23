@@ -2,6 +2,7 @@
 #include "voice_win.h"
 #include "paths_win.h"
 #include "audio_dev_win.h"
+#include "speech_qc_win.h"
 
 #define WIN32_LEAN_AND_MEAN
 #define COBJMACROS
@@ -312,16 +313,21 @@ void bf_win_voice_pump(BfGame *game) {
     }
     gain = bf_voice_gain(game);
     if (v.speech_who != 0 && v.speech_serial != g_last_serial && v.speech_text && v.speech_text[0]) {
+        const char *dit = bf_win_speech_qc_texte();
+        int who = bf_win_speech_qc_who() ? bf_win_speech_qc_who() : v.speech_who;
+        int kind = bf_win_speech_qc_kind() ? bf_win_speech_qc_kind() : v.speech_kind;
+        int index = bf_win_speech_qc_texte()[0] ? bf_win_speech_qc_index() : v.speech_index;
+        if (!dit || !dit[0]) dit = v.speech_text;
         g_last_serial = v.speech_serial;
-        if (clip_path(v.speech_who, v.speech_kind, v.speech_index, path, (int)sizeof(path))) {
+        if (clip_path(who, kind, index, path, (int)sizeof(path))) {
             started = start_clip(path, gain);
             if (started)
                 bf_game_set_speech_audio_ms(game, (int)((g_frames * 1000) / BF_VO_RATE));
         }
         if (!started) {
-            started = start_sapi(v.speech_text, v.speech_rate, gain);
+            started = start_sapi(dit, v.speech_rate, gain);
             if (started) {
-                int ms = (int)strlen(v.speech_text) * 70;
+                int ms = (int)strlen(dit) * 70;
                 if (ms < 800) ms = 800;
                 bf_game_set_speech_audio_ms(game, ms);
             }

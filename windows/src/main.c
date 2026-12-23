@@ -8,6 +8,8 @@
 #include "music_file_win.h"
 #include "voice_win.h"
 #include "creatif_win.h"
+#include "speech_qc_win.h"
+#include "secret_win.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -204,6 +206,8 @@ static LRESULT CALLBACK bf_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         g_mouse_x = GET_X_LPARAM(lp);
         g_mouse_y = GET_Y_LPARAM(lp);
         g_click_id = hit_at((float)g_mouse_x, (float)g_mouse_y);
+        if (g_click_id != BF_HIT_VOICE && g_click_id != BF_HIT_MUSIC)
+            bf_win_secret_other();
         if (g_click_id == BF_HIT_NONE && g_game)
             bf_game_dropdown_outside_click(g_game);
         SetCapture(hwnd);
@@ -221,6 +225,7 @@ static LRESULT CALLBACK bf_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_SYSKEYDOWN: {
         unsigned vk = (unsigned)wp;
         if (vk < 256) g_down[vk] = 1;
+        if (!(lp & (1 << 30))) bf_win_secret_other();
         if (vk == VK_TAB && !(lp & (1 << 30))) {
             g_tab_pulse = 1;
             g_tab_dir = (GetKeyState(VK_SHIFT) & 0x8000) ? -1 : 1;
@@ -233,7 +238,10 @@ static LRESULT CALLBACK bf_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             bf_game_apply_options(g_game, &o);
             persist_save();
         }
-        if ((vk == 'M') && !(lp & (1 << 30))) toggle_music();
+        if ((vk == 'M') && !(lp & (1 << 30))) {
+            bf_win_secret_other();
+            toggle_music();
+        }
         return 0;
     }
     case WM_KEYUP:
@@ -304,6 +312,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     }
     persist_load();
     bf_win_creatif_start(g_save_dir);
+    bf_win_secret_reset();
     memset(g_down, 0, sizeof(g_down));
     bf_win_pad_start();
     bf_win_audio_start(g_game);
@@ -342,7 +351,10 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
         hover = hit_at((float)g_mouse_x, (float)g_mouse_y);
         bf_game_hover(g_game, hover);
         if (g_click_id != BF_HIT_NONE) {
+            /* L'état voix/musique est lu avant la bascule, comme sur Mac. */
+            int secret = bf_win_secret_click(g_game, g_click_id, (double)GetTickCount());
             bf_game_click(g_game, g_click_id);
+            if (secret) bf_win_secret_restore(g_game, g_click_id);
             g_click_id = BF_HIT_NONE;
         }
         if (g_tab_pulse) {
@@ -353,11 +365,14 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
 
         keys = key_mask();
         bf_game_tick(g_game, keys, dt);
+        bf_win_speech_qc_tick(g_game);
         drain_events();
         /* Même fil que le tick : le cœur exige bf_audio_render ici. */
         bf_win_audio_pump(g_game);
         bf_win_file_music_pump(g_game, dt_sec);
+        bf_win_speech_qc_tick(g_game);
         bf_win_voice_pump(g_game);
+        bf_win_secret_tick(dt_sec);
         if (bf_game_wants_quit(g_game)) {
             persist_save();
             DestroyWindow(hwnd);
