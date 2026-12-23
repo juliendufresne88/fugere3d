@@ -2,6 +2,7 @@
    Catalogue vide : le cœur garde la puce procédurale. */
 #include "music_file_win.h"
 #include "paths_win.h"
+#include "audio_dev_win.h"
 
 #define WIN32_LEAN_AND_MEAN
 #define COBJMACROS
@@ -516,6 +517,7 @@ int bf_win_file_music_start(BfGame *game) {
     hr = CoInitializeEx(NULL, COINIT_MULTITHREADED);
     if (SUCCEEDED(hr) || hr == S_FALSE || hr == RPC_E_CHANGED_MODE) g_com = (hr != RPC_E_CHANGED_MODE);
     start_mf();
+    if (!bf_win_audio_output_present()) return 0;
     g_xa_dll = load_xaudio2();
     if (!g_xa_dll) return 0;
     g_xa_create = (BfXAudio2CreateFn)(void *)GetProcAddress(g_xa_dll, "XAudio2Create");

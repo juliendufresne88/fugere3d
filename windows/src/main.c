@@ -307,14 +307,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     memset(g_down, 0, sizeof(g_down));
     bf_win_pad_start();
     bf_win_audio_start(g_game);
-    /* Musique fichiers et voix : seulement si un moteur XAudio2 a pu s'ouvrir,
-       pour ne pas empiler des CreateMasteringVoice sans périphérique. */
-    if (bf_win_audio_active()) {
-        bf_win_file_music_start(g_game);
-        bf_win_voice_start();
-    } else {
-        bf_win_file_music_start(g_game); /* scanne quand même le catalogue */
-    }
+    /* Catalogue toujours scanné. XAudio2 n'est ouvert que s'il y a une sortie. */
+    bf_win_file_music_start(g_game);
+    bf_win_voice_start();
     now = t0;
     g_phase = BF_PHASE_TITLE;
 

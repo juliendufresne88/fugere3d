@@ -1,6 +1,7 @@
 /* Voix des personnages : clips MP3/WAV dans voices/, repli SAPI français. */
 #include "voice_win.h"
 #include "paths_win.h"
+#include "audio_dev_win.h"
 
 #define WIN32_LEAN_AND_MEAN
 #define COBJMACROS
@@ -264,6 +265,7 @@ int bf_win_voice_start(void) {
         if (g_mf_startup && g_mf_reader && SUCCEEDED(g_mf_startup(MF_VERSION, MFSTARTUP_FULL)))
             g_mf_ok = 1;
     }
+    if (bf_win_audio_output_present()) {
     for (i = 0; i < 3; i++) {
         g_xa_dll = LoadLibraryW(xa_names[i]);
         if (g_xa_dll) break;
@@ -284,6 +286,7 @@ int bf_win_voice_start(void) {
                 IXAudio2_CreateSourceVoice(g_xa, &g_source, &fmt, 0, XAUDIO2_DEFAULT_FREQ_RATIO, NULL, NULL, NULL);
             }
         }
+    }
     }
     hr = CoCreateInstance(&CLSID_SpVoice, NULL, CLSCTX_ALL, &IID_ISpVoice, (void **)&g_sapi);
     if (FAILED(hr)) g_sapi = NULL;

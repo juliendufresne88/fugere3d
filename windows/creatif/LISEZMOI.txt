@@ -1,26 +1,22 @@
-Modules créatifs de la PR #11 (cursor/creatif-qc-commentateur-3502)
+Modules et textes de la PR #11 (cursor/creatif-qc-commentateur-3502)
 
-Ces fichiers sont des copies non modifiées de :
-  core/include/bf_commentateur.h
-  core/include/bf_succes.h
-  core/include/bf_creatif.h
-  core/src/bf_commentateur.c
-  core/src/bf_succes.c
-  core/src/bf_creatif.c
+Copies non modifiées des modules autonomes :
+  bf_commentateur.*  bf_succes.*  bf_creatif.*
 
-Ils sont compilés dans BlocFugeur3D.exe, pas dans blocfugeur.dll.
-Le cœur de cette pile Windows n'exporte pas encore ces symboles, et
-cette PR ne modifie pas core/.
+textes_qc.c / textes_qc.h : copie des bios, répliques, slogans,
+ambiances et fins de partie de core/src/strings.c de la PR #11.
+Les symboles sont préfixés bf_win_qc_ pour ne pas entrer en collision
+avec blocfugeur.dll. core/ et macos/ ne sont pas modifiés.
 
-Les slogans, l'ambiance, les bios allongées, les nouvelles répliques
-et bf_over_titre / bf_over_sous_titre vivent dans core/src/strings.c
-de la PR #11. Les afficher exige de reconstruire la DLL avec ce cœur.
-Cette PR s'arrête là plutôt que de modifier core/.
+Le client Windows affiche :
+- fiche bio (4 lignes Owen / Hélène comprises) au titre et à l'intro
+- répliques QC dans la bulle et l'intro
+- slogan et ambiance tournants sous le menu
+- titre et sous-titre de fin dynamiques
 
-Combinaison des branches :
-1. Fusionner la pile Windows (#6 → #9 → #12 → cette PR).
-2. Fusionner la PR #11 dans le cœur (Makefile : garder shared + les 3 .c).
-3. Reconstruire blocfugeur.dll.
-4. Retirer ensuite les copies windows/creatif/*.c du client, pour que
-   l'exe appelle les mêmes symboles que Mac via la DLL, et brancher
-   bf_slogan / bf_over_titre dans creatif_win.c.
+Le cœur de cette pile choisit encore les index de réplique avec les
+anciens compteurs. Les nouvelles lignes QC sont dans textes_qc.c et
+s'affichent dès que le cœur (après fusion de la PR #11) émet ces index.
+
+Combinaison : fusionner la PR #11 dans le cœur, reconstruire la DLL,
+puis retirer les copies windows/creatif/ au profit des symboles DLL.

@@ -67,6 +67,7 @@ add_executable(BlocFugeur3D WIN32
     src/renderer_d3d11.c
     src/hud.c
     src/audio_win.c
+    src/audio_dev_win.c
     src/pad_win.c
     src/paths_win.c
     src/font_win.c
@@ -75,7 +76,8 @@ add_executable(BlocFugeur3D WIN32
     src/creatif_win.c
     creatif/bf_commentateur.c
     creatif/bf_succes.c
-    creatif/bf_creatif.c)
+    creatif/bf_creatif.c
+    creatif/textes_qc.c)
 
 target_include_directories(BlocFugeur3D PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../core/include
@@ -98,7 +100,7 @@ endif()
 # Media Foundation et SAPI : DLL système Windows, chargées pour musique fichiers et voix.
 target_link_libraries(BlocFugeur3D PRIVATE
     blocfugeur d3d11 dxgi d3dcompiler gdi32 user32 ole32
-    mfplat mfreadwrite mfuuid sapi)
+    mfplat mfreadwrite mfuuid sapi winmm uuid)
 
 set_target_properties(BlocFugeur3D PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
