@@ -112,6 +112,26 @@ add_custom_command(TARGET BlocFugeur3D POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${BF_DLL}"
         "$<TARGET_FILE_DIR:BlocFugeur3D>"
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/fonts"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/fonts/LiberationSans-Regular.ttf"
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/LiberationSans-Regular.ttf"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/fonts/LiberationSans-Bold.ttf"
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/LiberationSans-Bold.ttf"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/fonts/LiberationSans-Regular.ttf"
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/fonts/LiberationSans-Regular.ttf"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/fonts/LiberationSans-Bold.ttf"
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/fonts/LiberationSans-Bold.ttf"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/fonts/LICENSE-Liberation.txt"
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/LICENSE-Liberation.txt"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/fonts/OFL.txt"
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/fonts/OFL.txt"
     VERBATIM)
 
 string(STRIP "${BF_EXPORT_COUNT}" BF_EXPORT_COUNT)
