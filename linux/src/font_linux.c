@@ -7,7 +7,6 @@
 #include <string.h>
 
 #define STB_TRUETYPE_IMPLEMENTATION
-#define STBTT_STATIC
 #include "stb_truetype.h"
 
 #define BF_FONT_PX 32

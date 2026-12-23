@@ -1,6 +1,7 @@
 /* Rendu OpenGL 3.3 : puits 3D, pièces, fantôme, aperçu, HUD, effets.
    Même scène que le client Windows D3D11. */
 #include "renderer_gl.h"
+#include "fx_linux.h"
 #include "gl_linux.h"
 #include "hud.h"
 
@@ -28,6 +29,7 @@ struct BfLinuxRenderer {
     float viewProj[16];
     float eye[3];
     float flash;
+    BfLinuxFx *fx;
 };
 
 static const char kVS3[] =
@@ -53,12 +55,18 @@ static const char kFS3[] =
     "uniform vec4 fillDir;\n"
     "uniform vec4 ambient;\n"
     "uniform vec4 lightColor;\n"
+    "uniform vec4 cameraPos;\n"
+    "uniform vec4 rimColor;\n"
     "out vec4 frag;\n"
     "void main(){\n"
     "  vec3 n = normalize(vNrm);\n"
     "  float ndl = max(dot(n, normalize(-lightDir.xyz)), 0.0);\n"
     "  float ndf = max(dot(n, normalize(-fillDir.xyz)), 0.0);\n"
     "  vec3 lit = color.rgb * (ambient.xyz + lightColor.xyz * ndl + vec3(0.16,0.15,0.13) * ndf);\n"
+    "  float rim = pow(1.0 - max(dot(n, normalize(vec3(0.0, 0.35, 1.0))), 0.0), 2.2);\n"
+    "  float spec = pow(max(dot(n, normalize(normalize(-lightDir.xyz) + vec3(0.0, 0.2, 1.0))), 0.0), 28.0);\n"
+    "  lit += rimColor.xyz * rim * 0.55;\n"
+    "  lit += lightColor.xyz * spec * 0.28;\n"
     "  if (params.x > 0.5) lit = color.rgb;\n"
     "  float a = color.a; if (params.y > 0.5) a *= 0.42;\n"
     "  lit += params.z * 0.35;\n"
@@ -252,7 +260,9 @@ void bf_linux_draw_cube(BfLinuxRenderer *r, const float world[16],
     float lightDir[4] = {-0.35f, -0.82f, -0.45f, 0};
     float fillDir[4] = {0.55f, -0.25f, -0.40f, 0};
     float ambient[4] = {0.28f, 0.27f, 0.26f, 0};
-    float lightColor[4] = {0.92f, 0.88f, 0.80f, 0};
+    float lightColor[4] = {0.96f, 0.92f, 0.84f, 0};
+    float cameraPos[4] = {r->eye[0], r->eye[1], r->eye[2], 1};
+    float rimColor[4] = {0.26f, 0.19f, 0.15f, 0};
     if (!r) return;
     color[0] = cr; color[1] = cg; color[2] = cb; color[3] = a;
     params[0] = unlit ? 1.0f : 0.0f;
@@ -268,6 +278,8 @@ void bf_linux_draw_cube(BfLinuxRenderer *r, const float world[16],
     bf_glUniform4fv(bf_glGetUniformLocation(r->prog3, "fillDir"), 1, fillDir);
     bf_glUniform4fv(bf_glGetUniformLocation(r->prog3, "ambient"), 1, ambient);
     bf_glUniform4fv(bf_glGetUniformLocation(r->prog3, "lightColor"), 1, lightColor);
+    bf_glUniform4fv(bf_glGetUniformLocation(r->prog3, "cameraPos"), 1, cameraPos);
+    bf_glUniform4fv(bf_glGetUniformLocation(r->prog3, "rimColor"), 1, rimColor);
     params[2] = r->flash;
     bf_glUniform4fv(bf_glGetUniformLocation(r->prog3, "params"), 1, params);
     if (a < 0.999f || ghost) {
@@ -297,6 +309,13 @@ void bf_linux_draw_hud_quads(BfLinuxRenderer *r, const void *verts, int nverts) 
     bf_glBufferSubData(GL_ARRAY_BUFFER, 0, (GLsizeiptr)nverts * (GLsizeiptr)sizeof(BfHudVert), verts);
     bf_glDrawArrays(GL_TRIANGLES, 0, nverts);
     bf_glBindVertexArray(0);
+}
+
+void bf_linux_draw_bind_cubes(BfLinuxRenderer *r) {
+    if (!r) return;
+    bf_glUseProgram(r->prog3);
+    bf_glBindVertexArray(r->vao3);
+    bf_glEnable(GL_DEPTH_TEST);
 }
 
 void bf_linux_draw_end(BfLinuxRenderer *r) {
@@ -490,6 +509,10 @@ static void draw_hud(BfLinuxRenderer *r, BfGame *g, const BfView *view) {
     bf_linux_draw_hud_quads(r, r->hud, nv);
 }
 
+void bf_linux_renderer_set_fx(BfLinuxRenderer *r, void *fx) {
+    if (r) r->fx = (BfLinuxFx *)fx;
+}
+
 void bf_linux_renderer_frame(BfLinuxRenderer *r, BfGame *g, const BfView *view, float dt_sec) {
     float rgb[3];
     if (!r || !g || !view) return;
@@ -503,13 +526,29 @@ void bf_linux_renderer_frame(BfLinuxRenderer *r, BfGame *g, const BfView *view, 
     step_fx(r, dt_sec);
     bf_palette(view->phase == BF_PHASE_TITLE ? 0 : view->level, 3, rgb);
     fill_camera(r, g, view);
+    if (r->fx && bf_fx_intro_active(r->fx)) {
+        bf_fx_intro_draw(r->fx, r);
+        return;
+    }
     bf_linux_draw_begin(r, 0.04f + rgb[0] * 0.05f, 0.045f + rgb[1] * 0.05f, 0.07f + rgb[2] * 0.06f);
+    if (r->fx && (view->phase == BF_PHASE_TITLE || view->phase == BF_PHASE_INTRO))
+        bf_fx_draw_globe(r->fx, r, view->time_sec, r->width, r->height);
+    bf_glUseProgram(r->prog3);
+    bf_glBindVertexArray(r->vao3);
     draw_well(r);
     draw_intro_actor(r, view);
     draw_board(r, g, view);
     draw_fx(r, view);
+    if (r->fx) bf_fx_draw_vfx(r->fx, r, view, dt_sec);
+    bf_glUseProgram(r->prog3);
+    bf_glBindVertexArray(r->vao3);
     draw_next(r, view);
     draw_hud(r, g, view);
+    /* Le titre 3D Windows passe devant le HUD, dans le cadre du logo. */
+    if (r->fx) {
+        bf_linux_draw_bind_cubes(r);
+        bf_fx_draw_title_3d(r->fx, r, view);
+    }
     bf_linux_draw_end(r);
 }
 

@@ -13,7 +13,8 @@ BF_CORE := \
 	$(ROOT)/core/src/game.c $(ROOT)/core/src/font.c $(ROOT)/core/src/mesh.c \
 	$(ROOT)/core/src/math3d.c $(ROOT)/core/src/music.c $(ROOT)/core/src/characters.c \
 	$(ROOT)/core/src/strings.c $(ROOT)/core/src/synth.c $(ROOT)/core/src/title_art.c \
-	$(ROOT)/core/src/portraits.c $(ROOT)/core/src/gilligan.c
+	$(ROOT)/core/src/portraits.c $(ROOT)/core/src/gilligan.c \
+	$(ROOT)/core/src/bf_commentateur.c $(ROOT)/core/src/bf_succes.c $(ROOT)/core/src/bf_creatif.c
 
 PG_CORE := \
 	pong3d/core/src/game.c pong3d/core/src/scene.c pong3d/core/src/paddles.c \
@@ -29,7 +30,7 @@ PG_CORE := \
 
 COMMON := \
 	src/gl_linux.c src/paths_linux.c src/font_linux.c src/hud.c \
-	src/renderer_gl.c src/audio_linux.c src/secret.c src/arcade.c
+	src/renderer_gl.c src/audio_linux.c src/secret.c src/arcade.c src/fx_linux.c
 
 INCLUDES := -I$(ROOT)/core/include -Ipong3d/core/include -Isrc $(SDL_CFLAGS)
 LIBS := $(SDL_LIBS) -lm -ldl -pthread
@@ -50,17 +51,19 @@ pong:
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/bloc-fugeur-3d: src/main_bloc.c $(COMMON) $(BF_CORE) $(PG_CORE) | $(BUILD)
+HDRS := src/fx_linux.h src/renderer_gl.h src/arcade.h src/hud.h src/gl_linux.h
+
+$(BUILD)/bloc-fugeur-3d: src/main_bloc.c $(COMMON) $(HDRS) $(BF_CORE) $(PG_CORE) | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) -o $@ src/main_bloc.c $(COMMON) $(BF_CORE) $(PG_CORE) $(LIBS)
 
 $(BUILD)/pong-3d: | $(BUILD)
 	$(MAKE) -C pong3d
 	cp pong3d/build/pong-3d $@
 
-$(BUILD)/nibbles-3d: src/main_standalone.c $(COMMON) $(BF_CORE) $(PG_CORE) | $(BUILD)
+$(BUILD)/nibbles-3d: src/main_standalone.c $(COMMON) $(HDRS) $(BF_CORE) $(PG_CORE) | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) -o $@ src/main_standalone.c $(COMMON) $(BF_CORE) $(PG_CORE) $(LIBS)
 
-$(BUILD)/tetris-gilligan: src/main_standalone.c $(COMMON) $(BF_CORE) $(PG_CORE) | $(BUILD)
+$(BUILD)/tetris-gilligan: src/main_standalone.c $(COMMON) $(HDRS) $(BF_CORE) $(PG_CORE) | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) -o $@ src/main_standalone.c $(COMMON) $(BF_CORE) $(PG_CORE) $(LIBS)
 
 clean:

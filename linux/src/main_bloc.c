@@ -4,6 +4,7 @@
 #include "arcade.h"
 #include "audio_linux.h"
 #include "font_linux.h"
+#include "fx_linux.h"
 #include "gl_linux.h"
 #include "paths_linux.h"
 #include "renderer_gl.h"
@@ -70,6 +71,9 @@ int main(int argc, char **argv) {
     const char *shot_path = NULL;
     int i;
     int secret_fired = 0;
+    int skip_intro = 0;
+    int intro_shot = 0;
+    BfLinuxFx *fx;
 
     for (i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--shot") && i + 1 < argc) {
@@ -77,6 +81,10 @@ int main(int argc, char **argv) {
             shot_path = argv[++i];
         } else if (!strcmp(argv[i], "--frames") && i + 1 < argc) {
             max_frames = atoi(argv[++i]);
+        } else if (!strcmp(argv[i], "--skip-intro")) {
+            skip_intro = 1;
+        } else if (!strcmp(argv[i], "--intro")) {
+            intro_shot = 1;
         }
     }
 
@@ -109,6 +117,9 @@ int main(int argc, char **argv) {
     if (bf_linux_font_init())
         bf_linux_renderer_set_font(ren, bf_linux_font_atlas_rgba(),
                                    bf_linux_font_atlas_w(), bf_linux_font_atlas_h());
+    fx = bf_fx_create();
+    bf_linux_renderer_set_fx(ren, fx);
+    if (!skip_intro && (!shot || intro_shot)) bf_fx_intro_start(fx);
 
     game = bf_game_create((uint32_t)SDL_GetTicks() | 1u);
     if (!game) return 1;
@@ -154,6 +165,9 @@ int main(int argc, char **argv) {
             }
             if (e.type == SDL_KEYDOWN && e.key.keysym.scancode != SDL_SCANCODE_F11)
                 bf_secret_break(&secret);
+            if (bf_fx_intro_active(fx) &&
+                (e.type == SDL_KEYDOWN || e.type == SDL_MOUSEBUTTONDOWN))
+                bf_fx_intro_skip(fx);
         }
         SDL_GetMouseState(&mx, &my);
         ks = SDL_GetKeyboardState(NULL);
@@ -173,7 +187,12 @@ int main(int argc, char **argv) {
         if (ks[SDL_SCANCODE_P]) keys |= BF_KEY_PAUSE;
         if (ks[SDL_SCANCODE_Q]) keys |= BF_KEY_QUITMENU;
 
-        if (bf_arcade_mode(arcade) != BF_ARCADE_NONE) {
+        if (bf_fx_intro_active(fx)) {
+            bf_fx_intro_tick(fx, dt);
+            bf_linux_audio_pump_bf(game, 1);
+            bf_view(game, &view);
+            bf_linux_renderer_frame(ren, game, &view, dt);
+        } else if (bf_arcade_mode(arcade) != BF_ARCADE_NONE) {
             if (!bf_arcade_tick(arcade, keys, click_x, click_y, clicked, mx, my, dt, w, h)) {
                 /* retour au jeu hôte */
             }
@@ -220,6 +239,7 @@ int main(int argc, char **argv) {
     }
 
     persist_save(game, opt_path, score_path);
+    bf_fx_destroy(fx);
     bf_arcade_destroy(arcade);
     bf_linux_audio_stop();
     bf_linux_font_shutdown();

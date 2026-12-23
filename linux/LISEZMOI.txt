@@ -10,6 +10,9 @@ Quatre jeux Linux x86_64, compilés avec gcc et make (cmake n'est pas requis) :
 - Nibbles 3D
 - Tetris Gilligan
 
+Le rendu Linux reprend l'intro de glace, le globe texturé, le titre 3D en briques,
+la fumée, le feu et un éclairage avec reflet et liseré.
+
 Dans Bloc-Fugeur 3D, les trois autres jeux restent secrets. Ils se débloquent
 en cliquant cinq fois sur l'icône VOIX ou sur l'icône MUSIQUE. Une fois ouverts,
 ils se jouent dans la même fenêtre. Échap revient à Bloc-Fugeur 3D.
