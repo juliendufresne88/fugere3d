@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  core:
+    name: Cœur C (tests + bibliothèque partagée)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tests ASan/UBSan
+        run: make -C core test
+      - name: Bibliothèque partagée
+        run: make -C core shared
+
+  windows:
+    name: Cross-compilation Windows MinGW
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: MinGW-w64 si besoin
+        run: |
+          if ! command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y mingw-w64 cmake ninja-build zip
+          fi
+      - name: Compiler le client Windows
+        run: |
+          if ! command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then
+            echo "mingw-w64 indisponible : étape Windows ignorée."
+            exit 0
+          fi
+          chmod +x windows/pack-windows.sh
+          ./windows/pack-windows.sh
+          test -f dist/Bloc-Fugeur-3D-win64/BlocFugeur3D.exe
+          test -f dist/Bloc-Fugeur-3D-win64/blocfugeur.dll
+          test -f dist/Bloc-Fugeur-3D-win64.zip
