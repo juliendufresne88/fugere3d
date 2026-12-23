@@ -40,6 +40,7 @@ jobs:
           set -euo pipefail
           if grep -qE '^shared:' core/Makefile; then
             make -C core shared
+            test -f core/build/libblocfugeur.dylib
           else
             echo "Pas de cible shared dans core/Makefile sur cette révision."
           fi
