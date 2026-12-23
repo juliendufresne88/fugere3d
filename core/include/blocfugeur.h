@@ -636,3 +636,5 @@ int bf_debug_count_cells(const BfGame *g);
 #include "gilligan.h"
 /* Chantier créatif: commentateur, succès, easter egg joual, slogans. */
 #include "bf_creatif.h"
+/* Mode Chantier et thème Porte-Crayons Jaunes — module autonome. */
+#include "chantier.h"

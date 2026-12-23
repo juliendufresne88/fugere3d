@@ -1359,6 +1359,9 @@ final class MetalRenderer {
     }
 
     private func pieceColor(_ level: Int32, _ piece: Int32) -> SIMD3<Float> {
+        if piece == BF_CELL_DEBRIS { return PorteCrayonsTheme.debris }
+        if piece == BF_CELL_SCAFFOLD { return PorteCrayonsTheme.scaffold }
+        if MacVisualTheme.porteCrayons { return PorteCrayonsTheme.piece(Int(piece)) }
         var rgb = [Float](repeating: 1, count: 3)
         rgb.withUnsafeMutableBufferPointer { bf_palette(level, piece, $0.baseAddress) }
         return SIMD3(rgb[0], rgb[1], rgb[2])
