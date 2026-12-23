@@ -1186,6 +1186,7 @@ final class GameView: MTKView {
             claimKey()
         }
         lastPhase = snap.phase
+        appliquerSilencePause(phase: snap.phase)
         if hostAudioHold != .none {
             keepHostAudioSilent()
         } else if iceIntro?.active == true {
@@ -1224,6 +1225,7 @@ final class GameView: MTKView {
     /// Le reste de la manette ne fait que la navigation de Bloc-Fugeur ; Gilligan
     /// garde son propre poller tant que sa vue est à l'écran.
     func pollerManetteMusique() {
+        MacManetteBlocHote.preparerDecouverte()
         guard gilligan == nil else { return }
         guard let pad = GCController.controllers().first?.extendedGamepad else {
             relacherManetteBloc()
@@ -1257,6 +1259,7 @@ final class GameView: MTKView {
         padWasA = false
         padWasB = false
         padWasStart = false
+        MacManetteBlocRuntime.etat.relacher()
     }
 
     /// Zone morte 0,5 et hystérésis : un axe engagé ne retombe qu'en dessous de 0,35,
@@ -1277,56 +1280,34 @@ final class GameView: MTKView {
         return slot
     }
 
-    /// D-pad et stick gauche → BF_KEY_*. A valide le focus (sinon OK), B ferme, Start met en pause.
+    /// Jeu principal : en partie A/B tournent, haut / R1 / RT chutent, Start pause.
+    /// Dans les menus : A valide le focus (sinon OK), B ferme, stick et D-pad naviguent.
     func pollerManetteBloc(_ pad: GCExtendedGamepad, yVientDeBasculer: Bool) {
-        let a = pad.buttonA.isPressed
-        let b = pad.buttonB.isPressed
-        let start = pad.buttonMenu.isPressed
-        let edgeA = a && !padWasA
-        let edgeB = b && !padWasB
-        let edgeStart = start && !padWasStart
-        padWasA = a
-        padWasB = b
-        padWasStart = start
-
+        MacManetteBlocHote.preparerDecouverte()
         if iceIntro?.active == true || introHold {
             padHeld = 0
+            MacManetteBlocRuntime.etat.relacher()
             return
         }
 
-        let dpx = (pad.dpad.right.isPressed ? 1 : 0) - (pad.dpad.left.isPressed ? 1 : 0)
-        let dpy = (pad.dpad.up.isPressed ? 1 : 0) - (pad.dpad.down.isPressed ? 1 : 0)
-        let rawX = pad.leftThumbstick.xAxis.value
-        let rawY = pad.leftThumbstick.yAxis.value
-        let sx = latchStick(rawX, &padStickX)
-        let sy = latchStick(rawY, &padStickY)
-        var hx = dpx != 0 ? dpx : sx
-        var hy = dpy != 0 ? dpy : sy
-        if dpx == 0, dpy == 0, hx != 0, hy != 0 {
-            if abs(rawX) >= abs(rawY) { hy = 0 } else { hx = 0 }
-        }
-        var bits: UInt32 = 0
-        if hx < 0 { bits |= UInt32(BF_KEY_LEFT) }
-        if hx > 0 { bits |= UInt32(BF_KEY_RIGHT) }
-        if hy > 0 { bits |= UInt32(BF_KEY_UP) }
-        if hy < 0 { bits |= UInt32(BF_KEY_SOFT) }
-        let dirEdge = bits != 0 && bits != padHeld
-        padHeld = bits
+        let snapPad = MacManetteBlocHote.lire(pad)
+        let phase = lastPhase
+        let avant = MacManetteBlocRuntime.etat
+        let cadre = MacManetteBlocRuntime.etat.cadrer(pad: snapPad, phase: phase)
+        let edgeA = snapPad.a && !avant.wasA
+        let edgeB = snapPad.b && !avant.wasB
+        let edgeStart = snapPad.menu && !avant.wasMenu
+        let dirEdge = cadre.tenu != 0 && cadre.tenu != padHeld
+        padHeld = cadre.tenu
+        padWasA = snapPad.a
+        padWasB = snapPad.b
+        padWasStart = snapPad.menu
 
         if !yVientDeBasculer, edgeA || edgeB || edgeStart || dirEdge {
             secretOther("manette")
         }
 
-        if edgeA, !menuOkBlocked() {
-            if let f = focusId, focusTargetVisible(f) {
-                fireSource = Int32(TG_SRC_KEY)
-                fire(f)
-                fireSource = Int32(TG_SRC_MOUSE)
-            } else {
-                pulses.append(UInt32(BF_KEY_OK))
-            }
-        }
-        if edgeB {
+        if cadre.boutonB {
             if styleListOpen() {
                 pulses.append(UInt32(BF_KEY_BACK))
             } else if sheet == .options || (game != nil && readSnap(game).optionsOpen) {
@@ -1337,8 +1318,16 @@ final class GameView: MTKView {
                 pulses.append(UInt32(BF_KEY_BACK))
             }
         }
-        if edgeStart {
-            pulses.append(UInt32(BF_KEY_PAUSE))
+        var bits = cadre.impulsions
+        if menuOkBlocked() { bits &= ~MacBlocTouche.ok }
+        if cadre.activerFocusA, !menuOkBlocked(), let f = focusId, focusTargetVisible(f) {
+            fireSource = Int32(TG_SRC_KEY)
+            fire(f)
+            fireSource = Int32(TG_SRC_MOUSE)
+            bits &= ~MacBlocTouche.ok
+        }
+        if bits != 0 {
+            pulses.append(bits)
         }
     }
 
