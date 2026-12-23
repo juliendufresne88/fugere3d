@@ -32,8 +32,9 @@ COMMON := \
 	src/gl_linux.c src/paths_linux.c src/font_linux.c src/hud.c \
 	src/renderer_gl.c src/audio_linux.c src/secret.c src/arcade.c src/fx_linux.c
 
-INCLUDES := -I$(ROOT)/core/include -Ipong3d/core/include -Isrc $(SDL_CFLAGS)
-LIBS := $(SDL_LIBS) -lm -ldl -pthread
+INCLUDES := -I$(ROOT)/core/include -Ipong3d/core/include -Ipong3d/src -Ipong3d/physx/include -DPG_WITH_PHYSX -DNDEBUG -Isrc $(SDL_CFLAGS)
+PHYSX_LIBS := -Wl,--start-group pong3d/physx/lib/libPhysXExtensions_static_64.a pong3d/physx/lib/libPhysX_static_64.a pong3d/physx/lib/libPhysXPvdSDK_static_64.a pong3d/physx/lib/libPhysXCommon_static_64.a pong3d/physx/lib/libPhysXFoundation_static_64.a -Wl,--end-group
+LIBS := $(SDL_LIBS) $(PHYSX_LIBS) -lm -ldl -pthread -lstdc++
 
 .PHONY: all pong test clean
 
@@ -53,11 +54,15 @@ $(BUILD):
 
 HDRS := src/fx_linux.h src/renderer_gl.h src/arcade.h src/hud.h src/gl_linux.h
 
-$(BUILD)/bloc-fugeur-3d: src/main_bloc.c $(COMMON) $(HDRS) $(BF_CORE) $(PG_CORE) | $(BUILD)
-	$(CC) $(CFLAGS) $(INCLUDES) -o $@ src/main_bloc.c $(COMMON) $(BF_CORE) $(PG_CORE) $(LIBS)
+$(BUILD)/pg_physx.o: pong3d/src/pg_physx.cpp pong3d/src/pg_physx.h | $(BUILD)
+	g++ -std=c++17 -O2 -DNDEBUG -Ipong3d/physx/include -Ipong3d/src -c pong3d/src/pg_physx.cpp -o $@
+
+$(BUILD)/bloc-fugeur-3d: src/main_bloc.c $(COMMON) $(HDRS) $(BF_CORE) $(PG_CORE) $(BUILD)/pg_physx.o | $(BUILD)
+	$(CC) $(CFLAGS) $(INCLUDES) -o $@ src/main_bloc.c $(COMMON) $(BF_CORE) $(PG_CORE) $(BUILD)/pg_physx.o $(LIBS)
 
 PONG_DEPS := pong3d/src/main.c pong3d/src/tables.c pong3d/src/tables.h \
-	pong3d/src/font_ttf.c pong3d/src/font_ttf.h pong3d/Makefile \
+	pong3d/src/font_ttf.c pong3d/src/font_ttf.h pong3d/src/pg_physx.cpp pong3d/src/pg_physx.h \
+	pong3d/Makefile pong3d/physx/lib/libPhysX_static_64.a \
 	pong3d/fonts/Audiowide-Regular.ttf pong3d/fonts/Exo2.ttf $(PG_CORE)
 
 pong3d/build/pong-3d: $(PONG_DEPS)
@@ -69,11 +74,11 @@ $(BUILD)/pong-3d: pong3d/build/pong-3d | $(BUILD)
 	cp -f pong3d/fonts/Audiowide-Regular.ttf pong3d/fonts/Exo2.ttf $(BUILD)/
 	cp -f pong3d/fonts/Audiowide-Regular.ttf pong3d/fonts/Exo2.ttf $(BUILD)/fonts/
 
-$(BUILD)/nibbles-3d: src/main_standalone.c $(COMMON) $(HDRS) $(BF_CORE) $(PG_CORE) | $(BUILD)
-	$(CC) $(CFLAGS) $(INCLUDES) -o $@ src/main_standalone.c $(COMMON) $(BF_CORE) $(PG_CORE) $(LIBS)
+$(BUILD)/nibbles-3d: src/main_standalone.c $(COMMON) $(HDRS) $(BF_CORE) $(PG_CORE) $(BUILD)/pg_physx.o | $(BUILD)
+	$(CC) $(CFLAGS) $(INCLUDES) -o $@ src/main_standalone.c $(COMMON) $(BF_CORE) $(PG_CORE) $(BUILD)/pg_physx.o $(LIBS)
 
-$(BUILD)/tetris-gilligan: src/main_standalone.c $(COMMON) $(HDRS) $(BF_CORE) $(PG_CORE) | $(BUILD)
-	$(CC) $(CFLAGS) $(INCLUDES) -o $@ src/main_standalone.c $(COMMON) $(BF_CORE) $(PG_CORE) $(LIBS)
+$(BUILD)/tetris-gilligan: src/main_standalone.c $(COMMON) $(HDRS) $(BF_CORE) $(PG_CORE) $(BUILD)/pg_physx.o | $(BUILD)
+	$(CC) $(CFLAGS) $(INCLUDES) -o $@ src/main_standalone.c $(COMMON) $(BF_CORE) $(PG_CORE) $(BUILD)/pg_physx.o $(LIBS)
 
 clean:
 	rm -rf $(BUILD)
