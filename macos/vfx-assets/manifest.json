@@ -107,5 +107,13 @@
       "replaces": "flipbooks JangaFX (kind 12 et 11)",
       "note": "Compte ProductionCrate. PNG RGBA, exactement 8 colonnes × 2 rangées. Passe devant les flipbooks CC0."
     }
-  ]
+  ],
+  "procedural_fallback": {
+    "when": "dropin/ en attente, fichier CC0 absent ou illisible",
+    "priority": ["dropin", "cc0", "procedural"],
+    "atlas": "Gélatine (wobble + bulles), gouttes (dôme), vomi et flaque (bruit organique), masques de particules. Si CC0 est chargé et le pack payant attend, 28 % du procédural est mélangé pour enrichir le détail sans changer la teinte.",
+    "flipbooks": "Feu et fumée 8×2 (1280×320) générés en mémoire si JangaFX et ProductionCrate manquent. Plus de pastille 1×1 silencieuse.",
+    "logging": "VfxSlots.swift écrit chaque chargement, chaque fichier illisible et chaque repli sur stderr (préfixe VFX:)."
+  },
+  "integrity": "python3 macos/verifier-assets.py"
 }
