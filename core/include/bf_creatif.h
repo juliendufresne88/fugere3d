@@ -1,0 +1,48 @@
+/*
+ * Chantier créatif : slogans, fins de partie vivantes, easter egg joual.
+ * N'altère ni les règles ni la physique. Chaînes stables, jamais NULL.
+ */
+#ifndef BF_CREATIF_H
+#define BF_CREATIF_H
+
+#include "bf_commentateur.h"
+#include "bf_succes.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define BF_JOUAL_GAP_MS 2500.0
+#define BF_JOUAL_CODE_MAX 8
+
+typedef struct BfJoualSecret {
+    char buf[BF_JOUAL_CODE_MAX];
+    int n;
+    double last_ms;
+    int joual;
+    int toggles;
+} BfJoualSecret;
+
+void bf_joual_reset(BfJoualSecret *s);
+/* Lettre A-Z ou a-z. Renvoie 1 si le mode vient de basculer. */
+int bf_joual_feed(BfJoualSecret *s, int letter, double now_ms);
+int bf_joual_actif(const BfJoualSecret *s);
+void bf_joual_set(BfJoualSecret *s, int on);
+const char *bf_joual_annonce(int actif);
+const char *bf_joual_code_fugeur(void);
+const char *bf_joual_code_joual(void);
+
+int bf_slogan_count(void);
+const char *bf_slogan(int index);
+int bf_ambiance_count(void);
+const char *bf_ambiance(int index);
+
+/* Titre de fin selon score, niveau, lignes, record. */
+const char *bf_over_titre(int score, int level, int lines, int best, int record_battu);
+const char *bf_over_sous_titre(int score, int level, int lines, int record_battu);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

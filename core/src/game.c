@@ -1156,13 +1156,16 @@ void bf_options_default(BfOptions *o) {
 
 int bf_options_load(const char *path, BfOptions *o) {
     FILE *f;
+    char line[128];
     char key[32];
     int val;
     bf_options_default(o);
     if (!path || !o) return 0;
     f = fopen(path, "r");
     if (!f) return 0;
-    while (fscanf(f, "%31s %d", key, &val) == 2) {
+    /* Ligne par ligne : une entrée illisible n'empêche plus de lire la suite. */
+    while (fgets(line, (int)sizeof(line), f)) {
+        if (sscanf(line, "%31s %d", key, &val) != 2) continue;
         if (!strcmp(key, "music")) o->music_on = val ? 1 : 0;
         else if (!strcmp(key, "style")) o->style = val;
         else if (!strcmp(key, "voice")) o->voice_on = val ? 1 : 0;
@@ -1180,12 +1183,29 @@ int bf_options_load(const char *path, BfOptions *o) {
 
 int bf_options_save(const char *path, const BfOptions *o) {
     FILE *f;
+    char tmp[1024];
+    int n;
     if (!path || !o) return 0;
-    f = fopen(path, "w");
+    n = snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+    if (n < 0 || (size_t)n >= sizeof(tmp)) {
+        f = fopen(path, "w");
+        if (!f) return 0;
+        if (fprintf(f, "music %d\nstyle %d\nvoice %d\nvolume %d\nfull %d\ncharacter %d\n", o->music_on, o->style, o->voice_on, o->volume,
+                    o->fullscreen, bf_clamp_character(o->selected_character)) < 0) {
+            fclose(f);
+            return 0;
+        }
+        return fclose(f) == 0;
+    }
+    f = fopen(tmp, "w");
     if (!f) return 0;
-    fprintf(f, "music %d\nstyle %d\nvoice %d\nvolume %d\nfull %d\ncharacter %d\n", o->music_on, o->style, o->voice_on, o->volume,
-            o->fullscreen, bf_clamp_character(o->selected_character));
-    fclose(f);
+    if (fprintf(f, "music %d\nstyle %d\nvoice %d\nvolume %d\nfull %d\ncharacter %d\n", o->music_on, o->style, o->voice_on, o->volume,
+                o->fullscreen, bf_clamp_character(o->selected_character)) < 0) {
+        fclose(f);
+        return 0;
+    }
+    if (fclose(f) != 0) return 0;
+    if (rename(tmp, path) != 0) return 0;
     return 1;
 }
 
@@ -1252,13 +1272,15 @@ void bf_scores_clear(BfScores *s) {
 
 int bf_scores_load(const char *path, BfScores *s) {
     FILE *f;
+    char line[128];
     char key[32];
     int val;
     bf_scores_clear(s);
     if (!path || !s) return 0;
     f = fopen(path, "r");
     if (!f) return 0;
-    while (fscanf(f, "%31s %d", key, &val) == 2) {
+    while (fgets(line, (int)sizeof(line), f)) {
+        if (sscanf(line, "%31s %d", key, &val) != 2) continue;
         if (!strcmp(key, "best")) {
             if (val > s->best) s->best = val;
         } else if (!strcmp(key, "score") && val > 0) {
@@ -1272,13 +1294,29 @@ int bf_scores_load(const char *path, BfScores *s) {
 
 int bf_scores_save(const char *path, const BfScores *s) {
     FILE *f;
-    int i;
+    char tmp[1024];
+    int i, n, direct = 0;
     if (!path || !s) return 0;
-    f = fopen(path, "w");
+    n = snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+    if (n < 0 || (size_t)n >= sizeof(tmp)) {
+        direct = 1;
+        f = fopen(path, "w");
+    } else {
+        f = fopen(tmp, "w");
+    }
     if (!f) return 0;
-    fprintf(f, "best %d\n", s->best);
-    for (i = 0; i < s->n && i < BF_SCORES_MAX; i++) fprintf(f, "score %d\n", s->entries[i]);
-    fclose(f);
+    if (fprintf(f, "best %d\n", s->best) < 0) {
+        fclose(f);
+        return 0;
+    }
+    for (i = 0; i < s->n && i < BF_SCORES_MAX; i++) {
+        if (fprintf(f, "score %d\n", s->entries[i]) < 0) {
+            fclose(f);
+            return 0;
+        }
+    }
+    if (fclose(f) != 0) return 0;
+    if (!direct && rename(tmp, path) != 0) return 0;
     return 1;
 }
 
@@ -1675,9 +1713,9 @@ void bf_title_chrome(float W, float H, BfTitleChrome *o) {
         titleW *= fit;
         titleH *= fit;
     }
-    /* Slogan compact (Julien, 2 déc. 2026, point 6) : 3 lignes serrées de 18 pt (pas 24 u),
-       la place libérée revient au logo 3D rotatif (broche), nettement agrandi (point 5). */
-    sloganH = 74.0f * u;
+    /* Slogan : 3 lignes de 18 pt entièrement sous le titre (la broche 3D
+       déborde un peu du cadre). Bande 8 + 26 + 26 + 28 = 88 u. */
+    sloganH = 88.0f * u;
     chrome = (12 + 24 + 48 + 36 + 34 + 16 + 46 + 12 + 40 + 16 + 48) * u;
     /* Grille 2x3 + noms : on réserve la place, quitte à réduire le logo. */
     minGrid = 180.0f * u;
@@ -1686,7 +1724,8 @@ void bf_title_chrome(float W, float H, BfTitleChrome *o) {
     total = titleH + sloganH + 8.0f * u + cardH;
     if (total > H - margin * 2.0f && titleH > 1.0f) {
         float maxTitle = (H - margin * 2.0f) - sloganH - 8.0f * u - cardH;
-        if (maxTitle < 56.0f * u) maxTitle = 56.0f * u;
+        /* Garder un titre lisible : le slogan se centre sur la carte, pas sur un logo écrasé. */
+        if (maxTitle < 72.0f * u) maxTitle = 72.0f * u;
         if (titleH > maxTitle) {
             float s = maxTitle / titleH;
             titleH = maxTitle;
@@ -1705,14 +1744,32 @@ void bf_title_chrome(float W, float H, BfTitleChrome *o) {
     o->title.y = top;
     o->title.w = titleW;
     o->title.h = titleH;
-    o->slogan0_y = o->title.y + o->title.h - 4.0f * u;
-    o->slogan1_y = o->title.y + o->title.h + 20.0f * u;
-    o->slogan2_y = o->title.y + o->title.h + 44.0f * u;
+    o->slogan0_y = o->title.y + o->title.h + 8.0f * u;
+    o->slogan1_y = o->slogan0_y + 26.0f * u;
+    o->slogan2_y = o->slogan0_y + 52.0f * u;
     o->card.x = (W - cardW) * 0.5f;
     o->card.y = o->title.y + o->title.h + sloganH + 8.0f * u;
     o->card.w = cardW;
     o->card.h = cardH;
     if (o->card.h < chrome + minGrid) o->card.h = chrome + minGrid;
+    if (o->card.y + o->card.h > H - margin) {
+        o->card.h = (H - margin) - o->card.y;
+        if (o->card.h < chrome + 80.0f * u) {
+            float need = chrome + 80.0f * u;
+            float shift = need - o->card.h;
+            o->card.h = need;
+            if (o->title.y - shift >= margin * 0.5f) {
+                o->title.y -= shift;
+                o->slogan0_y -= shift;
+                o->slogan1_y -= shift;
+                o->slogan2_y -= shift;
+                o->card.y -= shift;
+            }
+            if (o->card.y + o->card.h > H - margin)
+                o->card.h = (H - margin) - o->card.y;
+            if (o->card.h < 8.0f * u) o->card.h = 8.0f * u;
+        }
+    }
     y = o->card.y + 24.0f * u;
     o->hint_y = y;
     y += 24.0f * u;
