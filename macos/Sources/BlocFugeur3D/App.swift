@@ -276,7 +276,7 @@ final class GameView: MTKView {
         loadBfOptions()
         voiceWasOn = settings.voiceOn
         pushOptions()
-        creatif.brancher(dossierScores: bfScoresPath())
+        brancherCreatif()
         levels.apply(startLevel: settings.startLevel, game: game)
         installKeyBridge()
     }
@@ -695,7 +695,7 @@ final class GameView: MTKView {
         }
         if hostAudioHold == .externalApp { resumeHostAudioIfExternal() }
         if gilligan != nil { return }
-        creatif.nourrirTouche(event)
+        creatifTouche(event)
         if menuOkBlocked(), (event.keyCode == 36 || event.keyCode == 76 || event.keyCode == 49) {
             return
         }
@@ -1081,7 +1081,7 @@ final class GameView: MTKView {
         while bf_poll_event(game) != 0 {
             let type = bf_event_type(game)
             faces.note(type: type, a: bf_event_a(game), now: snap.time)
-            creatif.noterEvenement(game: game, type: type)
+            creatifEvenement(game: game, type: type)
             if type == BF_EVT_CLEAR {
                 let n = Int(bf_event_cell_count(game))
                 for i in 0..<n {
@@ -1171,15 +1171,12 @@ final class GameView: MTKView {
             width: Float(drawableSize.width), height: Float(drawableSize.height),
             pointScale: pointScale(), hover: hover, pressed: pressed, focus: focusId
         )
-        creatif.tic(game: game, dt: dt, phase: snap.phase)
-        creatif.decorer(&ui, largeur: Float(drawableSize.width), hauteur: Float(drawableSize.height),
-                        phase: snap.phase, score: snap.score, niveau: snap.level,
-                        lignes: snap.lines, record: snap.best)
+        creatifDecor(ui: &ui, game: game, snap: snap, dt: dt)
         lastUI = ui
         if snap.phase != lastPhase {
             if snap.phase == BF_PHASE_OVER {
                 saveBfScores()
-                creatif.sauver()
+                creatifSauverFin()
             }
             focusId = nil
             bf_game_set_focus(game, Int32(BF_HIT_NONE))
