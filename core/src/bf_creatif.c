@@ -1,0 +1,75 @@
+#include "bf_creatif.h"
+
+#include <string.h>
+
+static int letter_up(int letter) {
+    if (letter >= 'a' && letter <= 'z') return letter - 32;
+    return letter;
+}
+
+static int buf_eq(const BfJoualSecret *s, const char *code) {
+    int n, i;
+    if (!s || !code) return 0;
+    n = (int)strlen(code);
+    if (s->n < n) return 0;
+    for (i = 0; i < n; i++) {
+        if (s->buf[s->n - n + i] != code[i]) return 0;
+    }
+    return 1;
+}
+
+static void buf_push(BfJoualSecret *s, char ch) {
+    if (s->n < BF_JOUAL_CODE_MAX) {
+        s->buf[s->n++] = ch;
+        return;
+    }
+    memmove(s->buf, s->buf + 1, BF_JOUAL_CODE_MAX - 1);
+    s->buf[BF_JOUAL_CODE_MAX - 1] = ch;
+}
+
+void bf_joual_reset(BfJoualSecret *s) {
+    int joual, toggles;
+    if (!s) return;
+    joual = s->joual;
+    toggles = s->toggles;
+    memset(s, 0, sizeof(*s));
+    s->joual = joual;
+    s->toggles = toggles;
+}
+
+int bf_joual_feed(BfJoualSecret *s, int letter, double now_ms) {
+    int ch;
+    if (!s) return 0;
+    ch = letter_up(letter);
+    if (ch < 'A' || ch > 'Z') {
+        s->n = 0;
+        return 0;
+    }
+    if (s->n > 0 && (now_ms - s->last_ms) > BF_JOUAL_GAP_MS) s->n = 0;
+    buf_push(s, (char)ch);
+    s->last_ms = now_ms;
+    if (buf_eq(s, "FUGEUR") || buf_eq(s, "JOUAL")) {
+        s->joual = s->joual ? 0 : 1;
+        s->toggles++;
+        s->n = 0;
+        return 1;
+    }
+    return 0;
+}
+
+int bf_joual_actif(const BfJoualSecret *s) {
+    return (s && s->joual) ? 1 : 0;
+}
+
+void bf_joual_set(BfJoualSecret *s, int on) {
+    if (!s) return;
+    s->joual = on ? 1 : 0;
+}
+
+const char *bf_joual_annonce(int actif) {
+    return actif ? "Joual en feu: commentateur de chantier."
+                 : "Commentateur de chantier: ton de shop.";
+}
+
+const char *bf_joual_code_fugeur(void) { return "FUGEUR"; }
+const char *bf_joual_code_joual(void) { return "JOUAL"; }
