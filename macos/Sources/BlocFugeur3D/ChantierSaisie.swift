@@ -16,6 +16,7 @@ final class ChantierSaisie {
     private var wasB = false
     private var wasStart = false
     private var wasUp = false
+    private var wasHard = false
     private var lastPadHeld: UInt32 = 0
 
     func demarrer(host: ChantierHost) {
@@ -84,6 +85,7 @@ final class ChantierSaisie {
         wasB = view.padWasB
         wasStart = view.padWasStart
         wasUp = (view.padHeld & UInt32(BF_KEY_UP)) != 0
+        wasHard = (view.pulse & UInt32(BF_KEY_HARD)) != 0
         lastPadHeld = view.padHeld
     }
 
@@ -97,8 +99,18 @@ final class ChantierSaisie {
         lastPadHeld = tenu
         view.padHeld = 0
 
-        /* A est déjà traité par le poller d'App.swift : focus chantier + fire(focusId).
-           On ne reconfirme pas ici, sinon COMMENCER partirait deux fois. */
+        /* En phase PLAY, le poller Odin traite A / B / Haut comme des commandes de pièce.
+           Les overlays chantier (consignes, fin) doivent quand même les lire comme menu. */
+        if view.lastPhase == Int32(BF_PHASE_PLAY) {
+            let hard = (view.pulse & UInt32(BF_KEY_HARD)) != 0
+            if hard && !wasHard { host.deplacerFocus(dx: 0, dy: -1) }
+            wasHard = hard
+            if view.padWasA && !wasA { confirmer(host: host, view: view) }
+        } else {
+            /* Hors partie, A est déjà traité par App.swift : focus chantier + fire(focusId). */
+            wasHard = false
+        }
+
         let b = view.padWasB
         let start = view.padWasStart
         if b && !wasB { reculer(host: host, view: view) }
@@ -107,28 +119,19 @@ final class ChantierSaisie {
         wasB = b
         wasStart = start
         wasUp = false
+        view.pulse &= ~(UInt32(BF_KEY_ROT_CW) | UInt32(BF_KEY_ROT_CCW) | UInt32(BF_KEY_HARD) | UInt32(BF_KEY_OK))
     }
 
     private func appliquerJeu(view: GameView) {
-        /* Cartographie Odin en partie, reconstruite depuis l'état déjà lu par App.swift.
-           Haut devient chute rapide ; A / B deviennent les rotations. R1 / RT demandent
-           le crochet App.swift qui appelle appliquerCadreOdin. */
+        /* App.swift applique déjà la cartographie MacManetteBloc en partie.
+           On évite seulement qu'un focus HUD vole le A, sans retraduire A / B. */
         view.focusId = nil
-        var tenu = view.padHeld
-        let up = (tenu & UInt32(BF_KEY_UP)) != 0
-        tenu &= ~UInt32(BF_KEY_UP)
-        view.padHeld = tenu
-        if up && !wasUp { view.pulse |= UInt32(BF_KEY_HARD) }
-        wasUp = up
-
-        let a = view.padWasA
-        let b = view.padWasB
-        if a && !wasA { view.pulse |= UInt32(BF_KEY_ROT_CW) }
-        if b && !wasB { view.pulse |= UInt32(BF_KEY_ROT_CCW) }
-        wasA = a
-        wasB = b
+        wasA = view.padWasA
+        wasB = view.padWasB
         wasStart = view.padWasStart
-        lastPadHeld = tenu
+        wasUp = (view.padHeld & UInt32(BF_KEY_UP)) != 0
+        wasHard = (view.pulse & UInt32(BF_KEY_HARD)) != 0
+        lastPadHeld = view.padHeld
     }
 
     private func relacherBords(_ view: GameView) {
@@ -136,6 +139,7 @@ final class ChantierSaisie {
         wasB = view.padWasB
         wasStart = view.padWasStart
         wasUp = (view.padHeld & UInt32(BF_KEY_UP)) != 0
+        wasHard = (view.pulse & UInt32(BF_KEY_HARD)) != 0
         lastPadHeld = view.padHeld
     }
 
