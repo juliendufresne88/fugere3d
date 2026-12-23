@@ -277,6 +277,7 @@ final class GameView: MTKView {
         voiceWasOn = settings.voiceOn
         pushOptions()
         brancherCreatif()
+        brancherConfortMac()
         levels.apply(startLevel: settings.startLevel, game: game)
         installKeyBridge()
     }
@@ -326,6 +327,7 @@ final class GameView: MTKView {
     func saveBfOptions() {
         guard let game else { return }
         var o = BfOptions()
+        restaurerPleinEcranDansJeu()
         bf_game_read_options(game, &o)
         _ = bf_options_save(bfOptionsPath(), &o)
     }
@@ -696,6 +698,7 @@ final class GameView: MTKView {
         if hostAudioHold == .externalApp { resumeHostAudioIfExternal() }
         if gilligan != nil { return }
         creatifTouche(event)
+        if confortMacTouche(event) { return }
         if menuOkBlocked(), (event.keyCode == 36 || event.keyCode == 76 || event.keyCode == 49) {
             return
         }
@@ -1171,6 +1174,7 @@ final class GameView: MTKView {
             width: Float(drawableSize.width), height: Float(drawableSize.height),
             pointScale: pointScale(), hover: hover, pressed: pressed, focus: focusId
         )
+        pauseLisibleDecor(&ui, snap: snap)
         creatifDecor(ui: &ui, game: game, snap: snap, dt: dt)
         lastUI = ui
         if snap.phase != lastPhase {
@@ -1184,6 +1188,7 @@ final class GameView: MTKView {
         }
         lastPhase = snap.phase
         appliquerSilencePause(phase: snap.phase)
+        appliquerConfortMac()
         if hostAudioHold != .none {
             keepHostAudioSilent()
         } else if iceIntro?.active == true {
