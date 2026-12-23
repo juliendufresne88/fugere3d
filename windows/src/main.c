@@ -1,0 +1,336 @@
+/* Client Windows. Le cœur est blocfugeur.dll, chargé à côté de l'exe.
+   Boucle : fenêtre, souris, clavier, tick du cœur, rendu D3D11. */
+#include "blocfugeur.h"
+#include "platform.h"
+#include "audio_win.h"
+#include "pad_win.h"
+#include "creatif_win.h"
+
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <windowsx.h>
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static BfGame *g_game;
+static BfWinRenderer *g_ren;
+static BfView g_view;
+static int g_down[256];
+static int g_phase;
+static int g_mouse_x, g_mouse_y;
+static int g_click_id;
+static int g_tab_pulse;
+static int g_tab_dir;
+static int g_applied_full = -1;
+static int g_saved_over;
+static HWND g_hwnd;
+/* APPDATA + suffixe : plus large que MAX_PATH pour éviter la troncature. */
+#define BF_SAVE_PATH 1024
+static char g_opt_path[BF_SAVE_PATH];
+static char g_score_path[BF_SAVE_PATH];
+
+static void save_dir(char *out, int cap) {
+    const char *app = getenv("APPDATA");
+    int n;
+    if (app && app[0])
+        n = snprintf(out, (size_t)cap, "%s\\BlocFugeur3D", app);
+    else
+        n = snprintf(out, (size_t)cap, ".");
+    if (n < 0 || n >= cap) {
+        snprintf(out, (size_t)cap, ".");
+    }
+    CreateDirectoryA(out, NULL);
+}
+
+static void persist_load(void) {
+    BfOptions o;
+    BfScores s;
+    char dir[BF_SAVE_PATH];
+    int n_opt, n_sc;
+    save_dir(dir, BF_SAVE_PATH);
+    n_opt = snprintf(g_opt_path, sizeof(g_opt_path), "%s\\options.txt", dir);
+    n_sc = snprintf(g_score_path, sizeof(g_score_path), "%s\\scores.txt", dir);
+    if (n_opt < 0 || n_opt >= (int)sizeof(g_opt_path))
+        snprintf(g_opt_path, sizeof(g_opt_path), "options.txt");
+    if (n_sc < 0 || n_sc >= (int)sizeof(g_score_path))
+        snprintf(g_score_path, sizeof(g_score_path), "scores.txt");
+    bf_options_default(&o);
+    bf_options_load(g_opt_path, &o);
+    bf_game_apply_options(g_game, &o);
+    bf_scores_clear(&s);
+    bf_scores_load(g_score_path, &s);
+    bf_game_apply_scores(g_game, &s);
+}
+
+static void persist_save(void) {
+    BfOptions o;
+    BfScores s;
+    if (!g_game) return;
+    bf_game_read_options(g_game, &o);
+    bf_options_save(g_opt_path, &o);
+    bf_scores_clear(&s);
+    bf_game_read_best(g_game, &s);
+    bf_scores_save(g_score_path, &s);
+}
+
+static void toggle_music(void) {
+    if (!g_game) return;
+    bf_game_click(g_game, BF_HIT_MUSIC);
+    persist_save();
+}
+
+static uint32_t key_mask(void) {
+    uint32_t m = 0;
+    BfWinPadOut pad;
+    uint32_t now_ms;
+    int focused;
+    if (g_down[VK_LEFT] || g_down['A']) m |= BF_KEY_LEFT;
+    if (g_down[VK_RIGHT] || g_down['D']) m |= BF_KEY_RIGHT;
+    if (g_down[VK_DOWN] || g_down['S']) m |= BF_KEY_SOFT;
+    /* Haut / W / X : rotation horaire en partie, BF_KEY_UP au menu. */
+    if (g_down['X'] || g_down[VK_UP] || g_down['W']) m |= BF_KEY_ROT_CW;
+    if (g_down['Z']) m |= BF_KEY_ROT_CCW;
+    if (g_down[VK_UP] || g_down['W']) m |= BF_KEY_UP;
+    if (g_down[VK_SPACE]) {
+        if (g_phase == BF_PHASE_PLAY) m |= BF_KEY_HARD;
+        else m |= BF_KEY_OK;
+    }
+    if (g_down[VK_RETURN]) m |= BF_KEY_OK;
+    if (g_down[VK_ESCAPE]) m |= BF_KEY_BACK;
+    if (g_down['P']) m |= BF_KEY_PAUSE;
+    if (g_down['Q']) m |= BF_KEY_QUITMENU;
+    now_ms = GetTickCount();
+    focused = (g_hwnd && GetForegroundWindow() == g_hwnd) ? 1 : 0;
+    memset(&pad, 0, sizeof(pad));
+    bf_win_pad_poll(g_game, focused, now_ms, &pad);
+    m |= pad.keys;
+    if (pad.music_toggle) toggle_music();
+    return m;
+}
+
+static int hit_at(float x, float y) {
+    BfHit hits[96];
+    int n, i;
+    float W, H;
+    if (!g_game || !g_ren) return BF_HIT_NONE;
+    W = (float)bf_win_renderer_width(g_ren);
+    H = (float)bf_win_renderer_height(g_ren);
+    n = bf_ui_hits(g_game, W, H, hits, 96);
+    for (i = n - 1; i >= 0; i--) {
+        if (x >= hits[i].x && y >= hits[i].y &&
+            x < hits[i].x + hits[i].w && y < hits[i].y + hits[i].h)
+            return hits[i].id;
+    }
+    return BF_HIT_NONE;
+}
+
+static void apply_fullscreen_if_needed(void) {
+    int want;
+    if (!g_game || !g_ren) return;
+    bf_view(g_game, &g_view);
+    want = g_view.fullscreen ? 1 : 0;
+    if (want == g_applied_full) return;
+    bf_win_renderer_set_fullscreen(g_ren, want);
+    g_applied_full = want;
+}
+
+static LRESULT CALLBACK bf_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+    case WM_CLOSE:
+        persist_save();
+        DestroyWindow(hwnd);
+        return 0;
+    case WM_DESTROY:
+        PostQuitMessage(0);
+        return 0;
+    case WM_SIZE:
+        if (g_ren && wp != SIZE_MINIMIZED) {
+            int w = LOWORD(lp), h = HIWORD(lp);
+            bf_win_renderer_resize(g_ren, w, h);
+        }
+        return 0;
+    case WM_MOUSEMOVE:
+        g_mouse_x = GET_X_LPARAM(lp);
+        g_mouse_y = GET_Y_LPARAM(lp);
+        return 0;
+    case WM_LBUTTONDOWN:
+        g_mouse_x = GET_X_LPARAM(lp);
+        g_mouse_y = GET_Y_LPARAM(lp);
+        g_click_id = hit_at((float)g_mouse_x, (float)g_mouse_y);
+        if (g_click_id == BF_HIT_NONE && g_game)
+            bf_game_dropdown_outside_click(g_game);
+        SetCapture(hwnd);
+        return 0;
+    case WM_LBUTTONUP:
+        ReleaseCapture();
+        return 0;
+    case WM_KEYDOWN:
+    case WM_SYSKEYDOWN: {
+        unsigned vk = (unsigned)wp;
+        if (vk < 256) g_down[vk] = 1;
+        if (vk == VK_TAB && !(lp & (1 << 30))) {
+            g_tab_pulse = 1;
+            g_tab_dir = (GetKeyState(VK_SHIFT) & 0x8000) ? -1 : 1;
+        }
+        if (vk == VK_F11 && g_game) {
+            BfOptions o;
+            bf_game_read_options(g_game, &o);
+            o.fullscreen = o.fullscreen ? 0 : 1;
+            bf_game_apply_options(g_game, &o);
+        }
+        if ((vk == 'M') && !(lp & (1 << 30))) toggle_music();
+        return 0;
+    }
+    case WM_CHAR: {
+        unsigned ch = (unsigned)wp;
+        if (ch < 128) bf_win_creatif_letter((int)ch, (double)GetTickCount());
+        return 0;
+    }
+    case WM_KEYUP:
+    case WM_SYSKEYUP: {
+        unsigned vk = (unsigned)wp;
+        if (vk < 256) g_down[vk] = 0;
+        return 0;
+    }
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_PAINT: {
+        PAINTSTRUCT ps;
+        BeginPaint(hwnd, &ps);
+        EndPaint(hwnd, &ps);
+        return 0;
+    }
+    default:
+        break;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
+    WNDCLASSW wc;
+    HWND hwnd;
+    LARGE_INTEGER freq, now, t0;
+    uint32_t seed;
+    int quit_posted = 0;
+    (void)prev;
+    (void)cmd;
+
+    memset(&wc, 0, sizeof(wc));
+    wc.lpfnWndProc = bf_wndproc;
+    wc.hInstance = inst;
+    wc.hCursor = LoadCursor(NULL, IDC_ARROW);
+    wc.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
+    wc.lpszClassName = L"BlocFugeur3DWindow";
+    if (!RegisterClassW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return 1;
+
+    hwnd = CreateWindowExW(0, L"BlocFugeur3DWindow", L"Bloc-Fugeur 3D", WS_OVERLAPPEDWINDOW,
+                            CW_USEDEFAULT, CW_USEDEFAULT, 1280, 800,
+                            NULL, NULL, inst, NULL);
+    if (!hwnd) return 1;
+    g_hwnd = hwnd;
+    ShowWindow(hwnd, show ? show : SW_SHOW);
+    UpdateWindow(hwnd);
+
+    if (!bf_win_renderer_create(hwnd, &g_ren)) {
+        MessageBoxW(hwnd, L"Direct3D 11 indisponible.", L"Bloc-Fugeur 3D", MB_ICONERROR);
+        DestroyWindow(hwnd);
+        return 1;
+    }
+
+    QueryPerformanceFrequency(&freq);
+    QueryPerformanceCounter(&t0);
+    seed = (uint32_t)t0.QuadPart;
+    if (seed == 0) seed = 1;
+    g_game = bf_game_create(seed);
+    if (!g_game) {
+        bf_win_renderer_destroy(g_ren);
+        DestroyWindow(hwnd);
+        return 1;
+    }
+    persist_load();
+    {
+        char dir[BF_SAVE_PATH];
+        save_dir(dir, BF_SAVE_PATH);
+        bf_win_creatif_start(dir);
+    }
+    memset(g_down, 0, sizeof(g_down));
+    bf_win_pad_start();
+    bf_win_audio_start(g_game);
+    now = t0;
+    g_phase = BF_PHASE_TITLE;
+
+    for (;;) {
+        MSG msg;
+        LARGE_INTEGER t1;
+        double dt_ms;
+        int dt, hover;
+        uint32_t keys;
+        float dt_sec;
+        while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) {
+            if (msg.message == WM_QUIT) {
+                quit_posted = 1;
+                break;
+            }
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        if (quit_posted) break;
+
+        QueryPerformanceCounter(&t1);
+        dt_ms = (double)(t1.QuadPart - now.QuadPart) * 1000.0 / (double)freq.QuadPart;
+        now = t1;
+        if (dt_ms < 0.0) dt_ms = 0.0;
+        if (dt_ms > 50.0) dt_ms = 50.0;
+        dt = (int)dt_ms;
+        if (dt < 1) dt = 1;
+        dt_sec = (float)dt_ms / 1000.0f;
+
+        hover = hit_at((float)g_mouse_x, (float)g_mouse_y);
+        bf_game_hover(g_game, hover);
+        if (g_click_id != BF_HIT_NONE) {
+            bf_game_click(g_game, g_click_id);
+            g_click_id = BF_HIT_NONE;
+        }
+        if (g_tab_pulse) {
+            bf_game_focus_step(g_game, (float)bf_win_renderer_width(g_ren),
+                               (float)bf_win_renderer_height(g_ren), g_tab_dir);
+            g_tab_pulse = 0;
+        }
+
+        keys = key_mask();
+        bf_game_tick(g_game, keys, dt);
+        /* Même fil que le tick : le cœur exige bf_audio_render ici. */
+        bf_win_audio_pump(g_game);
+        if (bf_game_wants_quit(g_game)) {
+            persist_save();
+            DestroyWindow(hwnd);
+            continue;
+        }
+        bf_view(g_game, &g_view);
+        g_phase = g_view.phase;
+        bf_win_creatif_tick(g_game, dt_sec, g_phase);
+        apply_fullscreen_if_needed();
+        if (g_view.phase == BF_PHASE_OVER) {
+            if (!g_saved_over) {
+                persist_save();
+                g_saved_over = 1;
+            }
+        } else {
+            g_saved_over = 0;
+        }
+        bf_win_renderer_frame(g_ren, g_game, &g_view, dt_sec);
+    }
+
+    persist_save();
+    bf_win_creatif_stop();
+    bf_win_audio_stop();
+    bf_win_pad_stop();
+    bf_game_destroy(g_game);
+    g_game = NULL;
+    bf_win_renderer_destroy(g_ren);
+    g_ren = NULL;
+    g_hwnd = NULL;
+    return 0;
+}

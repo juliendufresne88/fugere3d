@@ -4,5 +4,6 @@
   "status": "en attente du compte de Julien",
   "drop": ["fire-flipbook.png", "smoke-flipbook.png"],
   "layout": "PNG RGBA, 8 colonnes × 2 rangées",
-  "effect": "Remplace les flipbooks feu (kind 12) et fumée (kind 11) bakés depuis les VDB JangaFX. La braise et le blanc du jeu restent les teintes."
+  "effect": "Remplace les flipbooks feu (kind 12) et fumée (kind 11) bakés depuis les VDB JangaFX. La braise et le blanc du jeu restent les teintes.",
+  "fallback": "En attendant le dépôt : flipbooks JangaFX CC0, sinon flipbooks procéduraux 8×2 (feu, fumée). Voir manifest.json."
 }
