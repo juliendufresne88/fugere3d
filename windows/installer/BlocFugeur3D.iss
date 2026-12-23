@@ -37,6 +37,9 @@ Name: "desktopicon"; Description: "Créer un raccourci sur le Bureau"; GroupDesc
 Source: "..\..\dist\Bloc-Fugeur-3D-win64\BlocFugeur3D.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\Bloc-Fugeur-3D-win64\blocfugeur.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\Bloc-Fugeur-3D-win64\LISEZMOI.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\dist\Bloc-Fugeur-3D-win64\LiberationSans-Regular.ttf"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\dist\Bloc-Fugeur-3D-win64\LiberationSans-Bold.ttf"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\dist\Bloc-Fugeur-3D-win64\LICENSE-Liberation.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

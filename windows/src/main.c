@@ -4,6 +4,7 @@
 #include "platform.h"
 #include "audio_win.h"
 #include "pad_win.h"
+#include "creatif_win.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -182,6 +183,11 @@ static LRESULT CALLBACK bf_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if ((vk == 'M') && !(lp & (1 << 30))) toggle_music();
         return 0;
     }
+    case WM_CHAR: {
+        unsigned ch = (unsigned)wp;
+        if (ch < 128) bf_win_creatif_letter((int)ch, (double)GetTickCount());
+        return 0;
+    }
     case WM_KEYUP:
     case WM_SYSKEYUP: {
         unsigned vk = (unsigned)wp;
@@ -244,6 +250,11 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
         return 1;
     }
     persist_load();
+    {
+        char dir[BF_SAVE_PATH];
+        save_dir(dir, BF_SAVE_PATH);
+        bf_win_creatif_start(dir);
+    }
     memset(g_down, 0, sizeof(g_down));
     bf_win_pad_start();
     bf_win_audio_start(g_game);
@@ -299,6 +310,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
         }
         bf_view(g_game, &g_view);
         g_phase = g_view.phase;
+        bf_win_creatif_tick(g_game, dt_sec, g_phase);
         apply_fullscreen_if_needed();
         if (g_view.phase == BF_PHASE_OVER) {
             if (!g_saved_over) {
@@ -312,6 +324,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     }
 
     persist_save();
+    bf_win_creatif_stop();
     bf_win_audio_stop();
     bf_win_pad_stop();
     bf_game_destroy(g_game);

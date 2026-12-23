@@ -65,6 +65,11 @@ archive_aside "$ZIP"
 mkdir -p "$STAGE"
 cp "$EXE" "$STAGE/BlocFugeur3D.exe"
 cp "$DLL" "$STAGE/blocfugeur.dll"
+mkdir -p "$STAGE/fonts"
+cp "$ROOT/windows/fonts/LiberationSans-Regular.ttf" "$STAGE/LiberationSans-Regular.ttf"
+cp "$ROOT/windows/fonts/LiberationSans-Bold.ttf" "$STAGE/LiberationSans-Bold.ttf"
+cp "$ROOT/windows/fonts/LICENSE-Liberation.txt" "$STAGE/LICENSE-Liberation.txt"
+cp "$ROOT/windows/fonts/LiberationSans-Regular.ttf" "$STAGE/fonts/LiberationSans-Regular.ttf"
 if [ -f "$ROOT/windows/installer/BlocFugeur3D.iss" ]; then
     cp "$ROOT/windows/installer/BlocFugeur3D.iss" "$STAGE/BlocFugeur3D.iss"
 fi
@@ -83,6 +88,9 @@ Start pause, Y musique.
 Souris : boutons cliquables. Tab : focus clavier.
 Audio : XAudio2 branché sur la synthèse du cœur. Sans périphérique, le jeu
 reste jouable en silence. En pause, la sortie est coupée.
+Police : Liberation Sans (LiberationSans-Regular.ttf à côté de l'exe).
+Titre : rendu 3D coloré en briques, fumée et explosion jaune conservées.
+Codes secrets : FUGEUR et JOUAL.
 
 Installeur : compiler windows/installer/BlocFugeur3D.iss avec Inno Setup.
 EOF

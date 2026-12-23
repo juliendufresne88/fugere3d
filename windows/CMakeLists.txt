@@ -67,7 +67,9 @@ add_executable(BlocFugeur3D WIN32
     src/renderer_d3d11.c
     src/hud.c
     src/audio_win.c
-    src/pad_win.c)
+    src/pad_win.c
+    src/font_win.c
+    src/creatif_win.c)
 
 target_include_directories(BlocFugeur3D PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../core/include
@@ -92,6 +94,17 @@ add_custom_command(TARGET BlocFugeur3D POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${BF_DLL}"
         "$<TARGET_FILE_DIR:BlocFugeur3D>"
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/fonts"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/fonts/LiberationSans-Regular.ttf"
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/LiberationSans-Regular.ttf"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/fonts/LiberationSans-Bold.ttf"
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/LiberationSans-Bold.ttf"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/fonts/LICENSE-Liberation.txt"
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/LICENSE-Liberation.txt"
     VERBATIM)
 
 string(STRIP "${BF_EXPORT_COUNT}" BF_EXPORT_COUNT)

@@ -1,6 +1,8 @@
 /* Rendu Direct3D 11 : puits 3D, pièces, fantôme, aperçu, HUD, effets. */
 #include "platform.h"
 #include "hud.h"
+#include "font_win.h"
+#include "creatif_win.h"
 
 #define COBJMACROS
 #define CINTERFACE
@@ -55,6 +57,9 @@ struct BfWinRenderer {
     ID3D11RasterizerState *rs_solid, *rs_ui;
     ID3D11DepthStencilState *dss_on, *dss_off, *dss_read;
     ID3D11BlendState *blend_off, *blend_on;
+    ID3D11Texture2D *font_tex;
+    ID3D11ShaderResourceView *font_srv;
+    ID3D11SamplerState *font_samp;
     int cube_count;
     BfFly flies[MAX_FLIES];
     int fly_n;
@@ -94,16 +99,21 @@ static const char kShader3D[] =
 
 static const char kShaderUI[] =
     "cbuffer UiCB : register(b0) { float4 screen; };\n"
+    "Texture2D fontTex : register(t0);\n"
+    "SamplerState fontSamp : register(s0);\n"
     "struct VSIn { float2 pos : POSITION; float2 uv : TEXCOORD0; float4 col : COLOR; };\n"
-    "struct VSOut { float4 pos : SV_POSITION; float4 col : COLOR; };\n"
+    "struct VSOut { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float4 col : COLOR; };\n"
     "VSOut vs_main(VSIn i) {\n"
     "  VSOut o;\n"
     "  o.pos.x = i.pos.x / screen.x * 2.0 - 1.0;\n"
     "  o.pos.y = 1.0 - i.pos.y / screen.y * 2.0;\n"
     "  o.pos.z = 0.0; o.pos.w = 1.0;\n"
-    "  o.col = i.col; return o;\n"
+    "  o.uv = i.uv; o.col = i.col; return o;\n"
     "}\n"
-    "float4 ps_main(VSOut i) : SV_TARGET { return i.col; }\n";
+    "float4 ps_main(VSOut i) : SV_TARGET {\n"
+    "  float4 t = fontTex.Sample(fontSamp, i.uv);\n"
+    "  return float4(i.col.rgb * t.rgb, i.col.a * t.a);\n"
+    "}\n";
 
 static int compile_shader(const char *src, const char *entry, const char *target, ID3DBlob **blob) {
     ID3DBlob *err = NULL;
@@ -157,6 +167,48 @@ static ID3D11Buffer *make_cb(ID3D11Device *dev, UINT bytes) {
     bd.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
     if (FAILED(ID3D11Device_CreateBuffer(dev, &bd, NULL, &b))) return NULL;
     return b;
+}
+
+static int create_font_atlas(BfWinRenderer *r) {
+    D3D11_TEXTURE2D_DESC td;
+    D3D11_SUBRESOURCE_DATA init;
+    D3D11_SAMPLER_DESC sd;
+    D3D11_SHADER_RESOURCE_VIEW_DESC sv;
+    unsigned char white[4] = {255, 255, 255, 255};
+    const unsigned char *pix;
+    int w = 1, h = 1;
+    bf_win_font_init();
+    pix = bf_win_font_ready() ? bf_win_font_pixels() : white;
+    if (bf_win_font_ready()) {
+        w = BF_WIN_FONT_ATLAS;
+        h = BF_WIN_FONT_ATLAS;
+    }
+    memset(&td, 0, sizeof(td));
+    td.Width = (UINT)w;
+    td.Height = (UINT)h;
+    td.MipLevels = 1;
+    td.ArraySize = 1;
+    td.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    td.SampleDesc.Count = 1;
+    td.Usage = D3D11_USAGE_IMMUTABLE;
+    td.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+    memset(&init, 0, sizeof(init));
+    init.pSysMem = pix;
+    init.SysMemPitch = (UINT)(w * 4);
+    if (FAILED(ID3D11Device_CreateTexture2D(r->dev, &td, &init, &r->font_tex))) return 0;
+    memset(&sv, 0, sizeof(sv));
+    sv.Format = td.Format;
+    sv.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+    sv.Texture2D.MipLevels = 1;
+    if (FAILED(ID3D11Device_CreateShaderResourceView(r->dev, (ID3D11Resource *)r->font_tex, &sv, &r->font_srv)))
+        return 0;
+    memset(&sd, 0, sizeof(sd));
+    sd.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+    sd.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
+    sd.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
+    sd.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+    sd.MaxLOD = D3D11_FLOAT32_MAX;
+    return SUCCEEDED(ID3D11Device_CreateSamplerState(r->dev, &sd, &r->font_samp));
 }
 
 static void upload_cb(ID3D11DeviceContext *ctx, ID3D11Buffer *buf, const void *data, UINT bytes) {
@@ -338,8 +390,14 @@ int bf_win_renderer_create(HWND hwnd, BfWinRenderer **out) {
     bl.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
     ID3D11Device_CreateBlendState(r->dev, &bl, &r->blend_on);
 
+    if (!create_font_atlas(r)) {
+        bf_win_renderer_destroy(r);
+        return 0;
+    }
+
     if (!r->vs3d || !r->ps3d || !r->vsui || !r->psui || !r->lay3d || !r->layui ||
-        !r->cb_frame || !r->cb_obj || !r->cb_ui || !r->vb_ui || !r->hud) {
+        !r->cb_frame || !r->cb_obj || !r->cb_ui || !r->vb_ui || !r->hud ||
+        !r->font_srv || !r->font_samp) {
         bf_win_renderer_destroy(r);
         return 0;
     }
@@ -355,8 +413,12 @@ void bf_win_renderer_destroy(BfWinRenderer *r) {
     }
     if (r->swap && r->fullscreen)
         IDXGISwapChain_SetFullscreenState(r->swap, FALSE, NULL);
+    SAFE_RELEASE(r->font_samp);
+    SAFE_RELEASE(r->font_srv);
+    SAFE_RELEASE(r->font_tex);
     SAFE_RELEASE(r->blend_on);
     SAFE_RELEASE(r->blend_off);
+    bf_win_font_shutdown();
     SAFE_RELEASE(r->dss_off);
     SAFE_RELEASE(r->dss_read);
     SAFE_RELEASE(r->dss_on);
@@ -459,6 +521,7 @@ static void spawn_clear(BfWinRenderer *r, BfGame *g) {
 static void step_fx(BfWinRenderer *r, BfGame *g, float dt) {
     int ev, i, w = 0;
     while ((ev = bf_poll_event(g)) != 0) {
+        bf_win_creatif_event(g, bf_event_type(g));
         if (bf_event_type(g) == BF_EVT_CLEAR) spawn_clear(r, g);
         (void)ev;
     }
@@ -668,6 +731,150 @@ static void draw_intro_actor(BfWinRenderer *r, const BfView *view) {
     }
 }
 
+static void draw_title_logo_3d(BfWinRenderer *r, const BfView *view) {
+    static BfArtRect art[BF_TITLE_ART_MAX];
+    BfTitleChrome tc;
+    FrameCB fc;
+    D3D11_VIEWPORT vp;
+    float aw = 0, ah = 0, sx, rotateX, c, s, floatY;
+    float eye[3] = {0.0f, 0.35f, 11.4f};
+    float target[3] = {0.0f, 0.0f, 0.0f};
+    float up[3] = {0.0f, 1.0f, 0.0f};
+    float viewM[16], proj[16], vpm[16];
+    int n, i;
+    if (!view || view->phase != BF_PHASE_TITLE) return;
+    bf_title_chrome((float)r->width, (float)r->height, &tc);
+    if (tc.title.w < 8.0f || tc.title.h < 8.0f) return;
+    bf_title_art_size(&aw, &ah);
+    if (aw < 1.0f) aw = BF_TITLE_ART_W;
+    if (ah < 1.0f) ah = BF_TITLE_ART_H;
+    n = bf_title_art(view->time_sec, art, BF_TITLE_ART_MAX);
+    sx = 19.5f / aw;
+    rotateX = 0.62f + view->time_sec * 0.45f;
+    c = cosf(rotateX);
+    s = sinf(rotateX);
+    floatY = sinf(view->time_sec * 0.9f) * 0.12f;
+
+    bf_mat4_perspective(proj, 32.0f, tc.title.w / tc.title.h, 0.12f, 80.0f);
+    bf_mat4_look_at(viewM, eye, target, up);
+    bf_mat4_mul(vpm, proj, viewM);
+    memset(&fc, 0, sizeof(fc));
+    memcpy(fc.viewProj, vpm, sizeof(vpm));
+    fc.lightDir[0] = -0.35f;
+    fc.lightDir[1] = -0.82f;
+    fc.lightDir[2] = -0.45f;
+    fc.fillDir[0] = 0.55f;
+    fc.fillDir[1] = -0.25f;
+    fc.fillDir[2] = -0.40f;
+    fc.cameraPos[0] = eye[0];
+    fc.cameraPos[1] = eye[1];
+    fc.cameraPos[2] = eye[2];
+    fc.ambient[0] = 0.34f;
+    fc.ambient[1] = 0.32f;
+    fc.ambient[2] = 0.30f;
+    fc.lightColor[0] = 0.96f;
+    fc.lightColor[1] = 0.92f;
+    fc.lightColor[2] = 0.84f;
+    upload_cb(r->ctx, r->cb_frame, &fc, (UINT)sizeof(fc));
+
+    vp.TopLeftX = tc.title.x;
+    vp.TopLeftY = tc.title.y;
+    vp.Width = tc.title.w;
+    vp.Height = tc.title.h;
+    vp.MinDepth = 0;
+    vp.MaxDepth = 1;
+    ID3D11DeviceContext_RSSetViewports(r->ctx, 1, &vp);
+    ID3D11DeviceContext_ClearDepthStencilView(r->ctx, r->dsv, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
+    ID3D11DeviceContext_OMSetBlendState(r->ctx, r->blend_on, NULL, 0xffffffff);
+    ID3D11DeviceContext_OMSetDepthStencilState(r->ctx, r->dss_on, 0);
+
+    for (i = 0; i < n; i++) {
+        float x, y, z, yr, zr, bw, bh, bd, rgb[3], cxArt, chroma, luma;
+        float m[16];
+        int brick = 0;
+        const BfArtRect *q = &art[i];
+        x = (q->x + q->w * 0.5f - aw * 0.5f) * sx;
+        y = (ah * 0.5f - (q->y + q->h * 0.5f)) * sx + floatY;
+        z = ((float)i / (float)(n > 0 ? n : 1) - 0.5f) * 0.9f;
+        yr = y * c - z * s;
+        zr = y * s + z * c;
+        y = yr;
+        z = zr;
+        bw = q->w * sx;
+        bh = q->h * sx;
+        if (bw < 0.045f) bw = 0.045f;
+        if (bh < 0.045f) bh = 0.045f;
+        bd = 0.62f;
+        rgb[0] = q->r;
+        rgb[1] = q->g;
+        rgb[2] = q->b;
+        cxArt = q->x + q->w * 0.5f;
+        /* BLOC : lettres blanches opaques -> briques colorées. Fumée et jaune conservés. */
+        if (q->a >= 0.95f && cxArt < 140.0f && rgb[0] > 0.97f && rgb[1] > 0.97f && rgb[2] > 0.97f) {
+            int li = (int)((cxArt - 8.0f) / 33.6f);
+            static const float pop[4][3] = {
+                {1.00f, 0.16f, 0.10f},
+                {1.00f, 0.52f, 0.04f},
+                {0.12f, 0.46f, 1.00f},
+                {0.92f, 0.18f, 0.86f}
+            };
+            if (li < 0) li = 0;
+            if (li > 3) li = 3;
+            rgb[0] = pop[li][0];
+            rgb[1] = pop[li][1];
+            rgb[2] = pop[li][2];
+            brick = 1;
+        } else if (fabsf(rgb[0] - 0.96f) < 0.006f && fabsf(rgb[1] - 0.96f) < 0.006f &&
+                   fabsf(rgb[2] - 0.98f) < 0.006f && q->a > 0.6f && q->a < 0.8f) {
+            rgb[0] = 1.0f;
+            rgb[1] = 0.86f;
+            rgb[2] = 0.36f;
+        }
+        chroma = rgb[0] > rgb[1] ? rgb[0] : rgb[1];
+        if (rgb[2] > chroma) chroma = rgb[2];
+        luma = rgb[0] < rgb[1] ? rgb[0] : rgb[1];
+        if (rgb[2] < luma) luma = rgb[2];
+        chroma -= luma;
+        if (chroma >= 0.18f) {
+            float yv = rgb[0] * 0.30f + rgb[1] * 0.59f + rgb[2] * 0.11f;
+            rgb[0] = yv + (rgb[0] - yv) * 1.28f;
+            rgb[1] = yv + (rgb[1] - yv) * 1.28f;
+            rgb[2] = yv + (rgb[2] - yv) * 1.28f;
+            if (rgb[0] > 1.0f) rgb[0] = 1.0f;
+            if (rgb[1] > 1.0f) rgb[1] = 1.0f;
+            if (rgb[2] > 1.0f) rgb[2] = 1.0f;
+            if (rgb[0] < 0.0f) rgb[0] = 0.0f;
+            if (rgb[1] < 0.0f) rgb[1] = 0.0f;
+            if (rgb[2] < 0.0f) rgb[2] = 0.0f;
+        }
+        if (brick) {
+            float seg = bh * 2.0f;
+            int nb, k, rowOdd;
+            if (seg < 0.06f) seg = 0.06f;
+            nb = (int)(bw / seg + 0.5f);
+            if (nb < 1) nb = 1;
+            rowOdd = ((int)(q->y / 5.6f + 0.5f) & 1) == 1;
+            for (k = 0; k < nb; k++) {
+                float lw = bw / (float)nb;
+                float lx = x - bw * 0.5f + lw * ((float)k + 0.5f);
+                int alt = ((k & 1) == 1) != rowOdd;
+                float tint = alt ? 0.82f : 1.0f;
+                bf_mat4_trs(m, lx, y, z, rotateX, 0, 0, lw * 0.90f, bh * 0.86f, bd);
+                draw_cube(r, m, rgb[0] * tint, rgb[1] * tint, rgb[2] * tint, 1.0f, 0, 0);
+            }
+            continue;
+        }
+        bf_mat4_trs(m, x, y, z, rotateX, 0, 0, bw, bh, bd);
+        draw_cube(r, m, rgb[0], rgb[1], rgb[2], q->a, chroma < 0.18f ? 1 : 0, 0);
+    }
+
+    vp.TopLeftX = 0;
+    vp.TopLeftY = 0;
+    vp.Width = (float)r->width;
+    vp.Height = (float)r->height;
+    ID3D11DeviceContext_RSSetViewports(r->ctx, 1, &vp);
+}
+
 static void draw_hud(BfWinRenderer *r, BfGame *g, const BfView *view) {
     int nv;
     UINT stride = (UINT)sizeof(BfHudVert), offset = 0;
@@ -705,6 +912,8 @@ static void draw_hud(BfWinRenderer *r, BfGame *g, const BfView *view) {
     ID3D11DeviceContext_VSSetShader(r->ctx, r->vsui, NULL, 0);
     ID3D11DeviceContext_PSSetShader(r->ctx, r->psui, NULL, 0);
     ID3D11DeviceContext_VSSetConstantBuffers(r->ctx, 0, 1, &r->cb_ui);
+    ID3D11DeviceContext_PSSetShaderResources(r->ctx, 0, 1, &r->font_srv);
+    ID3D11DeviceContext_PSSetSamplers(r->ctx, 0, 1, &r->font_samp);
     ID3D11DeviceContext_Draw(r->ctx, (UINT)nv, 0);
 }
 
@@ -765,6 +974,7 @@ void bf_win_renderer_frame(BfWinRenderer *r, BfGame *g, const BfView *view, floa
     ID3D11DeviceContext_OMSetBlendState(r->ctx, r->blend_off, NULL, 0xffffffff);
     ID3D11DeviceContext_OMSetDepthStencilState(r->ctx, r->dss_on, 0);
     draw_next(r, view);
+    draw_title_logo_3d(r, view);
     draw_hud(r, g, view);
 
     IDXGISwapChain_Present(r->swap, 1, 0);

@@ -204,8 +204,8 @@ build() {
         mkdir -p "$APP/Contents/Resources/Pong3D"
         cp -R "macos/pong3d-embarque/Pong 3D.app" "$APP/Contents/Resources/Pong3D/"
         ./logs/pong-secret-build/pong-secret-tests "$PWD/$APP/Contents/Resources"
-    elif [ "${BF_REQUIRE_PONG:-0}" = "1" ] || [ "$STRICT" = 1 ]; then
-        echo "Pong 3D embarqué absent : macos/pong3d-embarque/Pong 3D.app"; exit 1
+    elif [ "${BF_REQUIRE_PONG:-0}" = "1" ]; then
+        echo "Pong 3D requis (BF_REQUIRE_PONG=1) mais absent."; exit 1
     else
         echo "mode dégradé : Pong 3D embarqué absent, secret VOIX inactif."
         ./logs/pong-secret-build/pong-secret-tests

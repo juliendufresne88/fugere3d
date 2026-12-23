@@ -113,3 +113,4 @@ jobs:
           cmake --build windows/build --config Release --parallel
           test -f windows/build/bin/BlocFugeur3D.exe
           test -f windows/build/bin/blocfugeur.dll
+          test -f windows/build/bin/LiberationSans-Regular.ttf
