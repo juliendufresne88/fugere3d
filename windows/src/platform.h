@@ -21,6 +21,12 @@ int bf_win_renderer_height(const BfWinRenderer *r);
 /* Avance les effets (vols de blocs, particules) puis dessine scène + HUD. */
 void bf_win_renderer_frame(BfWinRenderer *r, BfGame *g, const BfView *view, float dt_sec);
 
+/* Évènement déjà lu par le client (CLEAR → vols de blocs). */
+void bf_win_renderer_event(BfWinRenderer *r, BfGame *g);
+
+/* Atlas RGBA de Liberation Sans, ou NULL si la police bitmap reste active. */
+int bf_win_renderer_set_font(BfWinRenderer *r, const unsigned char *rgba, int w, int h);
+
 /* Plein écran exclusif DXGI, ou retour fenêtré. */
 int bf_win_renderer_set_fullscreen(BfWinRenderer *r, int on);
 

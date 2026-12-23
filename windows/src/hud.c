@@ -1,5 +1,7 @@
-/* HUD et écrans Windows : mise en page du cœur (chrome + hits), police bitmap. */
+/* HUD et écrans Windows : mise en page du cœur (chrome + hits).
+   Texte : Liberation Sans si l'atlas est prêt, sinon police bitmap du cœur. */
 #include "hud.h"
+#include "font_win.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -28,12 +30,13 @@ static void emit(float x, float y, float u, float v, float r, float g, float b, 
 
 static void quad(float x, float y, float w, float h, float r, float g, float b, float a) {
     if (w <= 0.0f || h <= 0.0f || a <= 0.0f) return;
-    emit(x, y, 0, 0, r, g, b, a);
-    emit(x + w, y, 1, 0, r, g, b, a);
-    emit(x + w, y + h, 1, 1, r, g, b, a);
-    emit(x, y, 0, 0, r, g, b, a);
-    emit(x + w, y + h, 1, 1, r, g, b, a);
-    emit(x, y + h, 0, 1, r, g, b, a);
+    /* u < 0 : aplat, pas d'échantillon de police. */
+    emit(x, y, -1, 0, r, g, b, a);
+    emit(x + w, y, -1, 0, r, g, b, a);
+    emit(x + w, y + h, -1, 0, r, g, b, a);
+    emit(x, y, -1, 0, r, g, b, a);
+    emit(x + w, y + h, -1, 0, r, g, b, a);
+    emit(x, y + h, -1, 0, r, g, b, a);
 }
 
 static void frame_rect(float x, float y, float w, float h, float t,
@@ -50,6 +53,7 @@ static float glyph_advance(float scale) { return 9.0f * scale; }
 static float text_width(const char *s, float scale) {
     float w = 0.0f;
     const char *p = s ? s : "";
+    if (bf_win_font_ready()) return bf_win_font_width(s, scale);
     while (*p) {
         uint32_t cp = bf_utf8_next(&p);
         if (!cp) break;
@@ -61,7 +65,7 @@ static float text_width(const char *s, float scale) {
 static void draw_text(float x, float y, float scale, const char *s,
                       float r, float g, float b, float maxw, int center) {
     const char *p;
-    float tw, cx, px, py, cell;
+    float tw, cx, px, py, cell, baseline;
     uint8_t rows[8];
     int row, col;
     if (!s) s = "";
@@ -75,6 +79,36 @@ static void draw_text(float x, float y, float scale, const char *s,
     cx = x;
     if (center && maxw > 1.0f) cx = x + (maxw - tw) * 0.5f;
     p = s;
+    if (bf_win_font_ready()) {
+        baseline = y + bf_win_font_ascent(scale);
+        while (*p) {
+            uint32_t cp = bf_utf8_next(&p);
+            float xoff, yoff, gw, gh, adv, u0, v0, u1, v1;
+            if (!cp) break;
+            if (bf_win_font_glyph(cp, scale, &xoff, &yoff, &gw, &gh, &adv, &u0, &v0, &u1, &v1) &&
+                gw > 0.2f && gh > 0.2f) {
+                px = cx + xoff;
+                py = baseline + yoff;
+                emit(px, py, u0, v0, r, g, b, 1.0f);
+                emit(px + gw, py, u1, v0, r, g, b, 1.0f);
+                emit(px + gw, py + gh, u1, v1, r, g, b, 1.0f);
+                emit(px, py, u0, v0, r, g, b, 1.0f);
+                emit(px + gw, py + gh, u1, v1, r, g, b, 1.0f);
+                emit(px, py + gh, u0, v1, r, g, b, 1.0f);
+            } else {
+                float adv2 = 0.0f;
+                bf_win_font_glyph(cp, scale, NULL, NULL, NULL, NULL, &adv2, NULL, NULL, NULL, NULL);
+                cx += adv2;
+                continue;
+            }
+            {
+                float adv2 = 0.0f;
+                bf_win_font_glyph(cp, scale, NULL, NULL, NULL, NULL, &adv2, NULL, NULL, NULL, NULL);
+                cx += adv2;
+            }
+        }
+        return;
+    }
     cell = scale;
     while (*p) {
         uint32_t cp = bf_utf8_next(&p);
@@ -184,12 +218,12 @@ static void draw_title_art(const BfRect *box, float t, float accent[3]) {
 static void draw_art_quads(const BfArtQuad *q, int n) {
     int i;
     for (i = 0; i < n; i++) {
-        emit(q[i].x[0], q[i].y[0], 0, 0, q[i].r, q[i].g, q[i].b, q[i].a);
-        emit(q[i].x[1], q[i].y[1], 1, 0, q[i].r, q[i].g, q[i].b, q[i].a);
-        emit(q[i].x[2], q[i].y[2], 1, 1, q[i].r, q[i].g, q[i].b, q[i].a);
-        emit(q[i].x[0], q[i].y[0], 0, 0, q[i].r, q[i].g, q[i].b, q[i].a);
-        emit(q[i].x[2], q[i].y[2], 1, 1, q[i].r, q[i].g, q[i].b, q[i].a);
-        emit(q[i].x[3], q[i].y[3], 0, 1, q[i].r, q[i].g, q[i].b, q[i].a);
+        emit(q[i].x[0], q[i].y[0], -1, 0, q[i].r, q[i].g, q[i].b, q[i].a);
+        emit(q[i].x[1], q[i].y[1], -1, 0, q[i].r, q[i].g, q[i].b, q[i].a);
+        emit(q[i].x[2], q[i].y[2], -1, 0, q[i].r, q[i].g, q[i].b, q[i].a);
+        emit(q[i].x[0], q[i].y[0], -1, 0, q[i].r, q[i].g, q[i].b, q[i].a);
+        emit(q[i].x[2], q[i].y[2], -1, 0, q[i].r, q[i].g, q[i].b, q[i].a);
+        emit(q[i].x[3], q[i].y[3], -1, 0, q[i].r, q[i].g, q[i].b, q[i].a);
     }
 }
 

@@ -1,9 +1,11 @@
 /* Rendu Direct3D 11 : puits 3D, pièces, fantôme, aperçu, HUD, effets. */
 #include "platform.h"
 #include "hud.h"
+#include "creatif_win.h"
 
 #define COBJMACROS
 #define CINTERFACE
+#include <windows.h>
 #include <d3d11.h>
 #include <d3dcompiler.h>
 #include <dxgi.h>
@@ -55,6 +57,9 @@ struct BfWinRenderer {
     ID3D11RasterizerState *rs_solid, *rs_ui;
     ID3D11DepthStencilState *dss_on, *dss_off, *dss_read;
     ID3D11BlendState *blend_off, *blend_on;
+    ID3D11Texture2D *font_tex;
+    ID3D11ShaderResourceView *font_srv;
+    ID3D11SamplerState *font_samp;
     int cube_count;
     BfFly flies[MAX_FLIES];
     int fly_n;
@@ -95,15 +100,21 @@ static const char kShader3D[] =
 static const char kShaderUI[] =
     "cbuffer UiCB : register(b0) { float4 screen; };\n"
     "struct VSIn { float2 pos : POSITION; float2 uv : TEXCOORD0; float4 col : COLOR; };\n"
-    "struct VSOut { float4 pos : SV_POSITION; float4 col : COLOR; };\n"
+    "struct VSOut { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float4 col : COLOR; };\n"
     "VSOut vs_main(VSIn i) {\n"
     "  VSOut o;\n"
     "  o.pos.x = i.pos.x / screen.x * 2.0 - 1.0;\n"
     "  o.pos.y = 1.0 - i.pos.y / screen.y * 2.0;\n"
     "  o.pos.z = 0.0; o.pos.w = 1.0;\n"
-    "  o.col = i.col; return o;\n"
+    "  o.uv = i.uv; o.col = i.col; return o;\n"
     "}\n"
-    "float4 ps_main(VSOut i) : SV_TARGET { return i.col; }\n";
+    "Texture2D fontTex : register(t0);\n"
+    "SamplerState fontSamp : register(s0);\n"
+    "float4 ps_main(VSOut i) : SV_TARGET {\n"
+    "  float4 c = i.col;\n"
+    "  if (i.uv.x >= 0.0) c.a *= fontTex.Sample(fontSamp, i.uv).a;\n"
+    "  return c;\n"
+    "}\n";
 
 static int compile_shader(const char *src, const char *entry, const char *target, ID3DBlob **blob) {
     ID3DBlob *err = NULL;
@@ -355,6 +366,9 @@ void bf_win_renderer_destroy(BfWinRenderer *r) {
     }
     if (r->swap && r->fullscreen)
         IDXGISwapChain_SetFullscreenState(r->swap, FALSE, NULL);
+    SAFE_RELEASE(r->font_samp);
+    SAFE_RELEASE(r->font_srv);
+    SAFE_RELEASE(r->font_tex);
     SAFE_RELEASE(r->blend_on);
     SAFE_RELEASE(r->blend_off);
     SAFE_RELEASE(r->dss_off);
@@ -407,13 +421,39 @@ int bf_win_renderer_set_fullscreen(BfWinRenderer *r, int on) {
     BOOL cur = FALSE;
     if (!r || !r->swap) return 0;
     IDXGISwapChain_GetFullscreenState(r->swap, &cur, NULL);
-    if ((on ? TRUE : FALSE) == cur) {
+    if ((on ? TRUE : FALSE) == cur && r->fullscreen == (on ? 1 : 0)) {
         r->fullscreen = on ? 1 : 0;
         return 1;
     }
-    if (FAILED(IDXGISwapChain_SetFullscreenState(r->swap, on ? TRUE : FALSE, NULL))) return 0;
-    r->fullscreen = on ? 1 : 0;
-    return 1;
+    if (SUCCEEDED(IDXGISwapChain_SetFullscreenState(r->swap, on ? TRUE : FALSE, NULL))) {
+        r->fullscreen = on ? 1 : 0;
+        return 1;
+    }
+    /* Repli fenêtré sans bordure si le plein écran exclusif DXGI échoue. */
+    if (r->hwnd) {
+        if (on) {
+            MONITORINFO mi;
+            HMONITOR mon = MonitorFromWindow(r->hwnd, MONITOR_DEFAULTTONEAREST);
+            memset(&mi, 0, sizeof(mi));
+            mi.cbSize = sizeof(mi);
+            SetWindowLongW(r->hwnd, GWL_STYLE, WS_POPUP | WS_VISIBLE);
+            if (GetMonitorInfoW(mon, &mi)) {
+                SetWindowPos(r->hwnd, HWND_TOP, mi.rcMonitor.left, mi.rcMonitor.top,
+                             mi.rcMonitor.right - mi.rcMonitor.left,
+                             mi.rcMonitor.bottom - mi.rcMonitor.top,
+                             SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+            }
+        } else {
+            RECT rc = {0, 0, 1280, 800};
+            SetWindowLongW(r->hwnd, GWL_STYLE, WS_OVERLAPPEDWINDOW | WS_VISIBLE);
+            AdjustWindowRect(&rc, WS_OVERLAPPEDWINDOW, FALSE);
+            SetWindowPos(r->hwnd, NULL, 80, 60, rc.right - rc.left, rc.bottom - rc.top,
+                         SWP_FRAMECHANGED | SWP_NOZORDER | SWP_SHOWWINDOW);
+        }
+        r->fullscreen = on ? 1 : 0;
+        return 1;
+    }
+    return 0;
 }
 
 static void draw_cube(BfWinRenderer *r, const float world[16],
@@ -456,12 +496,14 @@ static void spawn_clear(BfWinRenderer *r, BfGame *g) {
     }
 }
 
+void bf_win_renderer_event(BfWinRenderer *r, BfGame *g) {
+    if (!r || !g) return;
+    if (bf_event_type(g) == BF_EVT_CLEAR) spawn_clear(r, g);
+}
+
 static void step_fx(BfWinRenderer *r, BfGame *g, float dt) {
-    int ev, i, w = 0;
-    while ((ev = bf_poll_event(g)) != 0) {
-        if (bf_event_type(g) == BF_EVT_CLEAR) spawn_clear(r, g);
-        (void)ev;
-    }
+    int i, w = 0;
+    (void)g;
     for (i = 0; i < r->fly_n; i++) {
         if (!bf_fly_step(&r->flies[i], dt)) r->flies[w++] = r->flies[i];
     }
@@ -676,6 +718,7 @@ static void draw_hud(BfWinRenderer *r, BfGame *g, const BfView *view) {
     D3D11_VIEWPORT vp;
     if (!r->hud) return;
     nv = bf_hud_build(g, view, (float)r->width, (float)r->height, r->hud, HUD_VERT_CAP);
+    nv = bf_win_creatif_draw(view, (float)r->width, (float)r->height, r->hud, HUD_VERT_CAP, nv);
     if (nv < 3) return;
     if (FAILED(ID3D11DeviceContext_Map(r->ctx, (ID3D11Resource *)r->vb_ui, 0,
                                        D3D11_MAP_WRITE_DISCARD, 0, &map)))
@@ -705,7 +748,46 @@ static void draw_hud(BfWinRenderer *r, BfGame *g, const BfView *view) {
     ID3D11DeviceContext_VSSetShader(r->ctx, r->vsui, NULL, 0);
     ID3D11DeviceContext_PSSetShader(r->ctx, r->psui, NULL, 0);
     ID3D11DeviceContext_VSSetConstantBuffers(r->ctx, 0, 1, &r->cb_ui);
+    if (r->font_srv && r->font_samp) {
+        ID3D11DeviceContext_PSSetShaderResources(r->ctx, 0, 1, &r->font_srv);
+        ID3D11DeviceContext_PSSetSamplers(r->ctx, 0, 1, &r->font_samp);
+    }
     ID3D11DeviceContext_Draw(r->ctx, (UINT)nv, 0);
+}
+
+int bf_win_renderer_set_font(BfWinRenderer *r, const unsigned char *rgba, int w, int h) {
+    D3D11_TEXTURE2D_DESC td;
+    D3D11_SUBRESOURCE_DATA init;
+    D3D11_SAMPLER_DESC sd;
+    HRESULT hr;
+    if (!r || !r->dev || !rgba || w < 2 || h < 2) return 0;
+    SAFE_RELEASE(r->font_samp);
+    SAFE_RELEASE(r->font_srv);
+    SAFE_RELEASE(r->font_tex);
+    memset(&td, 0, sizeof(td));
+    td.Width = (UINT)w;
+    td.Height = (UINT)h;
+    td.MipLevels = 1;
+    td.ArraySize = 1;
+    td.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    td.SampleDesc.Count = 1;
+    td.Usage = D3D11_USAGE_IMMUTABLE;
+    td.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+    memset(&init, 0, sizeof(init));
+    init.pSysMem = rgba;
+    init.SysMemPitch = (UINT)(w * 4);
+    hr = ID3D11Device_CreateTexture2D(r->dev, &td, &init, &r->font_tex);
+    if (FAILED(hr)) return 0;
+    hr = ID3D11Device_CreateShaderResourceView(r->dev, (ID3D11Resource *)r->font_tex, NULL, &r->font_srv);
+    if (FAILED(hr)) return 0;
+    memset(&sd, 0, sizeof(sd));
+    sd.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+    sd.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
+    sd.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
+    sd.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+    sd.MaxLOD = D3D11_FLOAT32_MAX;
+    hr = ID3D11Device_CreateSamplerState(r->dev, &sd, &r->font_samp);
+    return SUCCEEDED(hr) ? 1 : 0;
 }
 
 void bf_win_renderer_frame(BfWinRenderer *r, BfGame *g, const BfView *view, float dt_sec) {

@@ -4,6 +4,10 @@
 #include "platform.h"
 #include "audio_win.h"
 #include "pad_win.h"
+#include "font_win.h"
+#include "music_file_win.h"
+#include "voice_win.h"
+#include "creatif_win.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -25,10 +29,23 @@ static int g_tab_dir;
 static int g_applied_full = -1;
 static int g_saved_over;
 static HWND g_hwnd;
+static BfOptions g_saved_opt;
 /* APPDATA + suffixe : plus large que MAX_PATH pour éviter la troncature. */
 #define BF_SAVE_PATH 1024
 static char g_opt_path[BF_SAVE_PATH];
 static char g_score_path[BF_SAVE_PATH];
+static char g_save_dir[BF_SAVE_PATH];
+
+static void enable_dpi(void) {
+    HMODULE user32 = GetModuleHandleW(L"user32.dll");
+    typedef BOOL(WINAPI * BfDpiCtxFn)(DPI_AWARENESS_CONTEXT);
+    BfDpiCtxFn set_ctx;
+    if (user32) {
+        set_ctx = (BfDpiCtxFn)(void *)GetProcAddress(user32, "SetProcessDpiAwarenessContext");
+        if (set_ctx && set_ctx(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)) return;
+    }
+    SetProcessDPIAware();
+}
 
 static void save_dir(char *out, int cap) {
     const char *app = getenv("APPDATA");
@@ -46,11 +63,10 @@ static void save_dir(char *out, int cap) {
 static void persist_load(void) {
     BfOptions o;
     BfScores s;
-    char dir[BF_SAVE_PATH];
     int n_opt, n_sc;
-    save_dir(dir, BF_SAVE_PATH);
-    n_opt = snprintf(g_opt_path, sizeof(g_opt_path), "%s\\options.txt", dir);
-    n_sc = snprintf(g_score_path, sizeof(g_score_path), "%s\\scores.txt", dir);
+    save_dir(g_save_dir, BF_SAVE_PATH);
+    n_opt = snprintf(g_opt_path, sizeof(g_opt_path), "%s\\options.txt", g_save_dir);
+    n_sc = snprintf(g_score_path, sizeof(g_score_path), "%s\\scores.txt", g_save_dir);
     if (n_opt < 0 || n_opt >= (int)sizeof(g_opt_path))
         snprintf(g_opt_path, sizeof(g_opt_path), "options.txt");
     if (n_sc < 0 || n_sc >= (int)sizeof(g_score_path))
@@ -58,6 +74,7 @@ static void persist_load(void) {
     bf_options_default(&o);
     bf_options_load(g_opt_path, &o);
     bf_game_apply_options(g_game, &o);
+    g_saved_opt = o;
     bf_scores_clear(&s);
     bf_scores_load(g_score_path, &s);
     bf_game_apply_scores(g_game, &s);
@@ -69,9 +86,21 @@ static void persist_save(void) {
     if (!g_game) return;
     bf_game_read_options(g_game, &o);
     bf_options_save(g_opt_path, &o);
+    g_saved_opt = o;
     bf_scores_clear(&s);
     bf_game_read_best(g_game, &s);
     bf_scores_save(g_score_path, &s);
+}
+
+static void persist_if_options_changed(void) {
+    BfOptions o;
+    if (!g_game) return;
+    bf_game_read_options(g_game, &o);
+    if (o.music_on != g_saved_opt.music_on || o.style != g_saved_opt.style ||
+        o.voice_on != g_saved_opt.voice_on || o.volume != g_saved_opt.volume ||
+        o.fullscreen != g_saved_opt.fullscreen ||
+        o.selected_character != g_saved_opt.selected_character)
+        persist_save();
 }
 
 static void toggle_music(void) {
@@ -135,6 +164,16 @@ static void apply_fullscreen_if_needed(void) {
     g_applied_full = want;
 }
 
+static void drain_events(void) {
+    int type;
+    if (!g_game) return;
+    while (bf_poll_event(g_game) != 0) {
+        type = bf_event_type(g_game);
+        bf_win_creatif_event(g_game, type);
+        if (g_ren) bf_win_renderer_event(g_ren, g_game);
+    }
+}
+
 static LRESULT CALLBACK bf_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
     case WM_CLOSE:
@@ -150,6 +189,13 @@ static LRESULT CALLBACK bf_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             bf_win_renderer_resize(g_ren, w, h);
         }
         return 0;
+    case WM_DPICHANGED: {
+        RECT *nr = (RECT *)lp;
+        if (nr)
+            SetWindowPos(hwnd, NULL, nr->left, nr->top, nr->right - nr->left, nr->bottom - nr->top,
+                         SWP_NOZORDER | SWP_NOACTIVATE);
+        return 0;
+    }
     case WM_MOUSEMOVE:
         g_mouse_x = GET_X_LPARAM(lp);
         g_mouse_y = GET_Y_LPARAM(lp);
@@ -165,6 +211,12 @@ static LRESULT CALLBACK bf_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_LBUTTONUP:
         ReleaseCapture();
         return 0;
+    case WM_CHAR: {
+        unsigned ch = (unsigned)wp;
+        if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z'))
+            bf_win_creatif_letter((int)ch, (double)GetTickCount());
+        return 0;
+    }
     case WM_KEYDOWN:
     case WM_SYSKEYDOWN: {
         unsigned vk = (unsigned)wp;
@@ -173,11 +225,13 @@ static LRESULT CALLBACK bf_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             g_tab_pulse = 1;
             g_tab_dir = (GetKeyState(VK_SHIFT) & 0x8000) ? -1 : 1;
         }
-        if (vk == VK_F11 && g_game) {
+        if ((vk == VK_F11 || (vk == VK_RETURN && (GetKeyState(VK_MENU) & 0x8000))) && g_game &&
+            !(lp & (1 << 30))) {
             BfOptions o;
             bf_game_read_options(g_game, &o);
             o.fullscreen = o.fullscreen ? 0 : 1;
             bf_game_apply_options(g_game, &o);
+            persist_save();
         }
         if ((vk == 'M') && !(lp & (1 << 30))) toggle_music();
         return 0;
@@ -211,6 +265,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     (void)prev;
     (void)cmd;
 
+    enable_dpi();
+
     memset(&wc, 0, sizeof(wc));
     wc.lpfnWndProc = bf_wndproc;
     wc.hInstance = inst;
@@ -232,6 +288,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
         DestroyWindow(hwnd);
         return 1;
     }
+    if (bf_win_font_init())
+        bf_win_renderer_set_font(g_ren, bf_win_font_atlas_rgba(),
+                                 bf_win_font_atlas_w(), bf_win_font_atlas_h());
 
     QueryPerformanceFrequency(&freq);
     QueryPerformanceCounter(&t0);
@@ -244,9 +303,18 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
         return 1;
     }
     persist_load();
+    bf_win_creatif_start(g_save_dir);
     memset(g_down, 0, sizeof(g_down));
     bf_win_pad_start();
     bf_win_audio_start(g_game);
+    /* Musique fichiers et voix : seulement si un moteur XAudio2 a pu s'ouvrir,
+       pour ne pas empiler des CreateMasteringVoice sans périphérique. */
+    if (bf_win_audio_active()) {
+        bf_win_file_music_start(g_game);
+        bf_win_voice_start();
+    } else {
+        bf_win_file_music_start(g_game); /* scanne quand même le catalogue */
+    }
     now = t0;
     g_phase = BF_PHASE_TITLE;
 
@@ -290,8 +358,11 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
 
         keys = key_mask();
         bf_game_tick(g_game, keys, dt);
+        drain_events();
         /* Même fil que le tick : le cœur exige bf_audio_render ici. */
         bf_win_audio_pump(g_game);
+        bf_win_file_music_pump(g_game, dt_sec);
+        bf_win_voice_pump(g_game);
         if (bf_game_wants_quit(g_game)) {
             persist_save();
             DestroyWindow(hwnd);
@@ -299,7 +370,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
         }
         bf_view(g_game, &g_view);
         g_phase = g_view.phase;
+        bf_win_creatif_tick(g_game, dt_sec, g_phase);
         apply_fullscreen_if_needed();
+        persist_if_options_changed();
         if (g_view.phase == BF_PHASE_OVER) {
             if (!g_saved_over) {
                 persist_save();
@@ -312,8 +385,12 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     }
 
     persist_save();
+    bf_win_creatif_stop();
+    bf_win_voice_stop();
+    bf_win_file_music_stop();
     bf_win_audio_stop();
     bf_win_pad_stop();
+    bf_win_font_shutdown();
     bf_game_destroy(g_game);
     g_game = NULL;
     bf_win_renderer_destroy(g_ren);
