@@ -1310,6 +1310,8 @@ final class GameView: MTKView {
             return
         }
 
+        if pollerManetteChantier(pad) { return }
+
         let dpx = (pad.dpad.right.isPressed ? 1 : 0) - (pad.dpad.left.isPressed ? 1 : 0)
         let dpy = (pad.dpad.up.isPressed ? 1 : 0) - (pad.dpad.down.isPressed ? 1 : 0)
         let rawX = pad.leftThumbstick.xAxis.value
