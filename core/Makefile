@@ -15,34 +15,43 @@ ifeq ($(OS),Windows_NT)
 SHARED_LIB = build/blocfugeur.dll
 endif
 
-SRCS = src/game.c src/font.c src/mesh.c src/math3d.c src/music.c src/characters.c src/strings.c src/synth.c src/title_art.c src/portraits.c src/gilligan.c
+SRCS = src/game.c src/font.c src/mesh.c src/math3d.c src/music.c src/characters.c src/strings.c src/synth.c src/title_art.c src/portraits.c src/gilligan.c src/bf_commentateur.c src/bf_succes.c src/bf_creatif.c
 HDRS = include/blocfugeur.h include/portraits_api.h include/gilligan.h
+HDRS_CREATIF = include/bf_commentateur.h include/bf_succes.h include/bf_creatif.h
 
-.PHONY: test test-gilligan test-shared shared clean
+.PHONY: test test-gilligan test-creatif test-shared shared clean
 
-test: build/test_core build/test_gilligan test-shared
+test: build/test_core build/test_gilligan build/test_creatif test-shared
 	./build/test_core
 	./build/test_gilligan
+	./build/test_creatif
 
 test-gilligan: build/test_gilligan
 	./build/test_gilligan
 
+test-creatif: build/test_creatif
+	./build/test_creatif
+
 shared: $(SHARED_LIB)
 
-$(SHARED_LIB): $(SRCS) $(HDRS)
+$(SHARED_LIB): $(SRCS) $(HDRS) $(HDRS_CREATIF)
 	mkdir -p build
 	$(CC) $(SHARED_CFLAGS) -shared -o $@ $(SRCS) $(SHARED_LDFLAGS)
 
 test-shared: build/test_shared
 	LD_LIBRARY_PATH=build ./build/test_shared
 
-build/test_core: tests/test_core.c $(SRCS) $(HDRS)
+build/test_core: tests/test_core.c $(SRCS) $(HDRS) $(HDRS_CREATIF)
 	mkdir -p build
 	$(CC) $(CFLAGS) -o $@ tests/test_core.c $(SRCS) $(LDFLAGS)
 
-build/test_gilligan: tests/test_gilligan.c $(SRCS) $(HDRS)
+build/test_gilligan: tests/test_gilligan.c $(SRCS) $(HDRS) $(HDRS_CREATIF)
 	mkdir -p build
 	$(CC) $(CFLAGS) -o $@ tests/test_gilligan.c $(SRCS) $(LDFLAGS)
+
+build/test_creatif: tests/test_creatif.c $(SRCS) include/blocfugeur.h $(HDRS_CREATIF)
+	mkdir -p build
+	$(CC) $(CFLAGS) -o $@ tests/test_creatif.c $(SRCS) $(LDFLAGS)
 
 build/test_shared: tests/test_shared.c $(SHARED_LIB) $(HDRS)
 	mkdir -p build
