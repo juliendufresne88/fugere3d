@@ -1,11 +1,21 @@
 #!/bin/bash
 # Construit « Bloc Fugeur 3D.app » (jeu complet : mode Classique/NES + Tetris Guiliam + retouches titre)
-# dans ~/BlocFugeur3D-complet-20261130/macos/staging-complet/.
+# dans macos/staging-complet/.
 # Ne touche JAMAIS ~/bf-combined, ~/TetrisGilligan, ni l'app principale.
 # Ne lance pas le jeu.
+# L'ancien bundle de staging est déplacé dans macos/staging-complet/.precedents/ (jamais écrasé).
 set -uo pipefail
 cd "$(dirname "$0")"
-case "$PWD" in */BlocFugeur3D-complet-20261130) ;; *) echo "mauvais dossier: $PWD"; exit 2;; esac
+if [ ! -f core/Makefile ] || [ ! -d macos/Sources/BlocFugeur3D ]; then
+    echo "mauvais dossier: $PWD (lancer depuis la racine du dépôt fugere3d)"
+    exit 2
+fi
+# Hors macOS : les tests du cœur restent exécutables ; l'assemblage .app attend Swift/AppKit.
+if [ "$(uname -s)" != "Darwin" ]; then
+    echo "=== tests du cœur (hôte non-macOS) ==="
+    (cd core && make test)
+    exit $?
+fi
 # Option : REEMBARQUER_PONG=1 ./build-complet.sh  → recopie d'abord la dernière WIP Pong 3D (voir reembarquer-pong.sh).
 if [ "${REEMBARQUER_PONG:-0}" = "1" ]; then ./reembarquer-pong.sh || exit 1; fi
 mkdir -p logs
@@ -81,7 +91,10 @@ build() {
     (cd contrib/personnages/v3.2 && swift run -c release --scratch-path "$OLDPWD/logs/personnages-v32-build" selftest-v3 "$PWD/Resources")
     echo "=== swift build -c release ==="
     swift build -c release --product BlocFugeur3D
-    rm -rf "$APP"
+    mkdir -p macos/staging-complet/.precedents
+    if [ -e "$APP" ]; then
+        mv "$APP" "macos/staging-complet/.precedents/Bloc Fugeur 3D-$(date +%Y%m%d-%H%M%S).app"
+    fi
     mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/gilligan"
     cp .build/release/BlocFugeur3D "$APP/Contents/MacOS/Bloc-Fugeur-3D"
     cp macos/Info.plist "$APP/Contents/Info.plist"
@@ -106,15 +119,28 @@ build() {
     if [ -d "macos/pong3d-embarque/Pong 3D.app" ]; then
         mkdir -p "$APP/Contents/Resources/Pong3D"
         cp -R "macos/pong3d-embarque/Pong 3D.app" "$APP/Contents/Resources/Pong3D/"
-    else
+        ./logs/pong-secret-build/pong-secret-tests "$PWD/$APP/Contents/Resources"
+    elif [ "${BF_REQUIRE_PONG:-0}" = "1" ]; then
         echo "Pong 3D embarqué absent : macos/pong3d-embarque/Pong 3D.app"; exit 1
+    else
+        echo "Pong 3D embarqué absent : le secret VOIX restera inactif tant que l'app n'est pas réembarquée."
     fi
-    ./logs/pong-secret-build/pong-secret-tests "$PWD/$APP/Contents/Resources"
     chmod +x "$APP/Contents/MacOS/Bloc-Fugeur-3D"
+    if command -v codesign >/dev/null 2>&1; then
+        if [ -d "$APP/Contents/Resources/Pong3D/Pong 3D.app" ]; then
+            codesign --force --sign - "$APP/Contents/Resources/Pong3D/Pong 3D.app"
+        fi
+        codesign --force --deep --sign - "$APP"
+        codesign --verify --deep --strict "$APP"
+        echo "Signature ad hoc OK"
+    fi
     echo "Application prête : $PWD/$APP"
+    if [ "${BF_PACK:-0}" = "1" ]; then
+        ./pack-mac.sh "$APP"
+    fi
 }
 ( build ) 2>&1 | tee "$LOG"
 rc=${PIPESTATUS[0]}
 echo "BUILD_EXIT=$rc" | tee -a "$LOG"
-ln -sf "$(basename "$LOG")" logs/last-build.log
-exit $rc
+ln -sfn "$(basename "$LOG")" logs/last-build.log
+exit "$rc"

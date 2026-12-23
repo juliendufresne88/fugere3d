@@ -5,18 +5,34 @@
 # Variables de test : PONG_WIP_SRC (app source), PONG_EMB_DIR (dossier cible).
 set -euo pipefail
 cd "$(dirname "$0")"
-case "$PWD" in */BlocFugeur3D-complet-20261130) ;; *) echo "mauvais dossier: $PWD"; exit 2;; esac
+if [ ! -f core/Makefile ] || [ ! -d macos ]; then
+    echo "mauvais dossier: $PWD (lancer depuis la racine du dépôt fugere3d)"
+    exit 2
+fi
 SRC="${PONG_WIP_SRC:-$HOME/Pong3D/macos/wip/Pong 3D WIP.app}"
 DIR="${PONG_EMB_DIR:-macos/pong3d-embarque}"
 DST="$DIR/Pong 3D.app"
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 [ -x "$SRC/Contents/MacOS/Pong-3D" ] || { echo "app WIP introuvable : $SRC"; exit 1; }
-echo "source : $SRC ($(stat -f %Sm "$SRC/Contents/MacOS/Pong-3D"), $(stat -f %z "$SRC/Contents/MacOS/Pong-3D") octets)"
+if stat -f %Sm "$SRC/Contents/MacOS/Pong-3D" >/dev/null 2>&1; then
+    echo "source : $SRC ($(stat -f %Sm "$SRC/Contents/MacOS/Pong-3D"), $(stat -f %z "$SRC/Contents/MacOS/Pong-3D") octets)"
+else
+    echo "source : $SRC ($(stat -c %y "$SRC/Contents/MacOS/Pong-3D"), $(stat -c %s "$SRC/Contents/MacOS/Pong-3D") octets)"
+fi
 if [ "$DRY" = 1 ]; then echo "(simulation : rien n'est modifié)"; exit 0; fi
 mkdir -p "$DIR/.precedents"
 if [ -e "$DST" ]; then mv "$DST" "$DIR/.precedents/Pong 3D-$(date +%Y%m%d-%H%M%S).app"; fi
 cp -R "$SRC" "$DST"
 P="$DST/Contents/Info.plist"
-/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.crackheads.pong3d.embedded" -c "Set :CFBundleName Pong 3D" -c "Set :CFBundleDisplayName Pong 3D" "$P"
-codesign --force --sign - "$DST" 2>&1 | tail -1
-echo "Pong 3D réembarqué : $DST ($(stat -f %z "$DST/Contents/MacOS/Pong-3D") octets) — lancer ./build-complet.sh pour l'intégrer au bundle."
+if command -v /usr/libexec/PlistBuddy >/dev/null 2>&1; then
+    /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.crackheads.pong3d.embedded" -c "Set :CFBundleName Pong 3D" -c "Set :CFBundleDisplayName Pong 3D" "$P"
+fi
+if command -v codesign >/dev/null 2>&1; then
+    codesign --force --sign - "$DST" 2>&1 | tail -1
+fi
+if stat -f %z "$DST/Contents/MacOS/Pong-3D" >/dev/null 2>&1; then
+    SZ=$(stat -f %z "$DST/Contents/MacOS/Pong-3D")
+else
+    SZ=$(stat -c %s "$DST/Contents/MacOS/Pong-3D")
+fi
+echo "Pong 3D réembarqué : $DST ($SZ octets) — lancer ./build-complet.sh pour l'intégrer au bundle."
