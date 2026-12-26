@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Nibbles 3D
+Comment=Nibbles 3D — Krackhead Productions
+Exec=nibbles-3d
+Icon=nibbles-3d
+Terminal=false
+Categories=Game;
+StartupNotify=true

@@ -1,0 +1,13 @@
+Paquets Arch Linux / CachyOS pour compiler et lancer les jeux
+============================================================
+
+Compilation :
+  sudo pacman -S --needed gcc make pkgconf sdl2-compat mesa libglvnd
+
+Session Wayland (bureau de Julien) :
+  sudo pacman -S --needed wayland libxkbcommon
+
+Audio (SDL2 les utilise s'ils sont présents) :
+  sudo pacman -S --needed libpulse alsa-lib pipewire-pulse
+
+cmake n'est pas requis.
