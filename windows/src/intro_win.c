@@ -1,4 +1,4 @@
-/* Intro Windows : carton Krackhead, titre de glace, note de guitare.
+/* Intro Windows : carton Crackheads Productions, titre de glace, note de guitare.
    Durées identiques à IceIntroController (Mac) et bf_fx_intro_* (Linux). */
 #include "intro_win.h"
 #include "paths_win.h"
@@ -192,7 +192,12 @@ static void play_guitar(void) {
 
 void bf_win_intro_start(void) {
     unsigned char bmp[720 * 240];
+    const char *skip = getenv("BF_SKIP_INTRO");
     g_n = 0;
+    if (skip && skip[0] && skip[0] != '0') {
+        g_on = 0;
+        return;
+    }
     raster_lines(bmp, 720, 240, "Crackheads", "Productions");
     plan_line(bmp, 720, 240, 13.6f, 6.2f, 0);
     raster_lines(bmp, 720, 240, "Bloc-Fugeur", "3D");

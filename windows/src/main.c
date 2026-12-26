@@ -206,6 +206,11 @@ static LRESULT CALLBACK bf_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_LBUTTONDOWN:
         g_mouse_x = GET_X_LPARAM(lp);
         g_mouse_y = GET_Y_LPARAM(lp);
+        if (bf_win_intro_active()) {
+            bf_win_intro_skip();
+            memset(g_down, 0, sizeof(g_down));
+            return 0;
+        }
         g_click_id = hit_at((float)g_mouse_x, (float)g_mouse_y);
         if (g_click_id != BF_HIT_VOICE && g_click_id != BF_HIT_MUSIC)
             bf_win_secret_other();
@@ -222,10 +227,18 @@ static LRESULT CALLBACK bf_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             bf_win_creatif_letter((int)ch, (double)GetTickCount());
         return 0;
     }
+    case WM_KILLFOCUS:
+        memset(g_down, 0, sizeof(g_down));
+        return 0;
     case WM_KEYDOWN:
     case WM_SYSKEYDOWN: {
         unsigned vk = (unsigned)wp;
         if (vk < 256) g_down[vk] = 1;
+        if (bf_win_intro_active() && !(lp & (1 << 30))) {
+            bf_win_intro_skip();
+            memset(g_down, 0, sizeof(g_down));
+            return 0;
+        }
         if (!(lp & (1 << 30))) bf_win_secret_other();
         if (vk == VK_TAB && !(lp & (1 << 30))) {
             g_tab_pulse = 1;
@@ -330,15 +343,12 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
         double dt_ms;
         int dt, hover;
         uint32_t keys;
-        float dt_sec;
+        float dt_sec, intro_dt;
         while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) {
             if (msg.message == WM_QUIT) {
                 quit_posted = 1;
                 break;
             }
-            if (bf_win_intro_active() &&
-                (msg.message == WM_KEYDOWN || msg.message == WM_LBUTTONDOWN))
-                bf_win_intro_skip();
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
@@ -348,6 +358,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
         dt_ms = (double)(t1.QuadPart - now.QuadPart) * 1000.0 / (double)freq.QuadPart;
         now = t1;
         if (dt_ms < 0.0) dt_ms = 0.0;
+        /* Le générique suit le temps réel : un plafond de 50 ms le ralentirait. */
+        intro_dt = (float)dt_ms / 1000.0f;
+        if (intro_dt > 0.10f) intro_dt = 0.10f;
         if (dt_ms > 50.0) dt_ms = 50.0;
         dt = (int)dt_ms;
         if (dt < 1) dt = 1;
@@ -368,11 +381,14 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
             g_tab_pulse = 0;
         }
 
-        keys = key_mask();
         if (bf_win_intro_active()) {
-            bf_win_intro_tick(dt_sec);
-            keys = 0;
+            bf_win_intro_tick(intro_dt);
+            bf_view(g_game, &g_view);
+            bf_win_renderer_frame(g_ren, g_game, &g_view, dt_sec);
+            continue;
         }
+
+        keys = key_mask();
         bf_game_tick(g_game, keys, dt);
         bf_win_speech_qc_tick(g_game);
         drain_events();

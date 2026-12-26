@@ -1,4 +1,5 @@
-/* Voix des personnages : clips MP3/WAV dans voices/, repli SAPI français. */
+/* Voix des personnages : clips dans voices/, repli SAPI français.
+   Noms Mac : {hugo|maxime|sam|milou|owen|helene}_{intro|quip|over}_{index}.{mp3|wav|m4a|flac} */
 #include "voice_win.h"
 #include "paths_win.h"
 #include "audio_dev_win.h"
@@ -168,12 +169,12 @@ fail:
 
 static int clip_path(int who, int kind, int index, char *out, int cap) {
     char dir[MAX_PATH], voices[MAX_PATH], name[80];
-    static const char *exts[] = {"mp3", "wav", "m4a"};
+    static const char *exts[] = {"mp3", "wav", "m4a", "flac"};
     int i;
     if (who < 1 || who > 6 || kind < 1 || kind > 3) return 0;
     bf_win_exe_dir(dir, (int)sizeof(dir));
     bf_win_join(voices, (int)sizeof(voices), dir, "voices");
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < 4; i++) {
         snprintf(name, sizeof(name), "%s_%s_%d.%s", kWho[who], kKind[kind], index, exts[i]);
         if (bf_win_join(out, cap, voices, name) && bf_win_file_exists(out)) return 1;
         if (bf_win_join(out, cap, dir, name) && bf_win_file_exists(out)) return 1;

@@ -701,6 +701,142 @@ static void draw_next(BfWinRenderer *r, const BfView *view) {
     }
 }
 
+static void set_title_camera(BfWinRenderer *r, const float eye[3], const float target[3],
+                             float fov, float aspect) {
+    float viewM[16], proj[16], vp[16], up[3] = {0, 1, 0};
+    FrameCB fc;
+    bf_mat4_perspective(proj, fov, aspect, 0.12f, 80.0f);
+    bf_mat4_look_at(viewM, eye, target, up);
+    bf_mat4_mul(vp, proj, viewM);
+    memset(&fc, 0, sizeof(fc));
+    memcpy(fc.viewProj, vp, sizeof(vp));
+    fc.lightDir[0] = -0.35f;
+    fc.lightDir[1] = -0.82f;
+    fc.lightDir[2] = -0.45f;
+    fc.fillDir[0] = 0.55f;
+    fc.fillDir[1] = -0.25f;
+    fc.fillDir[2] = -0.40f;
+    fc.cameraPos[0] = eye[0];
+    fc.cameraPos[1] = eye[1];
+    fc.cameraPos[2] = eye[2];
+    fc.ambient[0] = 0.34f;
+    fc.ambient[1] = 0.32f;
+    fc.ambient[2] = 0.30f;
+    fc.lightColor[0] = 1.05f;
+    fc.lightColor[1] = 0.98f;
+    fc.lightColor[2] = 0.88f;
+    upload_cb(r->ctx, r->cb_frame, &fc, (UINT)sizeof(fc));
+}
+
+/* Logo titre en briques 3D. Caméra z = 11.4, comme le client Linux. */
+static void draw_title_logo(BfWinRenderer *r, BfGame *g, const BfView *view) {
+    BfTitleChrome tc;
+    static BfArtRect art[BF_TITLE_ART_MAX];
+    float aw = 0, ah = 0, sx, rotateX, c, s, floatY, gap, span, aspect, visH, visW;
+    float eye[3] = {0.0f, 0.15f, 11.4f}, target[3] = {0, 0, 0};
+    int n, i;
+    D3D11_VIEWPORT vp, full;
+    FrameCB fc;
+    if (!view || view->phase != BF_PHASE_TITLE) return;
+    bf_title_chrome((float)r->width, (float)r->height, &tc);
+    if (tc.title.w < 8.0f || tc.title.h < 8.0f) return;
+    bf_title_art_size(&aw, &ah);
+    if (aw < 1) aw = BF_TITLE_ART_W;
+    if (ah < 1) ah = BF_TITLE_ART_H;
+    n = bf_title_art(view->time_sec, art, BF_TITLE_ART_MAX);
+    gap = 48.0f;
+    span = aw + gap;
+    aspect = tc.title.w / tc.title.h;
+    visH = 2.0f * 11.4f * tanf(16.0f * 3.14159265f / 180.0f);
+    visW = visH * aspect;
+    sx = (visW * 0.90f) / span;
+    if (ah * sx > visH * 0.72f) sx = (visH * 0.72f) / ah;
+    rotateX = 0.16f + 0.05f * sinf(view->time_sec * 0.7f);
+    c = cosf(rotateX);
+    s = sinf(rotateX);
+    floatY = sinf(view->time_sec * 0.9f) * 0.06f;
+    vp.TopLeftX = tc.title.x;
+    vp.TopLeftY = tc.title.y;
+    vp.Width = tc.title.w;
+    vp.Height = tc.title.h;
+    vp.MinDepth = 0;
+    vp.MaxDepth = 1;
+    ID3D11DeviceContext_RSSetViewports(r->ctx, 1, &vp);
+    ID3D11DeviceContext_ClearDepthStencilView(r->ctx, r->dsv, D3D11_CLEAR_DEPTH, 1.0f, 0);
+    set_title_camera(r, eye, target, 32.0f, aspect);
+    ID3D11DeviceContext_OMSetBlendState(r->ctx, r->blend_on, NULL, 0xffffffff);
+    ID3D11DeviceContext_OMSetDepthStencilState(r->ctx, r->dss_on, 0);
+    for (i = 0; i < n; i++) {
+        const BfArtRect *q = &art[i];
+        float x, y, z, yr, zr, bw, bh, bd, rgb[3], cxArt, m[16], ax;
+        int brick = 0;
+        ax = q->x;
+        if (ax + q->w * 0.5f >= 168.0f) ax += gap;
+        x = (ax + q->w * 0.5f - span * 0.5f) * sx;
+        y = (ah * 0.5f - (q->y + q->h * 0.5f)) * sx + floatY;
+        z = ((float)i / (float)(n > 0 ? n : 1) - 0.5f) * 0.9f;
+        yr = y * c - z * s;
+        zr = y * s + z * c;
+        y = yr;
+        z = zr;
+        bw = q->w * sx;
+        bh = q->h * sx;
+        if (bw < 0.045f) bw = 0.045f;
+        if (bh < 0.045f) bh = 0.045f;
+        bd = 0.62f;
+        rgb[0] = q->r;
+        rgb[1] = q->g;
+        rgb[2] = q->b;
+        cxArt = q->x + q->w * 0.5f;
+        if (q->a >= 0.95f && cxArt < 140.0f && rgb[0] > 0.97f && rgb[1] > 0.97f && rgb[2] > 0.97f) {
+            int li = (int)((cxArt - 8.0f) / 33.6f);
+            static const float pop[4][3] = {
+                {1.00f, 0.16f, 0.10f}, {1.00f, 0.52f, 0.04f},
+                {0.12f, 0.46f, 1.00f}, {0.92f, 0.18f, 0.86f}
+            };
+            if (li < 0) li = 0;
+            if (li > 3) li = 3;
+            rgb[0] = pop[li][0];
+            rgb[1] = pop[li][1];
+            rgb[2] = pop[li][2];
+            brick = 1;
+        } else if (fabsf(rgb[0] - 0.96f) < 0.006f && fabsf(rgb[1] - 0.96f) < 0.006f &&
+                   fabsf(rgb[2] - 0.98f) < 0.006f && q->a > 0.6f && q->a < 0.8f) {
+            rgb[0] = 1.0f;
+            rgb[1] = 0.86f;
+            rgb[2] = 0.36f;
+        }
+        if (brick) {
+            float seg = bh * 2.0f;
+            int nb, k, rowOdd;
+            if (seg < 0.06f) seg = 0.06f;
+            nb = (int)(bw / seg + 0.5f);
+            if (nb < 1) nb = 1;
+            rowOdd = ((int)(q->y / 5.6f + 0.5f) & 1) == 1;
+            for (k = 0; k < nb; k++) {
+                float lw = bw / (float)nb;
+                float lx = x - bw * 0.5f + lw * ((float)k + 0.5f);
+                int alt = ((k & 1) == 1) != rowOdd;
+                float tint = alt ? 0.82f : 1.0f;
+                bf_mat4_trs(m, lx, y, z, rotateX, 0, 0, lw * 0.90f, bh * 0.86f, bd);
+                draw_cube(r, m, rgb[0] * tint, rgb[1] * tint, rgb[2] * tint, 1, 1, 0);
+            }
+            continue;
+        }
+        bf_mat4_trs(m, x, y, z, rotateX, 0, 0, bw, bh, bd);
+        draw_cube(r, m, rgb[0], rgb[1], rgb[2], q->a, 1, 0);
+    }
+    full.TopLeftX = 0;
+    full.TopLeftY = 0;
+    full.Width = (float)r->width;
+    full.Height = (float)r->height;
+    full.MinDepth = 0;
+    full.MaxDepth = 1;
+    ID3D11DeviceContext_RSSetViewports(r->ctx, 1, &full);
+    fill_camera(r, g, view, &fc);
+    upload_cb(r->ctx, r->cb_frame, &fc, (UINT)sizeof(fc));
+}
+
 static void draw_intro_actor(BfWinRenderer *r, const BfView *view) {
     BfPart parts[96];
     int n, i, who;
@@ -879,6 +1015,7 @@ void bf_win_renderer_frame(BfWinRenderer *r, BfGame *g, const BfView *view, floa
         draw_intro_actor(r, view);
         draw_board(r, g, view);
         draw_fx(r, view);
+        draw_title_logo(r, g, view);
     }
     ID3D11DeviceContext_OMSetBlendState(r->ctx, r->blend_off, NULL, 0xffffffff);
     ID3D11DeviceContext_OMSetDepthStencilState(r->ctx, r->dss_on, 0);

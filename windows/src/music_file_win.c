@@ -446,7 +446,8 @@ static int submit_mix(BfGame *game, int silent) {
     buf = g_out[g_slot];
     g_slot = (g_slot + 1) % BF_MUS_SLOTS;
     memset(buf, 0, BF_MUS_FRAMES * 2 * sizeof(float));
-    gain = game ? bf_music_file_gain(game) : 0.0f;
+    /* Même atténuation que FileMusic.swift : gain fichier × 0,9. */
+    gain = game ? bf_music_file_gain(game) * 0.9f : 0.0f;
     rate = game ? bf_music_file_rate(game) : 1.0f;
     if (rate < 0.5f) rate = 0.5f;
     if (rate > 1.8f) rate = 1.8f;

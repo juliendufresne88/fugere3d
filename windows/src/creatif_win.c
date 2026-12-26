@@ -207,10 +207,11 @@ int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, in
         int na = bf_ambiance_count();
         int si = ((int)(view->time_sec / 5.0f)) % (ns > 0 ? ns : 1);
         int ai = ((int)(view->time_sec / 7.0f)) % (na > 0 ? na : 1);
-        text(out, cap, &nv, 12.0f * u, 8.0f * u, 1.05f, bf_slogan(si),
+        /* Slogan en bas, comme le client Windows de main. */
+        text(out, cap, &nv, 12.0f * u, H - 28.0f * u, 1.05f, bf_slogan(si),
              0.92f, 0.86f, 0.62f, W - 24.0f * u, 1);
         if (na > 0)
-            text(out, cap, &nv, 12.0f * u, 22.0f * u, 0.9f, bf_ambiance(ai),
+            text(out, cap, &nv, 12.0f * u, H - 46.0f * u, 0.9f, bf_ambiance(ai),
                  0.78f, 0.82f, 0.70f, W - 24.0f * u, 1);
     }
     if (bf_com_vie(&g_com) > 0.0f) {
