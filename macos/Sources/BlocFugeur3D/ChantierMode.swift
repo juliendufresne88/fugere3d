@@ -138,7 +138,7 @@ final class ChantierHost {
             if state.status == BF_CHANTIER_WON {
                 return ["chantier-next", "chantier-retry", "chantier-list"]
             }
-            return ["chantier-retry", "chantier-retry", "chantier-list"]
+            return ["chantier-retry", "chantier-list"]
         }
         if selectOpen {
             var ids: [String] = []
@@ -457,15 +457,17 @@ enum ChantierOverlay {
         let blurb = won ? "Les blocs sont rangés. On peut monter d'un étage." : "Trop de stock dans le puits. On reprend le plan."
         label(&ui, x: card.x, y: card.y + 22 * u, pts: 22, text: title, color: won ? pal.accent : pal.brickLight, maxW: card.w, center: true, u: u)
         label(&ui, x: card.x + 16 * u, y: card.y + 64 * u, pts: 13, text: blurb, color: pal.text, maxW: card.w - 32 * u, center: true, u: u)
-        let bw = (card.w - 56 * u) / 3
         let y = card.y + card.h - 64 * u
         if won {
+            let bw = (card.w - 56 * u) / 3
             button(&ui, id: "chantier-next", rect: UIRect(x: card.x + 16 * u, y: y, w: bw, h: 42 * u), text: "SUIVANT", pal: pal, hover: hover, pressed: pressed, u: u)
+            button(&ui, id: "chantier-retry", rect: UIRect(x: card.x + 28 * u + bw, y: y, w: bw, h: 42 * u), text: "REFAIRE", pal: pal, hover: hover, pressed: pressed, u: u)
+            button(&ui, id: "chantier-list", rect: UIRect(x: card.x + 40 * u + bw * 2, y: y, w: bw, h: 42 * u), text: "LES PLANS", pal: pal, hover: hover, pressed: pressed, u: u)
         } else {
+            let bw = (card.w - 44 * u) / 2
             button(&ui, id: "chantier-retry", rect: UIRect(x: card.x + 16 * u, y: y, w: bw, h: 42 * u), text: "REPRENDRE", pal: pal, hover: hover, pressed: pressed, u: u)
+            button(&ui, id: "chantier-list", rect: UIRect(x: card.x + 28 * u + bw, y: y, w: bw, h: 42 * u), text: "LES PLANS", pal: pal, hover: hover, pressed: pressed, u: u)
         }
-        button(&ui, id: "chantier-retry", rect: UIRect(x: card.x + 28 * u + bw, y: y, w: bw, h: 42 * u), text: "REFAIRE", pal: pal, hover: hover, pressed: pressed, u: u)
-        button(&ui, id: "chantier-list", rect: UIRect(x: card.x + 40 * u + bw * 2, y: y, w: bw, h: 42 * u), text: "LES PLANS", pal: pal, hover: hover, pressed: pressed, u: u)
     }
 
     private static func button(

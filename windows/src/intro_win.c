@@ -193,7 +193,7 @@ static void play_guitar(void) {
 void bf_win_intro_start(void) {
     unsigned char bmp[720 * 240];
     g_n = 0;
-    raster_lines(bmp, 720, 240, "Krackhead", "Productions");
+    raster_lines(bmp, 720, 240, "Crackheads", "Productions");
     plan_line(bmp, 720, 240, 13.6f, 6.2f, 0);
     raster_lines(bmp, 720, 240, "Bloc-Fugeur", "3D");
     plan_line(bmp, 720, 240, 20.8f, 7.4f, 1);
@@ -232,11 +232,17 @@ void bf_win_intro_camera(float eye[3], float target[3], float *fov) {
     float farEye[3] = {0.15f, 1.35f, 21.5f};
     float hunt[3] = {-2.4f, -0.85f, 12.2f};
     float hero[3] = {0.28f, 0.48f, 13.4f};
-    float u;
+    float u, thrust, fall_start = CREDIT_S * 0.35f;
     if (!eye || !target || !fov) return;
     target[0] = 0;
     target[1] = sinf(t * 0.75f) * 0.12f;
     target[2] = 0;
+    if (t < fall_start) thrust = 0.28f;
+    else if (t < assembled) thrust = 0.94f;
+    else {
+        float s = smooth((t - assembled) / 1.15f);
+        thrust = (1.0f - s) * 0.94f;
+    }
     if (t < CREDIT_S) {
         u = smooth(t / CREDIT_S);
         eye[0] = farEye[0] + (hunt[0] - farEye[0]) * (u * 0.28f);
@@ -245,10 +251,10 @@ void bf_win_intro_camera(float eye[3], float target[3], float *fov) {
         *fov = 30.0f + u * 3.0f;
     } else if (t < assembled) {
         u = smooth((t - CREDIT_S) / FALL_S);
-        eye[0] = farEye[0] + (hunt[0] - farEye[0]) * u + sinf(t * 1.6f) * 0.32f;
+        eye[0] = farEye[0] + (hunt[0] - farEye[0]) * u + sinf(t * 1.6f) * 0.32f * thrust;
         eye[1] = farEye[1] + (hunt[1] - farEye[1]) * u + cosf(t * 1.05f) * 0.18f;
         eye[2] = farEye[2] + (hunt[2] - farEye[2]) * u;
-        *fov = 33.0f + 9.0f;
+        *fov = 33.0f + thrust * 9.0f;
     } else {
         u = smooth((t - assembled) / ROTATE_S);
         eye[0] = hunt[0] + (hero[0] - hunt[0]) * u;

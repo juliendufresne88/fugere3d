@@ -9,6 +9,7 @@
 #include "paths_linux.h"
 #include "renderer_gl.h"
 #include "secret.h"
+#include "voice_linux.h"
 
 #include "blocfugeur.h"
 
@@ -128,6 +129,7 @@ int main(int argc, char **argv) {
     bf_linux_join(score_path, (int)sizeof(score_path), save_dir, "scores.txt");
     persist_load(game, opt_path, score_path);
     bf_linux_audio_start();
+    bf_linux_voice_start();
     arcade = bf_arcade_create();
     bf_secret_reset(&secret);
     prev = SDL_GetPerformanceCounter();
@@ -190,6 +192,7 @@ int main(int argc, char **argv) {
         if (bf_fx_intro_active(fx)) {
             bf_fx_intro_tick(fx, dt);
             bf_linux_audio_pump_bf(game, 1);
+            bf_linux_voice_silence();
             bf_view(game, &view);
             bf_linux_renderer_frame(ren, game, &view, dt);
         } else if (bf_arcade_mode(arcade) != BF_ARCADE_NONE) {
@@ -197,6 +200,7 @@ int main(int argc, char **argv) {
                 /* retour au jeu hôte */
             }
             bf_linux_audio_pump_bf(game, 1);
+            bf_linux_voice_silence();
             bf_arcade_audio(arcade, 0);
             bf_arcade_draw(arcade, ren);
         } else {
@@ -225,6 +229,7 @@ int main(int argc, char **argv) {
                 bf_linux_renderer_event(ren, game);
             bf_view(game, &view);
             bf_linux_audio_pump_bf(game, view.phase == BF_PHASE_PAUSE);
+            bf_linux_voice_pump(game);
             if (bf_game_wants_quit(game)) running = 0;
             bf_linux_renderer_frame(ren, game, &view, dt);
         }
@@ -241,6 +246,7 @@ int main(int argc, char **argv) {
     persist_save(game, opt_path, score_path);
     bf_fx_destroy(fx);
     bf_arcade_destroy(arcade);
+    bf_linux_voice_stop();
     bf_linux_audio_stop();
     bf_linux_font_shutdown();
     bf_game_destroy(game);

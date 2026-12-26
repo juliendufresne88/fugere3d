@@ -365,7 +365,7 @@ void bf_fx_intro_start(BfLinuxFx *fx) {
     unsigned char bmp[720 * 240];
     if (!fx) return;
     fx->shard_n = 0;
-    raster_lines(bmp, 720, 240, "Krackhead", "Productions");
+    raster_lines(bmp, 720, 240, "Crackheads", "Productions");
     plan_line(fx, bmp, 720, 240, 13.6f, 6.2f, 0);
     raster_lines(bmp, 720, 240, "Bloc-Fugeur", "3D");
     plan_line(fx, bmp, 720, 240, 20.8f, 7.4f, 1);
@@ -397,6 +397,18 @@ void bf_fx_intro_draw(BfLinuxFx *fx, BfLinuxRenderer *r) {
     if (!fx || !r || !fx->intro_on) return;
     t = fx->intro_t;
     target[1] = sinf(t * 0.75f) * 0.12f;
+    {
+        float thrust;
+        float fall_start = 3.0f * 0.35f;
+        if (t < fall_start) thrust = 0.28f;
+        else if (t < assembled) thrust = 0.94f;
+        else {
+            float s = (t - assembled) / 1.15f;
+            if (s < 0) s = 0;
+            if (s > 1) s = 1;
+            s = s * s * (3.0f - 2.0f * s);
+            thrust = (1.0f - s) * 0.94f;
+        }
     if (t < 3.0f) {
         u = t / 3.0f;
         u = u * u * (3.0f - 2.0f * u);
@@ -407,10 +419,10 @@ void bf_fx_intro_draw(BfLinuxFx *fx, BfLinuxRenderer *r) {
     } else if (t < assembled) {
         u = (t - 3.0f) / 4.4f;
         u = u * u * (3.0f - 2.0f * u);
-        eye[0] = 0.15f + (-2.4f - 0.15f) * u + sinf(t * 1.6f) * 0.32f;
+        eye[0] = 0.15f + (-2.4f - 0.15f) * u + sinf(t * 1.6f) * 0.32f * thrust;
         eye[1] = 1.35f + (-0.85f - 1.35f) * u + cosf(t * 1.05f) * 0.18f;
         eye[2] = 21.5f + (12.2f - 21.5f) * u;
-        fov = 42.0f;
+        fov = 33.0f + thrust * 9.0f;
     } else {
         u = (t - assembled) / 5.2f;
         if (u > 1) u = 1;
@@ -419,6 +431,7 @@ void bf_fx_intro_draw(BfLinuxFx *fx, BfLinuxRenderer *r) {
         eye[1] = -0.85f + (0.48f + 0.85f) * u;
         eye[2] = 12.2f + (13.4f - 12.2f) * u;
         fov = 42.0f + (31.0f - 42.0f) * u;
+    }
     }
     flash = fabsf(t - assembled);
     flash = flash < 0.32f ? 1.0f - flash / 0.32f : 0.0f;
