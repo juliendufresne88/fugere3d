@@ -2,6 +2,7 @@
 #include "platform.h"
 #include "hud.h"
 #include "creatif_win.h"
+#include "intro_win.h"
 
 #define COBJMACROS
 #define CINTERFACE
@@ -694,6 +695,202 @@ static void draw_next(BfWinRenderer *r, const BfView *view) {
     }
 }
 
+static void set_camera(BfWinRenderer *r, const float eye[3], const float target[3],
+                       float fov, float aspect) {
+    float viewM[16], proj[16], vp[16], up[3] = {0, 1, 0};
+    FrameCB fc;
+    bf_mat4_perspective(proj, fov, aspect, 0.12f, 80.0f);
+    bf_mat4_look_at(viewM, eye, target, up);
+    bf_mat4_mul(vp, proj, viewM);
+    memset(&fc, 0, sizeof(fc));
+    memcpy(fc.viewProj, vp, sizeof(vp));
+    fc.lightDir[0] = -0.35f;
+    fc.lightDir[1] = -0.82f;
+    fc.lightDir[2] = -0.45f;
+    fc.fillDir[0] = 0.55f;
+    fc.fillDir[1] = -0.25f;
+    fc.fillDir[2] = -0.40f;
+    fc.cameraPos[0] = eye[0];
+    fc.cameraPos[1] = eye[1];
+    fc.cameraPos[2] = eye[2];
+    fc.ambient[0] = 0.34f;
+    fc.ambient[1] = 0.32f;
+    fc.ambient[2] = 0.30f;
+    fc.lightColor[0] = 1.05f;
+    fc.lightColor[1] = 0.98f;
+    fc.lightColor[2] = 0.88f;
+    upload_cb(r->ctx, r->cb_frame, &fc, (UINT)sizeof(fc));
+}
+
+static void draw_launch_intro(BfWinRenderer *r) {
+    float eye[3] = {0, 0.4f, 16.0f}, target[3] = {0, 0, 0};
+    float t = bf_win_intro_time();
+    int i, n = bf_win_intro_shard_count();
+    D3D11_VIEWPORT vp;
+    vp.TopLeftX = 0;
+    vp.TopLeftY = 0;
+    vp.Width = (float)r->width;
+    vp.Height = (float)r->height;
+    vp.MinDepth = 0;
+    vp.MaxDepth = 1;
+    ID3D11DeviceContext_RSSetViewports(r->ctx, 1, &vp);
+    set_camera(r, eye, target, 38.0f, (float)r->width / (float)r->height);
+    ID3D11DeviceContext_OMSetBlendState(r->ctx, r->blend_on, NULL, 0xffffffff);
+    ID3D11DeviceContext_OMSetDepthStencilState(r->ctx, r->dss_read, 0);
+    /* Fumée gardée : bouffées grises derrière le carton et le titre. */
+    for (i = 0; i < 16; i++) {
+        float m[16];
+        float u = t * (0.35f + 0.03f * (float)i) + (float)i * 0.41f;
+        float x = sinf(u) * (3.4f + 0.12f * (float)i);
+        float y = -1.6f + fmodf(u * 0.55f, 5.2f);
+        float z = -2.4f - 0.08f * (float)(i % 5);
+        float s = 0.55f + 0.08f * (float)(i % 4);
+        bf_mat4_trs(m, x, y, z, 0, 0, 0, s * 1.6f, s, s * 0.7f);
+        draw_cube(r, m, 0.78f, 0.80f, 0.84f, 0.28f, 1, 0);
+    }
+    /* Explosion jaune gardée, au moment où le titre s'assemble. */
+    if (t > 6.6f && t < 9.2f) {
+        float burst = (t - 6.6f) / 2.6f;
+        float rad = 0.4f + burst * 3.4f;
+        float fade = 1.0f - burst;
+        for (i = 0; i < 18; i++) {
+            float m[16];
+            float ang = (float)i * 0.349f + t;
+            float x = cosf(ang) * rad;
+            float y = sinf(ang * 1.3f) * rad * 0.55f;
+            bf_mat4_trs(m, x, y, 0.4f, ang, 0, 0, 0.28f + fade * 0.2f, 0.22f, 0.18f);
+            draw_cube(r, m, 1.0f, 0.86f, 0.12f, 0.35f + 0.5f * fade, 1, 0);
+        }
+        {
+            float m[16];
+            bf_mat4_trs(m, 0, 0, 0.2f, 0, 0, t, 1.1f + burst, 0.7f + burst * 0.4f, 0.25f);
+            draw_cube(r, m, 1.0f, 0.78f, 0.08f, 0.55f * fade, 1, 0);
+        }
+    }
+    for (i = 0; i < n; i++) {
+        float x, y, z, rx, ry, rz, sx, sy, sz, cr, cg, cb, a, m[16];
+        if (!bf_win_intro_shard(i, &x, &y, &z, &rx, &ry, &rz, &sx, &sy, &sz, &cr, &cg, &cb, &a))
+            continue;
+        bf_mat4_trs(m, x, y, z, rx, ry, rz, sx, sy, sz);
+        draw_cube(r, m, cr, cg, cb, a, 1, 0);
+    }
+}
+
+static void draw_title_logo(BfWinRenderer *r, const BfView *view) {
+    BfTitleChrome tc;
+    static BfArtRect art[BF_TITLE_ART_MAX];
+    float aw = 0, ah = 0, sx, rotateX, c, s, floatY, gap, span, aspect, visH, visW;
+    float eye[3] = {0.0f, 0.10f, 7.2f}, target[3] = {0, 0, 0};
+    int n, i;
+    D3D11_VIEWPORT vp, full;
+    if (!view || view->phase != BF_PHASE_TITLE) return;
+    bf_title_chrome((float)r->width, (float)r->height, &tc);
+    if (tc.title.w < 8.0f || tc.title.h < 8.0f) return;
+    bf_title_art_size(&aw, &ah);
+    if (aw < 1) aw = BF_TITLE_ART_W;
+    if (ah < 1) ah = BF_TITLE_ART_H;
+    n = bf_title_art(view->time_sec, art, BF_TITLE_ART_MAX);
+    gap = 48.0f;
+    span = aw + gap;
+    aspect = tc.title.w / tc.title.h;
+    visH = 2.0f * 7.2f * tanf(16.0f * 3.14159265f / 180.0f);
+    visW = visH * aspect;
+    sx = (visW * 0.96f) / span;
+    if (ah * sx > visH * 0.88f) sx = (visH * 0.88f) / ah;
+    /* Axe X seulement. Le cadre titre Windows est bas : une rotation
+       continue passerait le logo sur la tranche. On garde le volume
+       dans une inclinaison lisible, comme le client Linux. */
+    rotateX = 0.38f + 0.10f * sinf(view->time_sec * 0.7f);
+    c = cosf(rotateX);
+    s = sinf(rotateX);
+    floatY = sinf(view->time_sec * 0.9f) * 0.12f;
+    vp.TopLeftX = tc.title.x;
+    vp.TopLeftY = tc.title.y;
+    vp.Width = tc.title.w;
+    vp.Height = tc.title.h;
+    vp.MinDepth = 0;
+    vp.MaxDepth = 1;
+    ID3D11DeviceContext_RSSetViewports(r->ctx, 1, &vp);
+    ID3D11DeviceContext_ClearDepthStencilView(r->ctx, r->dsv, D3D11_CLEAR_DEPTH, 1.0f, 0);
+    set_camera(r, eye, target, 32.0f, aspect);
+    ID3D11DeviceContext_OMSetBlendState(r->ctx, r->blend_on, NULL, 0xffffffff);
+    ID3D11DeviceContext_OMSetDepthStencilState(r->ctx, r->dss_on, 0);
+    for (i = 0; i < n; i++) {
+        const BfArtRect *q = &art[i];
+        float x, y, z, yr, zr, bw, bh, bd, rgb[3], cxArt, chroma, luma, m[16], ax;
+        int brick = 0;
+        ax = q->x;
+        if (ax + q->w * 0.5f >= 168.0f) ax += gap;
+        x = (ax + q->w * 0.5f - span * 0.5f) * sx;
+        y = (ah * 0.5f - (q->y + q->h * 0.5f)) * sx + floatY;
+        z = ((float)i / (float)(n > 0 ? n : 1) - 0.5f) * 0.9f;
+        yr = y * c - z * s;
+        zr = y * s + z * c;
+        y = yr;
+        z = zr;
+        bw = q->w * sx;
+        bh = q->h * sx;
+        if (bw < 0.045f) bw = 0.045f;
+        if (bh < 0.045f) bh = 0.045f;
+        bd = 0.38f;
+        rgb[0] = q->r;
+        rgb[1] = q->g;
+        rgb[2] = q->b;
+        cxArt = q->x + q->w * 0.5f;
+        if (q->a >= 0.95f && cxArt < 140.0f && rgb[0] > 0.97f && rgb[1] > 0.97f && rgb[2] > 0.97f) {
+            int li = (int)((cxArt - 8.0f) / 33.6f);
+            static const float pop[4][3] = {
+                {1.00f, 0.16f, 0.10f}, {1.00f, 0.52f, 0.04f},
+                {0.12f, 0.46f, 1.00f}, {0.92f, 0.18f, 0.86f}
+            };
+            if (li < 0) li = 0;
+            if (li > 3) li = 3;
+            rgb[0] = pop[li][0];
+            rgb[1] = pop[li][1];
+            rgb[2] = pop[li][2];
+            brick = 1;
+        } else if (fabsf(rgb[0] - 0.96f) < 0.006f && fabsf(rgb[1] - 0.96f) < 0.006f &&
+                   fabsf(rgb[2] - 0.98f) < 0.006f && q->a > 0.6f && q->a < 0.8f) {
+            /* Contour de boucane : le jaune de l'explosion reste dominant. */
+            rgb[0] = 1.0f;
+            rgb[1] = 0.86f;
+            rgb[2] = 0.36f;
+        }
+        chroma = rgb[0] > rgb[1] ? rgb[0] : rgb[1];
+        if (rgb[2] > chroma) chroma = rgb[2];
+        luma = rgb[0] < rgb[1] ? rgb[0] : rgb[1];
+        if (rgb[2] < luma) luma = rgb[2];
+        chroma -= luma;
+        if (brick) {
+            float seg = bh * 2.0f;
+            int nb, k, rowOdd;
+            if (seg < 0.06f) seg = 0.06f;
+            nb = (int)(bw / seg + 0.5f);
+            if (nb < 1) nb = 1;
+            rowOdd = ((int)(q->y / 5.6f + 0.5f) & 1) == 1;
+            for (k = 0; k < nb; k++) {
+                float lw = bw / (float)nb;
+                float lx = x - bw * 0.5f + lw * ((float)k + 0.5f);
+                int alt = ((k & 1) == 1) != rowOdd;
+                float tint = alt ? 0.82f : 1.0f;
+                bf_mat4_trs(m, lx, y, z, rotateX, 0, 0, lw * 0.90f, bh * 0.86f, bd);
+                draw_cube(r, m, rgb[0] * tint, rgb[1] * tint, rgb[2] * tint, 1, 1, 0);
+            }
+            continue;
+        }
+        /* Fumée et explosion : les rectangles de bf_title_art restent, en volume. */
+        bf_mat4_trs(m, x, y, z, rotateX, 0, 0, bw, bh, bd);
+        draw_cube(r, m, rgb[0], rgb[1], rgb[2], q->a, 1, 0);
+    }
+    full.TopLeftX = 0;
+    full.TopLeftY = 0;
+    full.Width = (float)r->width;
+    full.Height = (float)r->height;
+    full.MinDepth = 0;
+    full.MaxDepth = 1;
+    ID3D11DeviceContext_RSSetViewports(r->ctx, 1, &full);
+}
+
 static void draw_intro_actor(BfWinRenderer *r, const BfView *view) {
     BfPart parts[96];
     int n, i, who;
@@ -840,10 +1037,17 @@ void bf_win_renderer_frame(BfWinRenderer *r, BfGame *g, const BfView *view, floa
     ID3D11DeviceContext_VSSetConstantBuffers(r->ctx, 0, 2, cbs);
     ID3D11DeviceContext_PSSetConstantBuffers(r->ctx, 0, 2, cbs);
 
-    draw_well(r);
-    draw_intro_actor(r, view);
-    draw_board(r, g, view);
-    draw_fx(r, view);
+    if (bf_win_intro_active()) {
+        float clear_intro[4] = {0.02f, 0.03f, 0.06f, 1.0f};
+        ID3D11DeviceContext_ClearRenderTargetView(r->ctx, r->rtv, clear_intro);
+        draw_launch_intro(r);
+    } else {
+        draw_well(r);
+        draw_intro_actor(r, view);
+        draw_board(r, g, view);
+        draw_fx(r, view);
+        draw_title_logo(r, view);
+    }
     ID3D11DeviceContext_OMSetBlendState(r->ctx, r->blend_off, NULL, 0xffffffff);
     ID3D11DeviceContext_OMSetDepthStencilState(r->ctx, r->dss_on, 0);
     draw_next(r, view);

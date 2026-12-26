@@ -5,12 +5,12 @@
 #include "textes_qc.h"
 #include "bf_creatif.h"
 #include "creatif_win.h"
+#include "intro_win.h"
 
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
 
-#define HUD_ART_CAP BF_TITLE_ART_MAX
 #define HUD_QUAD_CAP 8192
 
 static int g_nv;
@@ -195,29 +195,6 @@ static void button(const BfView *v, const BfRect *r, int id, const char *label,
     draw_text(r->x + 4.0f, r->y + r->h * 0.5f - 5.0f, 1.15f, label, text[0], text[1], text[2], r->w - 8.0f, 1);
 }
 
-static void draw_title_art(const BfRect *box, float t, float accent[3]) {
-    static BfArtRect art[HUD_ART_CAP];
-    float aw = 0, ah = 0, sx, sy;
-    int n, i;
-    if (!box || box->w < 4.0f || box->h < 4.0f) return;
-    bf_title_art_size(&aw, &ah);
-    if (aw < 1.0f) aw = BF_TITLE_ART_W;
-    if (ah < 1.0f) ah = BF_TITLE_ART_H;
-    sx = box->w / aw;
-    sy = box->h / ah;
-    n = bf_title_art(t, art, HUD_ART_CAP);
-    for (i = 0; i < n; i++) {
-        float r = art[i].r, g = art[i].g, b = art[i].b;
-        if (art[i].tint == BF_ART_TINT_ACCENT) {
-            r = accent[0];
-            g = accent[1];
-            b = accent[2];
-        }
-        quad(box->x + art[i].x * sx, box->y + art[i].y * sy,
-             art[i].w * sx, art[i].h * sy, r, g, b, art[i].a);
-    }
-}
-
 static void draw_art_quads(const BfArtQuad *q, int n) {
     int i;
     for (i = 0; i < n; i++) {
@@ -342,7 +319,7 @@ static void hud_title(const BfGame *g, const BfView *v, float W, float H) {
         }
     }
 
-    draw_title_art(&tc.title, v->time_sec, accent);
+    /* Le logo titre est dessiné en briques 3D par le renderer (fumée et explosion gardées). */
     sloganW = tc.card.w;
     if (sloganW < tc.title.w) sloganW = tc.title.w;
     if (sloganW > W - 16.0f * u) sloganW = W - 16.0f * u;
@@ -664,6 +641,12 @@ int bf_hud_build(const BfGame *g, const BfView *view, float W, float H,
     (void)panel;
     (void)accent;
     (void)text;
+
+    if (bf_win_intro_active()) {
+        draw_text(16.0f, H - 36.0f, 1.05f, "Une touche ou un clic pour passer",
+                  0.86f, 0.88f, 0.92f, W - 32.0f, 1);
+        return g_nv;
+    }
 
     if (view->phase == BF_PHASE_TITLE) {
         hud_title(g, view, W, H);

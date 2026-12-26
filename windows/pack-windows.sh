@@ -78,9 +78,17 @@ mkdir -p "$STAGE/fonts"
 cp "$ROOT/windows/fonts/LiberationSans-Regular.ttf" "$STAGE/fonts/"
 cp "$ROOT/windows/fonts/LiberationSans-Bold.ttf" "$STAGE/fonts/"
 cp "$ROOT/windows/fonts/OFL.txt" "$STAGE/fonts/"
+if [ -f "$ROOT/macos/sounds/intro-guitar-note.wav" ]; then
+    mkdir -p "$STAGE/sounds"
+    cp -f "$ROOT/macos/sounds/intro-guitar-note.wav" "$STAGE/sounds/intro-guitar-note.wav"
+    cp -f "$ROOT/macos/sounds/intro-guitar-note.wav" "$STAGE/intro-guitar-note.wav"
+fi
 if [ -d "$ROOT/macos/voices" ]; then
     mkdir -p "$STAGE/voices"
     cp -f "$ROOT/macos/voices/"*.mp3 "$STAGE/voices/" 2>/dev/null || true
+    cp -f "$ROOT/macos/voices/"*.wav "$STAGE/voices/" 2>/dev/null || true
+    cp -f "$ROOT/macos/voices/"*.m4a "$STAGE/voices/" 2>/dev/null || true
+    cp -f "$ROOT/macos/voices/"*.flac "$STAGE/voices/" 2>/dev/null || true
 fi
 # Catalogues musicaux : présents seulement s'ils sont sur le disque (gitignore).
 if [ -d "$ROOT/macos/music" ]; then
@@ -99,6 +107,9 @@ cat > "$STAGE/LISEZMOI.txt" <<'EOF'
 Bloc-Fugeur 3D — version Windows 64 bits
 
 Lancer BlocFugeur3D.exe (blocfugeur.dll doit rester dans le même dossier).
+Au démarrage : générique de glace (Crackheads Productions, puis Bloc-Fugeur 3D),
+note de guitare à l'assemblage. Une touche ou un clic passe le générique.
+BF_SKIP_INTRO=1 saute le générique.
 
 Clavier : flèches ou WASD, X / Haut pour tourner, Z pour l'autre sens,
 Espace pour la chute, Entrée pour valider, Échap, P (pause), Q (menu),
@@ -110,7 +121,8 @@ A / B rotation en partie (valider / retour au menu), X ou LB réserve
 Start pause, Y musique.
 Souris : boutons cliquables. Tab : focus clavier.
 Audio : XAudio2. Si music/ contient des boucles, elles jouent ; sinon la
-puce procédurale du cœur. Voix : clips voices/*.mp3, sinon SAPI français.
+puce procédurale du cœur. Voix : voices/{personnage}_{intro|quip|over}_{index}.mp3
+(aussi .wav, .m4a, .flac), sinon SAPI français.
 En pause, la sortie est coupée.
 Police : Liberation Sans (fonts/), licence OFL dans fonts/OFL.txt.
 Easter egg : taper FUGEUR ou JOUAL pour le commentateur de chantier.

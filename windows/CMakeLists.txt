@@ -76,6 +76,7 @@ add_executable(BlocFugeur3D WIN32
     src/creatif_win.c
     src/speech_qc_win.c
     src/secret_win.c
+    src/intro_win.c
     creatif/bf_commentateur.c
     creatif/bf_succes.c
     creatif/bf_creatif.c
@@ -87,7 +88,7 @@ target_include_directories(BlocFugeur3D PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/creatif)
 
 if(NOT MSVC)
-    set_source_files_properties(src/font_win.c PROPERTIES COMPILE_FLAGS "-Wno-unused-function")
+    set_source_files_properties(src/font_win.c src/intro_win.c PROPERTIES COMPILE_FLAGS "-Wno-unused-function")
 endif()
 
 if(MSVC)
@@ -132,6 +133,11 @@ add_custom_command(TARGET BlocFugeur3D POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/fonts/OFL.txt"
         "$<TARGET_FILE_DIR:BlocFugeur3D>/fonts/OFL.txt"
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/sounds"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/../macos/sounds/intro-guitar-note.wav"
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/sounds/intro-guitar-note.wav"
     VERBATIM)
 
 string(STRIP "${BF_EXPORT_COUNT}" BF_EXPORT_COUNT)
