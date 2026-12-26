@@ -31,6 +31,11 @@ fi
 if [ -d macos/voices ]; then
     mkdir -p "$APP/Contents/Resources/voices"
     cp -f macos/voices/*.mp3 "$APP/Contents/Resources/voices/" 2>/dev/null || true
+    cp -f macos/voices/manifest_voix_fugere3d.json "$APP/Contents/Resources/voices/" 2>/dev/null || true
+fi
+if [ -d assets/audio/sfx ]; then
+    mkdir -p "$APP/Contents/Resources/sfx"
+    cp -R assets/audio/sfx/. "$APP/Contents/Resources/sfx/"
 fi
 if [ -f macos/sounds/intro-guitar-note.wav ]; then
     cp -f macos/sounds/intro-guitar-note.wav "$APP/Contents/Resources/intro-guitar-note.wav"

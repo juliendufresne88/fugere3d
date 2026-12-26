@@ -18,6 +18,9 @@ int bf_win_renderer_resize(BfWinRenderer *r, int width, int height);
 int bf_win_renderer_width(const BfWinRenderer *r);
 int bf_win_renderer_height(const BfWinRenderer *r);
 
+/* Consomme bf_poll_event : effets visuels + SFX. À appeler avant le mix audio. */
+void bf_win_renderer_drain_events(BfWinRenderer *r, BfGame *g);
+
 /* Avance les effets (vols de blocs, particules) puis dessine scène + HUD. */
 void bf_win_renderer_frame(BfWinRenderer *r, BfGame *g, const BfView *view, float dt_sec);
 

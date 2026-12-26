@@ -4,7 +4,9 @@ Ce dépôt Git est volontairement léger. Les lots lourds restent hors historiqu
 
 ## Versionnés (doivent être présents sur un clone)
 
-- `macos/voices/*.mp3` — voix des personnages. Fichier manquant : repli `AVSpeech`.
+- `macos/voices/*.mp3` — 52 voix des personnages + `intro_narration.mp3`. Fichier manquant : repli `AVSpeech`.
+- `macos/voices/manifest_voix_fugere3d.json` — inventaire des 52 clips.
+- `assets/audio/sfx/` — WAV PCM 16 bits (commun + blocs) et `manifest_sfx.json`. Fichier manquant : synthèse du cœur.
 - `macos/sounds/intro-guitar-note.wav` et les WAV Gilligan / camera-gags-3d.
 - `macos/globe-assets/story/*.jpg` — 20 textures 1024×1024 (`00`–`09`, `_diff` et `_nor`).
 - `macos/vfx-assets/cc0/` — détail PBR et flipbooks CC0.
@@ -31,5 +33,6 @@ Quand les trois lots sont présents, la copie dans le bundle reste identique (`c
 ## Cohérence
 
 - Musique fichier → `FileMusic.swift` ; catalogue vide → synthé du cœur.
-- Voix fichier → `App.swift` (`voices/<qui>_<intro|quip>_<n>.mp3`) ; sinon synthèse `fr-CA`.
+- Voix fichier → `App.swift` (`voices/<qui>_<intro|quip|over>_<n>.mp3`) ; sinon synthèse `fr-CA`.
+- SFX WAV → `BfSfxPlayer` (Mac, `AVAudioPlayer`) et `sfx_win.c` (Windows, décodeur RIFF) sur `bf_poll_event` ; sinon `core/src/synth.c`.
 - VFX → `VfxSlots.swift` ; dropin, puis CC0, puis procédural. La teinte reste celle de la palette.

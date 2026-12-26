@@ -65,7 +65,12 @@ archive_aside "$ZIP"
 mkdir -p "$STAGE"
 cp "$EXE" "$STAGE/BlocFugeur3D.exe"
 cp "$DLL" "$STAGE/blocfugeur.dll"
-mkdir -p "$STAGE/fonts"
+mkdir -p "$STAGE/fonts" "$STAGE/voices" "$STAGE/assets/audio/sfx"
+cp -f "$ROOT/macos/voices/"*.mp3 "$STAGE/voices/"
+if [ -f "$ROOT/macos/voices/manifest_voix_fugere3d.json" ]; then
+    cp -f "$ROOT/macos/voices/manifest_voix_fugere3d.json" "$STAGE/voices/"
+fi
+cp -R "$ROOT/assets/audio/sfx/." "$STAGE/assets/audio/sfx/"
 cp "$ROOT/windows/fonts/LiberationSans-Regular.ttf" "$STAGE/LiberationSans-Regular.ttf"
 cp "$ROOT/windows/fonts/LiberationSans-Bold.ttf" "$STAGE/LiberationSans-Bold.ttf"
 cp "$ROOT/windows/fonts/LICENSE-Liberation.txt" "$STAGE/LICENSE-Liberation.txt"
@@ -75,6 +80,7 @@ if [ -f "$ROOT/windows/installer/BlocFugeur3D.iss" ]; then
 fi
 cat > "$STAGE/LISEZMOI.txt" <<'EOF'
 Bloc-Fugeur 3D — version Windows 64 bits
+Krackhead Productions
 
 Lancer BlocFugeur3D.exe (blocfugeur.dll doit rester dans le même dossier).
 
@@ -86,8 +92,10 @@ A / B rotation en partie (valider / retour au menu), X ou LB réserve
 (le cœur NES ignore encore BF_KEY_HOLD), RT / RB / haut chute rapide,
 Start pause, Y musique.
 Souris : boutons cliquables. Tab : focus clavier.
-Audio : XAudio2 branché sur la synthèse du cœur. Sans périphérique, le jeu
-reste jouable en silence. En pause, la sortie est coupée.
+Audio : XAudio2 branché sur la synthèse du cœur, plus les WAV SFX
+(assets/audio/sfx). Fichier SFX manquant : repli synthèse du cœur.
+Voix : voices/*.mp3 (52 clips). Sans périphérique, le jeu reste jouable
+en silence. En pause, la musique est coupée ; le son de pause peut jouer.
 Police : Liberation Sans (LiberationSans-Regular.ttf à côté de l'exe).
 Titre : rendu 3D coloré en briques, fumée et explosion jaune conservées.
 Codes secrets : FUGEUR et JOUAL.

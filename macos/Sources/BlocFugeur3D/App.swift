@@ -202,6 +202,7 @@ final class GameView: MTKView {
     var renderer: MetalRenderer!
     var audio: SpeakerAudio!
     var speech: FrenchSpeech!
+    var sfx: BfSfxPlayer!
     var music = MusicBus()
     var introHold = false
     var iceIntro: IceIntroController?
@@ -273,6 +274,7 @@ final class GameView: MTKView {
         fileMusic?.update(game: game, gainTrim: music.audibleTrim)
         audio = SpeakerAudio(game: game, music: music)
         speech = FrenchSpeech()
+        sfx = BfSfxPlayer()
         lastTime = CACurrentMediaTime()
         loadBfOptions()
         chantier.bind(optionsPath: bfOptionsPath())
@@ -914,6 +916,8 @@ final class GameView: MTKView {
     func fire(_ id: String) {
         if chantier.handleFire(id, game: game) { return }
         if id != "voice" { pongVoice.casser() }
+        let confirm = id == "play" || id == "options" || id == "music" || id.hasPrefix("style-")
+        sfx?.noteMenu(volume: min(1, max(0, settings.volume)), confirm: confirm)
         if id.hasPrefix("lvl-"), let n = Int(id.dropFirst(4)) {
             settings.startLevel = n
             levels.apply(startLevel: n, game: game)
@@ -1072,9 +1076,10 @@ final class GameView: MTKView {
             fpsStamp = now
         }
         let phaseBefore = lastPhase
+        var tickKeys: UInt32 = 0
         if !chantier.frozen {
-            let keys = chantier.selectOpen ? 0 : mask()
-            bf_game_tick(game, keys, Int32(dt * 1000))
+            tickKeys = chantier.selectOpen ? 0 : mask()
+            bf_game_tick(game, tickKeys, Int32(dt * 1000))
         }
         pulse = 0
         if bf_game_wants_quit(game) != 0 {
@@ -1088,10 +1093,19 @@ final class GameView: MTKView {
         if snap.phase == BF_PHASE_TITLE, Int(snap.startLevel) != settings.startLevel {
             settings.startLevel = Int(snap.startLevel)
         }
+        let sfxGain = min(1, max(0, settings.volume))
+        let sfxMuted = iceIntro?.active == true || hostAudioHold != .none || snap.phase == BF_PHASE_PAUSE
+        if !sfxMuted {
+            sfx.noteKeys(phase: snap.phase, keys: tickKeys, volume: sfxGain)
+        }
+        sfx.notePhase(snap.phase, volume: sfxGain)
         while bf_poll_event(game) != 0 {
             let type = bf_event_type(game)
             faces.note(type: type, a: bf_event_a(game), now: snap.time)
             creatifEvenement(game: game, type: type)
+            if !sfxMuted {
+                sfx.handleEvent(game: game, volume: sfxGain)
+            }
             if type == BF_EVT_CLEAR {
                 let n = Int(bf_event_cell_count(game))
                 for i in 0..<n {
@@ -1729,6 +1743,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
         let ice = IceIntroController()
         view.iceIntro = ice
         view.renderer.iceIntro = ice
+        view.sfx?.play("commun/intro_cinematique_impact", volume: min(1, max(0, view.settings.volume)))
         ice.start { [weak self] in
             guard let self else { return }
             self.view.iceIntro = nil

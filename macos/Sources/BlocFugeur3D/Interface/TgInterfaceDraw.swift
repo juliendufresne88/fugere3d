@@ -389,7 +389,7 @@ public enum TgInterfaceDraw {
         TgCG.fillRound(ctx, panel, TgIslandColor.panel, 0.78, radius: 14)
         drawMotBlocs(ctx, "TETRIS", centre: CGPoint(x: panel.midX, y: panel.minY + cs * 0.9), cell: min(cs * 0.17, (panel.width - cs * 0.6) / 35), t: t, daltonien: dalton)
         TgCG.text("GUILIAM", at: CGPoint(x: panel.midX, y: panel.minY + cs * 2.0), size: cs * 0.95 * f, color: TgCG.ns(TgIslandColor.cyan))
-        TgCG.text("Crackheads Productions", at: CGPoint(x: panel.midX, y: panel.minY + cs * 2.9), size: cs * 0.36 * f, color: .white, bold: false)
+        TgCG.text("Krackhead Productions", at: CGPoint(x: panel.midX, y: panel.minY + cs * 2.9), size: cs * 0.36 * f, color: .white, bold: false)
         let rows: [(String, String)] = [
             (textes.hudScore, snap.scoreText),
             (textes.hudRecord, snap.recordText),

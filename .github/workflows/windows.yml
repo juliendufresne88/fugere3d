@@ -114,3 +114,8 @@ jobs:
           test -f windows/build/bin/BlocFugeur3D.exe
           test -f windows/build/bin/blocfugeur.dll
           test -f windows/build/bin/LiberationSans-Regular.ttf
+          test -f windows/build/bin/voices/hugo_intro_0.mp3
+          test -f windows/build/bin/voices/helene_over_0.mp3
+          test -f windows/build/bin/assets/audio/sfx/blocs/verrouillage_bloc.wav
+          test -f windows/build/bin/assets/audio/sfx/commun/game_over.wav
+          test "$(find windows/build/bin/voices -name '*.mp3' | wc -l)" -eq 53

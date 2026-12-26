@@ -5,6 +5,7 @@
 #include "audio_win.h"
 #include "pad_win.h"
 #include "creatif_win.h"
+#include "sfx_win.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -25,6 +26,7 @@ static int g_tab_pulse;
 static int g_tab_dir;
 static int g_applied_full = -1;
 static int g_saved_over;
+static uint32_t g_prev_keys;
 static HWND g_hwnd;
 /* APPDATA + suffixe : plus large que MAX_PATH pour éviter la troncature. */
 #define BF_SAVE_PATH 1024
@@ -290,6 +292,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
         hover = hit_at((float)g_mouse_x, (float)g_mouse_y);
         bf_game_hover(g_game, hover);
         if (g_click_id != BF_HIT_NONE) {
+            bf_win_sfx_menu(g_click_id);
             bf_game_click(g_game, g_click_id);
             g_click_id = BF_HIT_NONE;
         }
@@ -301,6 +304,11 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
 
         keys = key_mask();
         bf_game_tick(g_game, keys, dt);
+        bf_win_renderer_drain_events(g_ren, g_game);
+        bf_view(g_game, &g_view);
+        bf_win_sfx_phase(g_view.phase);
+        bf_win_sfx_keys(g_view.phase, keys, g_prev_keys);
+        g_prev_keys = keys;
         /* Même fil que le tick : le cœur exige bf_audio_render ici. */
         bf_win_audio_pump(g_game);
         if (bf_game_wants_quit(g_game)) {

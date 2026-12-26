@@ -184,6 +184,13 @@ build() {
     cp macos/Info.plist "$APP/Contents/Info.plist"
     copy_optional_music
     mkdir -p "$APP/Contents/Resources/voices"; cp -f macos/voices/*.mp3 "$APP/Contents/Resources/voices/" 2>/dev/null || true
+    if [ -f macos/voices/manifest_voix_fugere3d.json ]; then
+        cp -f macos/voices/manifest_voix_fugere3d.json "$APP/Contents/Resources/voices/"
+    fi
+    if [ -d assets/audio/sfx ]; then
+        mkdir -p "$APP/Contents/Resources/sfx"
+        cp -R assets/audio/sfx/. "$APP/Contents/Resources/sfx/"
+    fi
     if [ -f intro-blocfugeur-20s.mp4 ]; then
         cp -f intro-blocfugeur-20s.mp4 "$APP/Contents/Resources/intro.mp4"
         cp -f intro-blocfugeur-20s.mp4 "$APP/Contents/Resources/intro-blocfugeur-20s.mp4"

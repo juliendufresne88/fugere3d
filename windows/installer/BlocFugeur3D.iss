@@ -4,7 +4,7 @@
 
 #define MyAppName "Bloc-Fugeur 3D"
 #define MyAppVersion "1.0.0"
-#define MyAppPublisher "Bloc-Fugeur"
+#define MyAppPublisher "Krackhead Productions"
 #define MyAppExeName "BlocFugeur3D.exe"
 
 [Setup]
@@ -40,6 +40,8 @@ Source: "..\..\dist\Bloc-Fugeur-3D-win64\LISEZMOI.txt"; DestDir: "{app}"; Flags:
 Source: "..\..\dist\Bloc-Fugeur-3D-win64\LiberationSans-Regular.ttf"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\Bloc-Fugeur-3D-win64\LiberationSans-Bold.ttf"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\Bloc-Fugeur-3D-win64\LICENSE-Liberation.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\dist\Bloc-Fugeur-3D-win64\voices\*"; DestDir: "{app}\voices"; Flags: ignoreversion recursesubdirs
+Source: "..\..\dist\Bloc-Fugeur-3D-win64\assets\audio\sfx\*"; DestDir: "{app}\assets\audio\sfx"; Flags: ignoreversion recursesubdirs
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

@@ -15,6 +15,13 @@ jobs:
         run: make -C core test
       - name: Bibliothèque partagée
         run: make -C core shared
+      - name: Intégrité des assets (voix + SFX)
+        run: |
+          python3 macos/verifier-assets.py
+          python3 tests-assets/test_integrite.py
+          bash tests-assets/test_build_guards.sh
+          gcc -std=c11 -Wall -Wextra -Werror -O1 -Iwindows/src -o /tmp/test_wav_pcm tests-assets/test_wav_pcm.c windows/src/wav_pcm.c
+          /tmp/test_wav_pcm
 
   windows:
     name: Cross-compilation Windows MinGW
@@ -38,3 +45,6 @@ jobs:
           test -f dist/Bloc-Fugeur-3D-win64/BlocFugeur3D.exe
           test -f dist/Bloc-Fugeur-3D-win64/blocfugeur.dll
           test -f dist/Bloc-Fugeur-3D-win64.zip
+          test -f dist/Bloc-Fugeur-3D-win64/voices/hugo_intro_0.mp3
+          test -f dist/Bloc-Fugeur-3D-win64/assets/audio/sfx/manifest_sfx.json
+          test "$(find dist/Bloc-Fugeur-3D-win64/voices -name '*.mp3' | wc -l)" -eq 53

@@ -1,4 +1,4 @@
-# Crédits — Tetris Guiliam (mode caché de Bloc-Fugeur 3D, Crackheads Productions)
+# Crédits — Tetris Guiliam (mode caché de Bloc-Fugeur 3D, Krackhead Productions)
 
 - Texture terrestre `earth_color.jpg` : NASA Goddard Space Flight Center Scientific Visualization Studio,
   « Blue Marble » 2048×1024, https://svs.gsfc.nasa.gov/vis/a000000/a002900/a002915/bluemarble-2048.png

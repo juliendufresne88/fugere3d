@@ -69,7 +69,9 @@ add_executable(BlocFugeur3D WIN32
     src/audio_win.c
     src/pad_win.c
     src/font_win.c
-    src/creatif_win.c)
+    src/creatif_win.c
+    src/wav_pcm.c
+    src/sfx_win.c)
 
 target_include_directories(BlocFugeur3D PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../core/include
@@ -105,6 +107,18 @@ add_custom_command(TARGET BlocFugeur3D POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/fonts/LICENSE-Liberation.txt"
         "$<TARGET_FILE_DIR:BlocFugeur3D>/LICENSE-Liberation.txt"
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/assets/audio/sfx/commun"
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/assets/audio/sfx/blocs"
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/voices"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/../assets/audio/sfx"
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/assets/audio/sfx"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/../macos/voices"
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/voices"
     VERBATIM)
 
 string(STRIP "${BF_EXPORT_COUNT}" BF_EXPORT_COUNT)
