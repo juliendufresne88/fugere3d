@@ -1,6 +1,6 @@
-/* Affichage Windows du commentateur, des succès et de l'easter egg FUGEUR/JOUAL.
-   Les modules viennent de la PR #11, copies non modifiées dans windows/creatif/.
-   bf_over_titre / bf_slogan restent dans core/src/strings.c de cette PR : non branchés ici. */
+/* Pont Windows du chantier créatif : commentateur, succès, joual,
+   slogans, fins de partie et bandeau du secret voix/musique.
+   Les textes viennent du cœur déjà fusionné (bf_slogan, bf_over_titre). */
 #include "creatif_win.h"
 #include "secret_win.h"
 
@@ -102,7 +102,7 @@ static void text(BfHudVert *out, int cap, int *nv, float x, float y, float scale
 static void prendre_toast(void) {
     int id = bf_succes_take_toast(&g_suc);
     if (id > 0) {
-        snprintf(g_toast, sizeof(g_toast), "Succes: %s", bf_succes_nom(id));
+        snprintf(g_toast, sizeof(g_toast), "Succès : %s", bf_succes_nom(id));
         g_toast_vie = 3.2f;
     }
 }
@@ -135,9 +135,19 @@ void bf_win_creatif_stop(void) {
     g_ready = 0;
 }
 
+int bf_win_creatif_record_depart(void) {
+    return g_record0;
+}
+
+int bf_win_creatif_record_battu(int score) {
+    return (g_record0 > 0 && score > g_record0) ? 1 : 0;
+}
+
 void bf_win_creatif_letter(int letter, double now_ms) {
     if (!g_ready) return;
-    if (bf_joual_feed(&g_secret, letter, now_ms)) {
+    if (!((letter >= 65 && letter <= 90) || (letter >= 97 && letter <= 122))) return;
+    if (!bf_joual_feed(&g_secret, letter, now_ms)) return;
+    {
         int actif = bf_joual_actif(&g_secret);
         bf_com_set_joual(&g_com, actif);
         bf_com_annonce_joual(&g_com);
@@ -183,7 +193,6 @@ void bf_win_creatif_tick(BfGame *game, float dt_sec, int phase) {
     bf_succes_pulse(&g_suc, bf_stack_high(game), v.score, v.best, v.level, v.lines, joue);
     prendre_toast();
     sauver_si_besoin();
-    (void)g_record0;
 }
 
 int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, int cap, int nv) {
@@ -193,6 +202,17 @@ int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, in
     if (!g_ready || !view || !out) return nv;
     u = bf_ui_unit(W, H);
     if (u < 0.7f) u = 0.7f;
+    if (view->phase == BF_PHASE_TITLE) {
+        int ns = bf_slogan_count();
+        int na = bf_ambiance_count();
+        int si = ((int)(view->time_sec / 5.0f)) % (ns > 0 ? ns : 1);
+        int ai = ((int)(view->time_sec / 7.0f)) % (na > 0 ? na : 1);
+        text(out, cap, &nv, 12.0f * u, 8.0f * u, 1.05f, bf_slogan(si),
+             0.92f, 0.86f, 0.62f, W - 24.0f * u, 1);
+        if (na > 0)
+            text(out, cap, &nv, 12.0f * u, 22.0f * u, 0.9f, bf_ambiance(ai),
+                 0.78f, 0.82f, 0.70f, W - 24.0f * u, 1);
+    }
     if (bf_com_vie(&g_com) > 0.0f) {
         const char *texte = bf_com_texte(&g_com);
         if (texte && texte[0]) {
@@ -211,9 +231,18 @@ int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, in
         quad(out, cap, &nv, W * 0.12f, H * 0.42f, W * 0.76f, 32.0f * u, 0.10f, 0.08f, 0.06f, 0.88f);
         text(out, cap, &nv, W * 0.12f, H * 0.42f + 8.0f * u, 1.05f, msg, 1.0f, 0.92f, 0.55f, W * 0.76f, 1);
     }
+    if (view->phase == BF_PHASE_OVER) {
+        int bat = bf_win_creatif_record_battu(view->score);
+        text(out, cap, &nv, W * 0.5f, 52.0f * u, 1.25f,
+             bf_over_titre(view->score, view->level, view->lines, view->best, bat),
+             1.0f, 0.9f, 0.55f, W - 40.0f * u, 1);
+        text(out, cap, &nv, W * 0.5f, 70.0f * u, 1.05f,
+             bf_over_sous_titre(view->score, view->level, view->lines, bat),
+             0.9f, 0.86f, 0.78f, W - 40.0f * u, 1);
+    }
     n = bf_succes_nb(&g_suc);
     if (n > 0 && (view->phase == BF_PHASE_TITLE || view->phase == BF_PHASE_OVER)) {
-        snprintf(ligne, sizeof(ligne), "Succes %d/%d", n, bf_succes_count());
+        snprintf(ligne, sizeof(ligne), "Succès %d/%d", n, bf_succes_count());
         text(out, cap, &nv, W - 176.0f * u, H - 22.0f * u, 1.0f, ligne, 0.85f, 0.82f, 0.70f, 160.0f * u, 0);
     }
     return nv;
