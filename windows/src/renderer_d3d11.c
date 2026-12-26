@@ -779,8 +779,8 @@ static void draw_launch_intro(BfWinRenderer *r) {
 static void draw_title_logo(BfWinRenderer *r, const BfView *view) {
     BfTitleChrome tc;
     static BfArtRect art[BF_TITLE_ART_MAX];
-    float aw = 0, ah = 0, sx, rotateX, c, s, floatY, gap, span, aspect, visH, visW;
-    float eye[3] = {0.0f, 0.10f, 7.2f}, target[3] = {0, 0, 0};
+    float aw = 0, ah = 0, sx, rotateX, c, s, floatY, aspect, visH, visW;
+    float eye[3] = {0.0f, 0.15f, 11.4f}, target[3] = {0, 0, 0};
     int n, i;
     D3D11_VIEWPORT vp, full;
     if (!view || view->phase != BF_PHASE_TITLE) return;
@@ -790,17 +790,14 @@ static void draw_title_logo(BfWinRenderer *r, const BfView *view) {
     if (aw < 1) aw = BF_TITLE_ART_W;
     if (ah < 1) ah = BF_TITLE_ART_H;
     n = bf_title_art(view->time_sec, art, BF_TITLE_ART_MAX);
-    gap = 48.0f;
-    span = aw + gap;
+    /* Espacement BLOC / Fugeur : celui de l'art du cœur, comme sur main. */
     aspect = tc.title.w / tc.title.h;
-    visH = 2.0f * 7.2f * tanf(16.0f * 3.14159265f / 180.0f);
+    visH = 2.0f * 11.4f * tanf(16.0f * 3.14159265f / 180.0f);
     visW = visH * aspect;
-    sx = (visW * 0.96f) / span;
-    if (ah * sx > visH * 0.88f) sx = (visH * 0.88f) / ah;
-    /* Axe X seulement. Le cadre titre Windows est bas : une rotation
-       continue passerait le logo sur la tranche. On garde le volume
-       dans une inclinaison lisible, comme le client Linux. */
-    rotateX = 0.38f + 0.10f * sinf(view->time_sec * 0.7f);
+    sx = (visW * 0.90f) / aw;
+    if (ah * sx > visH * 0.72f) sx = (visH * 0.72f) / ah;
+    /* Axe X seulement, rotation continue comme le logo de main. */
+    rotateX = 0.62f + view->time_sec * 0.45f;
     c = cosf(rotateX);
     s = sinf(rotateX);
     floatY = sinf(view->time_sec * 0.9f) * 0.12f;
@@ -817,11 +814,9 @@ static void draw_title_logo(BfWinRenderer *r, const BfView *view) {
     ID3D11DeviceContext_OMSetDepthStencilState(r->ctx, r->dss_on, 0);
     for (i = 0; i < n; i++) {
         const BfArtRect *q = &art[i];
-        float x, y, z, yr, zr, bw, bh, bd, rgb[3], cxArt, chroma, luma, m[16], ax;
+        float x, y, z, yr, zr, bw, bh, bd, rgb[3], cxArt, chroma, luma, m[16];
         int brick = 0;
-        ax = q->x;
-        if (ax + q->w * 0.5f >= 168.0f) ax += gap;
-        x = (ax + q->w * 0.5f - span * 0.5f) * sx;
+        x = (q->x + q->w * 0.5f - aw * 0.5f) * sx;
         y = (ah * 0.5f - (q->y + q->h * 0.5f)) * sx + floatY;
         z = ((float)i / (float)(n > 0 ? n : 1) - 0.5f) * 0.9f;
         yr = y * c - z * s;
@@ -832,7 +827,7 @@ static void draw_title_logo(BfWinRenderer *r, const BfView *view) {
         bh = q->h * sx;
         if (bw < 0.045f) bw = 0.045f;
         if (bh < 0.045f) bh = 0.045f;
-        bd = 0.38f;
+        bd = 0.62f;
         rgb[0] = q->r;
         rgb[1] = q->g;
         rgb[2] = q->b;
@@ -861,6 +856,15 @@ static void draw_title_logo(BfWinRenderer *r, const BfView *view) {
         luma = rgb[0] < rgb[1] ? rgb[0] : rgb[1];
         if (rgb[2] < luma) luma = rgb[2];
         chroma -= luma;
+        if (chroma >= 0.18f) {
+            float mid = rgb[0] * 0.30f + rgb[1] * 0.59f + rgb[2] * 0.11f;
+            int k;
+            for (k = 0; k < 3; k++) {
+                rgb[k] = mid + (rgb[k] - mid) * 1.28f;
+                if (rgb[k] < 0.0f) rgb[k] = 0.0f;
+                if (rgb[k] > 1.0f) rgb[k] = 1.0f;
+            }
+        }
         if (brick) {
             float seg = bh * 2.0f;
             int nb, k, rowOdd;

@@ -103,7 +103,7 @@ static void text(BfHudVert *out, int cap, int *nv, float x, float y, float scale
 static void prendre_toast(void) {
     int id = bf_succes_take_toast(&g_suc);
     if (id > 0) {
-        snprintf(g_toast, sizeof(g_toast), "Succes: %s", bf_succes_nom(id));
+        snprintf(g_toast, sizeof(g_toast), "Succès: %s", bf_succes_nom(id));
         g_toast_vie = 3.2f;
     }
 }
@@ -217,7 +217,7 @@ int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, in
     }
     n = bf_succes_nb(&g_suc);
     if (n > 0 && (view->phase == BF_PHASE_TITLE || view->phase == BF_PHASE_OVER)) {
-        snprintf(ligne, sizeof(ligne), "Succes %d/%d", n, bf_succes_count());
+        snprintf(ligne, sizeof(ligne), "Succès %d/%d", n, bf_succes_count());
         text(out, cap, &nv, W - 176.0f * u, H - 22.0f * u, 1.0f, ligne, 0.85f, 0.82f, 0.70f, 160.0f * u, 0);
     }
     return nv;
