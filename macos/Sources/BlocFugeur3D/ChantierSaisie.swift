@@ -49,7 +49,7 @@ final class ChantierSaisie {
         MacManetteBlocHote.preparerDecouverte()
         let snap = MacManetteBlocHote.lire(pad)
         if host.overlayOpen {
-            let cadre = MacManetteBlocRuntime.etat.cadrer(pad: snap, phase: MacBlocPhase.titre)
+            let cadre = ChantierManette.cadrerOverlay(etat: &MacManetteBlocRuntime.etat, pad: snap)
             view.padHeld = 0
             if cadre.tenu != lastPadHeld {
                 naviguer(host: host, tenu: cadre.tenu)
@@ -61,8 +61,9 @@ final class ChantierSaisie {
             return true
         }
         if host.playing {
-            let phase = view.lastPhase == BF_PHASE_PAUSE ? MacBlocPhase.pause : MacBlocPhase.partie
-            let cadre = MacManetteBlocRuntime.etat.cadrer(pad: snap, phase: phase)
+            let pause = view.lastPhase == BF_PHASE_PAUSE
+            let phase = pause ? MacBlocPhase.pause : MacBlocPhase.partie
+            let cadre = ChantierManette.cadrerJeu(etat: &MacManetteBlocRuntime.etat, pad: snap, pause: pause)
             if phase == MacBlocPhase.partie {
                 view.padHeld = cadre.tenu
                 if cadre.impulsions != 0 { view.pulse |= cadre.impulsions }
@@ -144,10 +145,9 @@ final class ChantierSaisie {
     }
 
     private func naviguer(host: ChantierHost, tenu: UInt32) {
-        if tenu & UInt32(BF_KEY_LEFT) != 0 { host.deplacerFocus(dx: -1, dy: 0) }
-        else if tenu & UInt32(BF_KEY_RIGHT) != 0 { host.deplacerFocus(dx: 1, dy: 0) }
-        else if tenu & UInt32(BF_KEY_UP) != 0 { host.deplacerFocus(dx: 0, dy: -1) }
-        else if tenu & UInt32(BF_KEY_SOFT) != 0 { host.deplacerFocus(dx: 0, dy: 1) }
+        if let dir = ChantierManette.navigation(tenu: tenu) {
+            host.deplacerFocus(dx: dir.dx, dy: dir.dy)
+        }
     }
 
     private func confirmer(host: ChantierHost, view: GameView) {

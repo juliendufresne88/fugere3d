@@ -105,6 +105,110 @@ verifie(
     "l'intro glace garde son silence"
 )
 
+// Mode Chantier : identifiants d'overlay uniques, y compris l'écran de défaite.
+do {
+    let briefing = ChantierManette.boutonsVisibles(
+        briefing: true, result: false, won: false, select: false, plansOuverts: []
+    )
+    verifie(briefing == ["chantier-brief-go", "chantier-brief-back"], "consignes : COMMENCER puis LES PLANS")
+    verifie(ChantierManette.idsUniques(briefing), "consignes : aucun identifiant en double")
+
+    let victoire = ChantierManette.boutonsVisibles(
+        briefing: false, result: true, won: true, select: false, plansOuverts: []
+    )
+    verifie(victoire == ["chantier-next", "chantier-retry", "chantier-list"], "victoire : SUIVANT, REFAIRE, LES PLANS")
+    verifie(ChantierManette.idsUniques(victoire), "victoire : aucun identifiant en double")
+
+    let defaite = ChantierManette.boutonsVisibles(
+        briefing: false, result: true, won: false, select: false, plansOuverts: []
+    )
+    verifie(defaite == ["chantier-retry", "chantier-list"], "défaite : REPRENDRE une seule fois, puis LES PLANS")
+    verifie(ChantierManette.idsUniques(defaite), "défaite : chantier-retry n'apparaît qu'une fois")
+    verifie(defaite.filter { $0 == "chantier-retry" }.count == 1, "défaite : pas de second chantier-retry")
+
+    let plans = ChantierManette.boutonsVisibles(
+        briefing: false, result: false, won: false, select: true, plansOuverts: [0, 1, 2]
+    )
+    verifie(plans == ["chantier-lv-0", "chantier-lv-1", "chantier-lv-2", "chantier-back"], "plans : niveaux ouverts puis RETOUR")
+    verifie(ChantierManette.idsUniques(plans), "plans : aucun identifiant en double")
+    verifie(ChantierManette.boutonsVisibles(
+        briefing: false, result: false, won: false, select: false, plansOuverts: []
+    ).isEmpty, "hors overlay : aucun bouton chantier")
+}
+
+// Mode Chantier : consignes, confirmation, annulation, navigation.
+do {
+    var focus = ChantierManette.deplacerFocusBriefing(nil, dx: 0, dy: 0)
+    verifie(focus == "chantier-brief-go", "consignes : focus initial COMMENCER")
+    focus = ChantierManette.deplacerFocusBriefing(focus, dx: 1, dy: 0)
+    verifie(focus == "chantier-brief-back", "consignes : droite passe à LES PLANS")
+    focus = ChantierManette.deplacerFocusBriefing(focus, dx: -1, dy: 0)
+    verifie(focus == "chantier-brief-go", "consignes : gauche revient à COMMENCER")
+    focus = ChantierManette.deplacerFocusBriefing(focus, dx: 0, dy: 1)
+    verifie(focus == "chantier-brief-back", "consignes : bas bascule aussi le focus")
+
+    var e = MacManetteBlocEtat()
+    let droite = ChantierManette.cadrerOverlay(etat: &e, pad: pad { $0.droite = true })
+    verifie(ChantierManette.navigation(tenu: droite.tenu)?.dx == 1, "consignes : D-pad droite navigue")
+    verifie(!droite.activerFocusA && !droite.boutonB, "consignes : droite seule ne valide ni n'annule")
+    _ = ChantierManette.cadrerOverlay(etat: &e, pad: MacManetteBlocPad())
+
+    let a = ChantierManette.cadrerOverlay(etat: &e, pad: pad { $0.a = true })
+    verifie(a.activerFocusA, "consignes : A confirme COMMENCER")
+    verifie(a.impulsions & MacBlocTouche.horaire == 0, "consignes : A ne tourne pas la pièce")
+    verifie(a.impulsions & MacBlocTouche.chute == 0, "consignes : A ne déclenche pas la chute")
+    let aTenu = ChantierManette.cadrerOverlay(etat: &e, pad: pad { $0.a = true })
+    verifie(!aTenu.activerFocusA, "consignes : A tenu ne confirme pas une seconde fois")
+    _ = ChantierManette.cadrerOverlay(etat: &e, pad: MacManetteBlocPad())
+
+    let b = ChantierManette.cadrerOverlay(etat: &e, pad: pad { $0.b = true })
+    verifie(b.boutonB, "consignes : B revient aux plans")
+    verifie(b.impulsions & MacBlocTouche.antiHoraire == 0, "consignes : B ne tourne pas la pièce")
+    let bTenu = ChantierManette.cadrerOverlay(etat: &e, pad: pad { $0.b = true })
+    verifie(!bTenu.boutonB, "consignes : B tenu n'annule pas une seconde fois")
+}
+
+// Mode Chantier : navigation de fin sans action en double.
+do {
+    var focus = ChantierManette.deplacerFocusResultat(focus: "chantier-retry", won: false, dx: 1, dy: 0)
+    verifie(focus == "chantier-list", "défaite : droite passe de REPRENDRE à LES PLANS")
+    focus = ChantierManette.deplacerFocusResultat(focus: focus, won: false, dx: 1, dy: 0)
+    verifie(focus == "chantier-retry", "défaite : le cycle revient à REPRENDRE, sans case fantôme")
+    var visites: [String] = ["chantier-retry"]
+    var cur = "chantier-retry"
+    for _ in 0..<2 {
+        cur = ChantierManette.deplacerFocusResultat(focus: cur, won: false, dx: 1, dy: 0)
+        visites.append(cur)
+    }
+    verifie(visites == ["chantier-retry", "chantier-list", "chantier-retry"], "défaite : deux boutons distincts, retry une fois par tour")
+
+    var victoire = ChantierManette.deplacerFocusResultat(focus: "chantier-next", won: true, dx: 1, dy: 0)
+    verifie(victoire == "chantier-retry", "victoire : droite passe à REFAIRE")
+    victoire = ChantierManette.deplacerFocusResultat(focus: victoire, won: true, dx: 1, dy: 0)
+    verifie(victoire == "chantier-list", "victoire : droite passe à LES PLANS")
+}
+
+// Mode Chantier en partie : R1 / RT = chute rapide, A/B restent des rotations.
+do {
+    var e = MacManetteBlocEtat()
+    let r1 = ChantierManette.cadrerJeu(etat: &e, pad: pad { $0.epauleDroite = true }, pause: false)
+    verifie(r1.impulsions & MacBlocTouche.chute != 0, "chantier : R1 = chute rapide")
+    verifie(!r1.activerFocusA, "chantier : R1 n'active pas un bouton d'overlay")
+    let r1Tenu = ChantierManette.cadrerJeu(etat: &e, pad: pad { $0.epauleDroite = true }, pause: false)
+    verifie(r1Tenu.impulsions & MacBlocTouche.chute == 0, "chantier : R1 tenu ne relance pas la chute")
+    _ = ChantierManette.cadrerJeu(etat: &e, pad: MacManetteBlocPad(), pause: false)
+    let rt = ChantierManette.cadrerJeu(etat: &e, pad: pad { $0.gachetteDroite = true }, pause: false)
+    verifie(rt.impulsions & MacBlocTouche.chute != 0, "chantier : RT = chute rapide")
+    let rtTenu = ChantierManette.cadrerJeu(etat: &e, pad: pad { $0.gachetteDroite = true }, pause: false)
+    verifie(rtTenu.impulsions & MacBlocTouche.chute == 0, "chantier : RT tenu ne relance pas la chute")
+    _ = ChantierManette.cadrerJeu(etat: &e, pad: MacManetteBlocPad(), pause: false)
+    let a = ChantierManette.cadrerJeu(etat: &e, pad: pad { $0.a = true }, pause: false)
+    verifie(a.impulsions & MacBlocTouche.horaire != 0, "chantier : A tourne horaire")
+    verifie(!a.activerFocusA, "chantier : A en partie n'active pas le focus HUD")
+    let aTenu = ChantierManette.cadrerJeu(etat: &e, pad: pad { $0.a = true }, pause: false)
+    verifie(aTenu.impulsions & MacBlocTouche.horaire == 0, "chantier : A tenu ne tourne pas deux fois")
+}
+
 if echecs == 0 {
     print("\(verifs) vérifications manette / pause Mac OK")
     exit(0)

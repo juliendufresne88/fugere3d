@@ -131,24 +131,19 @@ final class ChantierHost {
     var flash: Float { winFlash }
 
     func boutonsVisibles() -> [String] {
-        if briefingOpen {
-            return ["chantier-brief-go", "chantier-brief-back"]
-        }
-        if resultOpen {
-            if state.status == BF_CHANTIER_WON {
-                return ["chantier-next", "chantier-retry", "chantier-list"]
-            }
-            return ["chantier-retry", "chantier-retry", "chantier-list"]
-        }
+        var plans: [Int] = []
         if selectOpen {
-            var ids: [String] = []
             for i in 0..<Int(BF_CHANTIER_LEVELS) where bf_chantier_unlocked(&state, Int32(i)) != 0 {
-                ids.append("chantier-lv-\(i)")
+                plans.append(i)
             }
-            ids.append("chantier-back")
-            return ids
         }
-        return []
+        return ChantierManette.boutonsVisibles(
+            briefing: briefingOpen,
+            result: resultOpen,
+            won: state.status == BF_CHANTIER_WON,
+            select: selectOpen,
+            plansOuverts: plans
+        )
     }
 
     func assurerFocus() {
@@ -160,19 +155,17 @@ final class ChantierHost {
     func deplacerFocus(dx: Int, dy: Int) {
         assurerFocus()
         if briefingOpen {
-            if dx != 0 || dy != 0 {
-                focusBouton = focusBouton == "chantier-brief-go" ? "chantier-brief-back" : "chantier-brief-go"
-            }
+            focusBouton = ChantierManette.deplacerFocusBriefing(focusBouton, dx: dx, dy: dy)
             poserFocusVue()
             return
         }
         if resultOpen {
-            let ids = ["chantier-next", "chantier-retry", "chantier-list"]
-            let visibles = state.status == BF_CHANTIER_WON ? ids : ["chantier-retry", "chantier-list"]
-            var i = visibles.firstIndex(of: focusBouton ?? "") ?? 0
-            if dx < 0 || dy < 0 { i = (i + visibles.count - 1) % visibles.count }
-            if dx > 0 || dy > 0 { i = (i + 1) % visibles.count }
-            focusBouton = visibles[i]
+            focusBouton = ChantierManette.deplacerFocusResultat(
+                focus: focusBouton,
+                won: state.status == BF_CHANTIER_WON,
+                dx: dx,
+                dy: dy
+            )
             poserFocusVue()
             return
         }
