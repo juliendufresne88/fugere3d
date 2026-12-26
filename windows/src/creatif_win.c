@@ -1,6 +1,7 @@
 /* Affichage Windows du commentateur, des succès et de l'easter egg FUGEUR/JOUAL.
    Les modules viennent de la PR #11, copies non modifiées dans windows/creatif/.
-   bf_over_titre / bf_slogan restent dans core/src/strings.c de cette PR : non branchés ici. */
+   Slogans, ambiances et fins de partie : le HUD appelle bf_slogan / bf_over_titre
+   du cœur, identiques aux copies bf_win_qc_*. */
 #include "creatif_win.h"
 #include "secret_win.h"
 
@@ -183,7 +184,10 @@ void bf_win_creatif_tick(BfGame *game, float dt_sec, int phase) {
     bf_succes_pulse(&g_suc, bf_stack_high(game), v.score, v.best, v.level, v.lines, joue);
     prendre_toast();
     sauver_si_besoin();
-    (void)g_record0;
+}
+
+int bf_win_creatif_record_depart(void) {
+    return g_record0;
 }
 
 int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, int cap, int nv) {
@@ -196,7 +200,7 @@ int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, in
     if (bf_com_vie(&g_com) > 0.0f) {
         const char *texte = bf_com_texte(&g_com);
         if (texte && texte[0]) {
-            quad(out, cap, &nv, 16.0f * u, 18.0f * u, W - 32.0f * u, 28.0f * u, 0.08f, 0.07f, 0.05f, 0.72f);
+            quad(out, cap, &nv, 16.0f * u, 18.0f * u, W - 32.0f * u, 32.0f * u, 0.08f, 0.07f, 0.05f, 0.82f);
             text(out, cap, &nv, 24.0f * u, 22.0f * u, 1.15f, texte, 1.0f, 0.92f, 0.55f, W - 48.0f * u, 0);
         }
     }

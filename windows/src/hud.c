@@ -3,6 +3,8 @@
 #include "hud.h"
 #include "font_win.h"
 #include "textes_qc.h"
+#include "bf_creatif.h"
+#include "creatif_win.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -355,12 +357,17 @@ static void hud_title(const BfGame *g, const BfView *v, float W, float H) {
     draw_text(sloganX, tc.slogan2_y, 1.35f, "MARCOTTE CREUSE...",
               text[0], text[1], text[2], sloganW, 1);
     {
-        int si = ((int)(v->time_sec / 5.0f)) % bf_win_qc_slogan_count();
-        int ai = ((int)(v->time_sec / 7.0f)) % bf_win_qc_ambiance_count();
+        int n_slogan = bf_slogan_count();
+        int n_amb = bf_ambiance_count();
+        int si, ai;
+        if (n_slogan < 1) n_slogan = 1;
+        if (n_amb < 1) n_amb = 1;
+        si = ((int)(v->time_sec / 5.0f)) % n_slogan;
+        ai = ((int)(v->time_sec / 7.0f)) % n_amb;
         /* En haut : le bas de l'écran est déjà pris par la carte et QUITTER. */
-        draw_text(12.0f * u, 8.0f * u, 1.05f, bf_win_qc_slogan(si),
+        draw_text(12.0f * u, 8.0f * u, 1.05f, bf_slogan(si),
                   0.92f, 0.86f, 0.62f, W - 24.0f * u, 1);
-        draw_text(12.0f * u, 22.0f * u, 0.9f, bf_win_qc_ambiance(ai),
+        draw_text(12.0f * u, 22.0f * u, 0.9f, bf_ambiance(ai),
                   0.78f, 0.82f, 0.70f, W - 24.0f * u, 1);
     }
 }
@@ -568,19 +575,21 @@ static void hud_over(const BfView *v, float W, float H) {
     quad(oc.card.x, oc.card.y, oc.card.w, oc.card.h, panel[0], panel[1], panel[2], 0.96f);
     frame_rect(oc.card.x, oc.card.y, oc.card.w, oc.card.h, 3.0f, 0.72f, 0.52f, 0.38f, 1.0f);
     {
-        int bat = (v->best > 0 && v->score > v->best) ? 1 : 0;
+        /* v->best vaut déjà max(record, score) : comparer au record de début de partie. */
+        int depart = bf_win_creatif_record_depart();
+        int bat = (depart > 0 && v->score > depart) ? 1 : 0;
         draw_text(oc.card.x + pad, oc.card.y + pad, 1.15f,
-                  bf_win_qc_over_titre(v->score, v->level, v->lines, v->best, bat),
+                  bf_over_titre(v->score, v->level, v->lines, v->best, bat),
                   accent[0], accent[1], accent[2], oc.card.w - pad * 2.0f, 1);
-        draw_text(oc.card.x + pad, oc.card.y + pad + 20.0f * oc.u, 1.0f,
-                  bf_win_qc_over_sous_titre(v->score, v->level, v->lines, bat),
+        draw_text(oc.card.x + pad, oc.card.y + pad + 26.0f * oc.u, 1.0f,
+                  bf_over_sous_titre(v->score, v->level, v->lines, bat),
                   0.90f, 0.86f, 0.78f, oc.card.w - pad * 2.0f, 1);
     }
     snprintf(buf, sizeof(buf), "SCORE  %d", v->score);
-    draw_text(oc.card.x + pad, oc.card.y + pad + 40.0f * oc.u, 1.2f, buf,
+    draw_text(oc.card.x + pad, oc.card.y + pad + 48.0f * oc.u, 1.2f, buf,
               text[0], text[1], text[2], oc.card.w - pad * 2.0f, 1);
     snprintf(buf, sizeof(buf), "RECORD  %d", v->best);
-    draw_text(oc.card.x + pad, oc.card.y + pad + 60.0f * oc.u, 1.1f, buf,
+    draw_text(oc.card.x + pad, oc.card.y + pad + 78.0f * oc.u, 1.1f, buf,
               0.78f, 0.82f, 0.88f, oc.card.w - pad * 2.0f, 1);
     if (oc.narration.w > 8.0f)
         draw_text(oc.narration.x, oc.narration.y, 1.0f, bf_over_narration(),

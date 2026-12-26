@@ -11,12 +11,13 @@ avec blocfugeur.dll. core/ et macos/ ne sont pas modifiés.
 Le client Windows affiche :
 - fiche bio (4 lignes Owen / Hélène comprises) au titre et à l'intro
 - répliques QC dans la bulle et l'intro
-- slogan et ambiance tournants sous le menu
-- titre et sous-titre de fin dynamiques
+- slogan et ambiance tournants, lus depuis bf_slogan / bf_ambiance du cœur
+- titre et sous-titre de fin, lus depuis bf_over_titre / bf_over_sous_titre
 
-Le cœur de cette pile choisit encore les index de réplique avec les
-anciens compteurs. Les nouvelles lignes QC sont dans textes_qc.c et
-s'affichent dès que le cœur (après fusion de la PR #11) émet ces index.
+Ces quatre fonctions du cœur sont identiques aux copies bf_win_qc_slogan,
+bf_win_qc_ambiance, bf_win_qc_over_titre et bf_win_qc_over_sous_titre.
+Le record battu compare le score au record gardé au début de la partie,
+parce que bf_view expose déjà best = max(record, score).
 
-Combinaison : fusionner la PR #11 dans le cœur, reconstruire la DLL,
-puis retirer les copies windows/creatif/ au profit des symboles DLL.
+Les bios et répliques restent lues dans textes_qc.c : le client Windows
+choisit encore l'index de réplique de son côté.
