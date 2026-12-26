@@ -37,9 +37,10 @@ Name: "desktopicon"; Description: "Créer un raccourci sur le Bureau"; GroupDesc
 Source: "..\..\dist\Bloc-Fugeur-3D-win64\BlocFugeur3D.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\Bloc-Fugeur-3D-win64\blocfugeur.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\Bloc-Fugeur-3D-win64\LISEZMOI.txt"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\..\dist\Bloc-Fugeur-3D-win64\LiberationSans-Regular.ttf"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\..\dist\Bloc-Fugeur-3D-win64\LiberationSans-Bold.ttf"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\..\dist\Bloc-Fugeur-3D-win64\LICENSE-Liberation.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\dist\Bloc-Fugeur-3D-win64\fonts\*"; DestDir: "{app}\fonts"; Flags: ignoreversion
+Source: "..\..\dist\Bloc-Fugeur-3D-win64\voices\*"; DestDir: "{app}\voices"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\..\dist\Bloc-Fugeur-3D-win64\music\*"; DestDir: "{app}\music"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
+Source: "..\..\dist\Bloc-Fugeur-3D-win64\music-v4\*"; DestDir: "{app}\music-v4"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

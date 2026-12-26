@@ -1,7 +1,8 @@
-/* HUD et écrans Windows : mise en page du cœur (chrome + hits), Liberation Sans. */
+/* HUD et écrans Windows : mise en page du cœur (chrome + hits).
+   Texte : Liberation Sans si l'atlas est prêt, sinon police bitmap du cœur. */
 #include "hud.h"
 #include "font_win.h"
-#include "creatif_win.h"
+#include "textes_qc.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -28,26 +29,15 @@ static void emit(float x, float y, float u, float v, float r, float g, float b, 
     p->a = a;
 }
 
-static void quad_uv(float x, float y, float w, float h,
-                    float u0, float v0, float u1, float v1,
-                    float r, float g, float b, float a) {
-    if (w <= 0.0f || h <= 0.0f || a <= 0.0f) return;
-    emit(x, y, u0, v0, r, g, b, a);
-    emit(x + w, y, u1, v0, r, g, b, a);
-    emit(x + w, y + h, u1, v1, r, g, b, a);
-    emit(x, y, u0, v0, r, g, b, a);
-    emit(x + w, y + h, u1, v1, r, g, b, a);
-    emit(x, y + h, u0, v1, r, g, b, a);
-}
-
 static void quad(float x, float y, float w, float h, float r, float g, float b, float a) {
-    float u = 0.0f, v = 0.0f;
-    bf_win_font_white_uv(&u, &v);
-    quad_uv(x, y, w, h, u, v, u, v, r, g, b, a);
-}
-
-void bf_hud_quad(float x, float y, float w, float h, float r, float g, float b, float a) {
-    quad(x, y, w, h, r, g, b, a);
+    if (w <= 0.0f || h <= 0.0f || a <= 0.0f) return;
+    /* u < 0 : aplat, pas d'échantillon de police. */
+    emit(x, y, -1, 0, r, g, b, a);
+    emit(x + w, y, -1, 0, r, g, b, a);
+    emit(x + w, y + h, -1, 0, r, g, b, a);
+    emit(x, y, -1, 0, r, g, b, a);
+    emit(x + w, y + h, -1, 0, r, g, b, a);
+    emit(x, y + h, -1, 0, r, g, b, a);
 }
 
 static void frame_rect(float x, float y, float w, float h, float t,
@@ -58,53 +48,27 @@ static void frame_rect(float x, float y, float w, float h, float t,
     quad(x + w - t, y, t, h, r, g, b, a);
 }
 
-/* Liberation Sans : taille de rastérisation BF_WIN_FONT_CELL, échelle HUD. */
-static float font_px(float scale) { return 12.0f * scale; }
-
-static float glyph_advance_bitmap(float scale) { return 9.0f * scale; }
+/* Police du cœur : 8 rangées, bit 0 = gauche. Avance 9 px à l'échelle 1. */
+static float glyph_advance(float scale) { return 9.0f * scale; }
 
 static float text_width(const char *s, float scale) {
     float w = 0.0f;
     const char *p = s ? s : "";
-    float px = font_px(scale);
+    if (bf_win_font_ready()) return bf_win_font_width(s, scale);
     while (*p) {
         uint32_t cp = bf_utf8_next(&p);
-        float adv = 0.0f;
         if (!cp) break;
-        if (bf_win_font_ready() && bf_win_font_glyph(cp, 0, 0, 0, 0, &adv, 0, 0, 0, 0))
-            w += adv * (px / (float)BF_WIN_FONT_CELL);
-        else
-            w += glyph_advance_bitmap(scale);
+        w += glyph_advance(scale);
     }
     return w;
-}
-
-static void draw_text_bitmap(float cx, float y, float scale, const char *s,
-                             float r, float g, float b) {
-    const char *p = s;
-    float cell = scale;
-    uint8_t rows[8];
-    int row, col;
-    while (*p) {
-        uint32_t cp = bf_utf8_next(&p);
-        if (!cp) break;
-        if (bf_glyph_rows(cp, rows)) {
-            for (row = 0; row < 8; row++) {
-                for (col = 0; col < 8; col++) {
-                    if (rows[row] & (uint8_t)(1u << col)) {
-                        quad(cx + (float)col * cell, y + (float)row * cell, cell, cell, r, g, b, 1.0f);
-                    }
-                }
-            }
-        }
-        cx += glyph_advance_bitmap(scale);
-    }
 }
 
 static void draw_text(float x, float y, float scale, const char *s,
                       float r, float g, float b, float maxw, int center) {
     const char *p;
-    float tw, cx, px;
+    float tw, cx, px, py, cell, baseline;
+    uint8_t rows[8];
+    int row, col;
     if (!s) s = "";
     if (scale < 0.6f) scale = 0.6f;
     tw = text_width(s, scale);
@@ -115,27 +79,54 @@ static void draw_text(float x, float y, float scale, const char *s,
     }
     cx = x;
     if (center && maxw > 1.0f) cx = x + (maxw - tw) * 0.5f;
-    if (!bf_win_font_ready()) {
-        draw_text_bitmap(cx, y, scale, s, r, g, b);
+    p = s;
+    if (bf_win_font_ready()) {
+        baseline = y + bf_win_font_ascent(scale);
+        while (*p) {
+            uint32_t cp = bf_utf8_next(&p);
+            float xoff, yoff, gw, gh, adv, u0, v0, u1, v1;
+            if (!cp) break;
+            if (bf_win_font_glyph(cp, scale, &xoff, &yoff, &gw, &gh, &adv, &u0, &v0, &u1, &v1) &&
+                gw > 0.2f && gh > 0.2f) {
+                px = cx + xoff;
+                py = baseline + yoff;
+                emit(px, py, u0, v0, r, g, b, 1.0f);
+                emit(px + gw, py, u1, v0, r, g, b, 1.0f);
+                emit(px + gw, py + gh, u1, v1, r, g, b, 1.0f);
+                emit(px, py, u0, v0, r, g, b, 1.0f);
+                emit(px + gw, py + gh, u1, v1, r, g, b, 1.0f);
+                emit(px, py + gh, u0, v1, r, g, b, 1.0f);
+            } else {
+                float adv2 = 0.0f;
+                bf_win_font_glyph(cp, scale, NULL, NULL, NULL, NULL, &adv2, NULL, NULL, NULL, NULL);
+                cx += adv2;
+                continue;
+            }
+            {
+                float adv2 = 0.0f;
+                bf_win_font_glyph(cp, scale, NULL, NULL, NULL, NULL, &adv2, NULL, NULL, NULL, NULL);
+                cx += adv2;
+            }
+        }
         return;
     }
-    px = font_px(scale);
-    p = s;
+    cell = scale;
     while (*p) {
         uint32_t cp = bf_utf8_next(&p);
-        float u0, v0, u1, v1, adv, bx, by, gw, gh, k;
         if (!cp) break;
-        if (!bf_win_font_glyph(cp, &u0, &v0, &u1, &v1, &adv, &bx, &by, &gw, &gh)) continue;
-        k = px / (float)BF_WIN_FONT_CELL;
-        if (gw > 0.4f && gh > 0.4f)
-            quad_uv(cx + bx * k, y + (px - by * k), gw * k, gh * k, u0, v0, u1, v1, r, g, b, 1.0f);
-        cx += adv * k;
+        if (bf_glyph_rows(cp, rows)) {
+            for (row = 0; row < 8; row++) {
+                for (col = 0; col < 8; col++) {
+                    if (rows[row] & (uint8_t)(1u << col)) {
+                        px = cx + (float)col * cell;
+                        py = y + (float)row * cell;
+                        quad(px, py, cell, cell, r, g, b, 1.0f);
+                    }
+                }
+            }
+        }
+        cx += glyph_advance(scale);
     }
-}
-
-void bf_hud_text(float x, float y, float scale, const char *s,
-                 float r, float g, float b, float maxw, int center) {
-    draw_text(x, y, scale, s, r, g, b, maxw, center);
 }
 
 static void draw_portrait(float x, float y, float w, float h, int who, int expr, float t) {
@@ -227,15 +218,13 @@ static void draw_title_art(const BfRect *box, float t, float accent[3]) {
 
 static void draw_art_quads(const BfArtQuad *q, int n) {
     int i;
-    float u = 0.0f, v = 0.0f;
-    bf_win_font_white_uv(&u, &v);
     for (i = 0; i < n; i++) {
-        emit(q[i].x[0], q[i].y[0], u, v, q[i].r, q[i].g, q[i].b, q[i].a);
-        emit(q[i].x[1], q[i].y[1], u, v, q[i].r, q[i].g, q[i].b, q[i].a);
-        emit(q[i].x[2], q[i].y[2], u, v, q[i].r, q[i].g, q[i].b, q[i].a);
-        emit(q[i].x[0], q[i].y[0], u, v, q[i].r, q[i].g, q[i].b, q[i].a);
-        emit(q[i].x[2], q[i].y[2], u, v, q[i].r, q[i].g, q[i].b, q[i].a);
-        emit(q[i].x[3], q[i].y[3], u, v, q[i].r, q[i].g, q[i].b, q[i].a);
+        emit(q[i].x[0], q[i].y[0], -1, 0, q[i].r, q[i].g, q[i].b, q[i].a);
+        emit(q[i].x[1], q[i].y[1], -1, 0, q[i].r, q[i].g, q[i].b, q[i].a);
+        emit(q[i].x[2], q[i].y[2], -1, 0, q[i].r, q[i].g, q[i].b, q[i].a);
+        emit(q[i].x[0], q[i].y[0], -1, 0, q[i].r, q[i].g, q[i].b, q[i].a);
+        emit(q[i].x[2], q[i].y[2], -1, 0, q[i].r, q[i].g, q[i].b, q[i].a);
+        emit(q[i].x[3], q[i].y[3], -1, 0, q[i].r, q[i].g, q[i].b, q[i].a);
     }
 }
 
@@ -281,13 +270,13 @@ static void hud_title(const BfGame *g, const BfView *v, float W, float H) {
         sn = bf_music_style_name(st);
         if (!sn || !sn[0]) sn = "—";
         if (v->music_style == BF_MUSIC_STYLE_RANDOM)
-            snprintf(buf, sizeof(buf), "STYLE :  ALÉATOIRE (%s)", sn);
+            snprintf(buf, sizeof(buf), "STYLE :  ALEATOIRE (%s)", sn);
         else
             snprintf(buf, sizeof(buf), "STYLE :  %s", sn);
         button(v, &tc.drop, BF_HIT_STYLE_MENU, buf, accent, text, v->style_dd_open);
     }
 
-    draw_text(tc.card.x + 16.0f * u, tc.level_lbl_y, 1.15f, "NIVEAU DE DÉPART",
+    draw_text(tc.card.x + 16.0f * u, tc.level_lbl_y, 1.15f, "NIVEAU DE DEPART",
               accent[0], accent[1], accent[2], tc.card.w - 32.0f * u, 1);
     for (i = 0; i < 10; i++) {
         snprintf(buf, sizeof(buf), "%d", i);
@@ -323,8 +312,35 @@ static void hud_title(const BfGame *g, const BfView *v, float W, float H) {
                       accent[0], accent[1], accent[2], tc.char_name[i].w, 1);
     }
 
-    /* Conservé : le renderer D3D11 dessine le titre 3D (briques, fumée, explosion jaune). */
-    if (0) draw_title_art(&tc.title, v->time_sec, accent);
+    /* Fiche bio QC : survol, puis focus, puis personnage choisi. */
+    {
+        int bio_who = hover_who ? hover_who : (focus_who ? focus_who : v->selected_character);
+        const BfCharBio *bio = bf_win_qc_bio(bio_who);
+        float bx = tc.card.x + tc.card.w + 16.0f * u;
+        float bw = W - bx - 12.0f * u;
+        float by, bh;
+        int li;
+        if (bw < 160.0f * u) {
+            bx = 12.0f * u;
+            bw = tc.card.x - 24.0f * u;
+        }
+        if (bio && bio->line_n > 0 && bw > 120.0f * u) {
+            bh = (28.0f + 18.0f * (float)bio->line_n) * u;
+            by = tc.card.y;
+            if (by + bh > H - 36.0f * u) bh = H - 36.0f * u - by;
+            quad(bx, by, bw, bh, panel[0], panel[1], panel[2], 0.88f);
+            frame_rect(bx, by, bw, bh, 2.0f, 0.72f, 0.52f, 0.38f, 1.0f);
+            draw_text(bx + 8.0f * u, by + 6.0f * u, 1.15f, bio->name_big,
+                      accent[0], accent[1], accent[2], bw - 16.0f * u, 0);
+            for (li = 0; li < bio->line_n && li < BF_BIO_LINES; li++) {
+                if (!bio->lines[li] || !bio->lines[li][0]) continue;
+                draw_text(bx + 8.0f * u, by + (26.0f + 16.0f * (float)li) * u, 0.95f, bio->lines[li],
+                          text[0], text[1], text[2], bw - 16.0f * u, 0);
+            }
+        }
+    }
+
+    draw_title_art(&tc.title, v->time_sec, accent);
     sloganW = tc.card.w;
     if (sloganW < tc.title.w) sloganW = tc.title.w;
     if (sloganW > W - 16.0f * u) sloganW = W - 16.0f * u;
@@ -338,6 +354,15 @@ static void hud_title(const BfGame *g, const BfView *v, float W, float H) {
               text[0], text[1], text[2], sloganW, 1);
     draw_text(sloganX, tc.slogan2_y, 1.35f, "MARCOTTE CREUSE...",
               text[0], text[1], text[2], sloganW, 1);
+    {
+        int si = ((int)(v->time_sec / 5.0f)) % bf_win_qc_slogan_count();
+        int ai = ((int)(v->time_sec / 7.0f)) % bf_win_qc_ambiance_count();
+        /* En haut : le bas de l'écran est déjà pris par la carte et QUITTER. */
+        draw_text(12.0f * u, 8.0f * u, 1.05f, bf_win_qc_slogan(si),
+                  0.92f, 0.86f, 0.62f, W - 24.0f * u, 1);
+        draw_text(12.0f * u, 22.0f * u, 0.9f, bf_win_qc_ambiance(ai),
+                  0.78f, 0.82f, 0.70f, W - 24.0f * u, 1);
+    }
 }
 
 static void hud_intro(const BfView *v, float W, float H) {
@@ -368,9 +393,40 @@ static void hud_intro(const BfView *v, float W, float H) {
               accent[0], accent[1], accent[2], W - barH - 40.0f * u, 0);
     draw_text(barH + 8.0f * u, barY + 40.0f * u, 1.1f, bf_character_role(who),
               0.78f, 0.82f, 0.88f, W - barH - 40.0f * u, 0);
-    line = v->speech_text ? v->speech_text : "";
+    line = bf_win_qc_speech_affiche(v);
     draw_text(barH + 8.0f * u, barY + 68.0f * u, 1.25f, line,
               text[0], text[1], text[2], W - barH - 40.0f * u, 0);
+    /* Lignes d'intro QC que le cœur de cette pile ne déclenche pas encore. */
+    if (v->phase == BF_PHASE_INTRO) {
+        int core_n = bf_intro_lines(who);
+        int qc_n = bf_win_qc_intro_lines(who);
+        int extra;
+        float ey = barY + 84.0f * u;
+        if (qc_n > core_n && v->intro_line >= core_n - 1) {
+            for (extra = core_n; extra < qc_n; extra++) {
+                const char *more = bf_win_qc_speech(who, BF_SPEECH_INTRO, extra);
+                if (more && more[0]) {
+                    draw_text(barH + 8.0f * u, ey, 1.05f, more,
+                              text[0], text[1], text[2], W - barH - 40.0f * u, 0);
+                    ey += 16.0f * u;
+                }
+            }
+        }
+    }
+    {
+        const BfCharBio *bio = bf_win_qc_bio(who);
+        int li;
+        float ly = barY + 104.0f * u;
+        if (bio) {
+            for (li = 0; li < bio->line_n && li < BF_BIO_LINES; li++) {
+                if (!bio->lines[li] || !bio->lines[li][0]) continue;
+                if (ly + 14.0f * u > barY + barH - 8.0f * u) break;
+                draw_text(barH + 8.0f * u, ly, 0.95f, bio->lines[li],
+                          0.78f, 0.82f, 0.88f, W - barH - 40.0f * u, 0);
+                ly += 14.0f * u;
+            }
+        }
+    }
 }
 
 static void hud_play(const BfGame *g, const BfView *v, float W, float H) {
@@ -472,7 +528,7 @@ static void hud_play(const BfGame *g, const BfView *v, float W, float H) {
         frame_rect(pc.speech.x, pc.speech.y, pc.speech.w, pc.speech.h, 2.0f, 0.72f, 0.52f, 0.38f, 1.0f);
         draw_text(pc.speech.x + 10.0f, pc.speech.y + 6.0f, 1.1f, bf_character_name(v->speech_who),
                   accent[0], accent[1], accent[2], pc.speech.w - 20.0f, 0);
-        draw_text(pc.speech.x + 10.0f, pc.speech.y + 24.0f, 1.05f, v->speech_text,
+        draw_text(pc.speech.x + 10.0f, pc.speech.y + 24.0f, 1.05f, bf_win_qc_speech_affiche(v),
                   text[0], text[1], text[2], pc.speech.w - 20.0f, 0);
     }
 }
@@ -511,13 +567,20 @@ static void hud_over(const BfView *v, float W, float H) {
     pad = bf_frame_pad(8.0f * oc.u, oc.u);
     quad(oc.card.x, oc.card.y, oc.card.w, oc.card.h, panel[0], panel[1], panel[2], 0.96f);
     frame_rect(oc.card.x, oc.card.y, oc.card.w, oc.card.h, 3.0f, 0.72f, 0.52f, 0.38f, 1.0f);
-    draw_text(oc.card.x + pad, oc.card.y + pad, 1.5f, bf_ui(BF_UI_OVER),
-              accent[0], accent[1], accent[2], oc.card.w - pad * 2.0f, 1);
+    {
+        int bat = (v->best > 0 && v->score > v->best) ? 1 : 0;
+        draw_text(oc.card.x + pad, oc.card.y + pad, 1.15f,
+                  bf_win_qc_over_titre(v->score, v->level, v->lines, v->best, bat),
+                  accent[0], accent[1], accent[2], oc.card.w - pad * 2.0f, 1);
+        draw_text(oc.card.x + pad, oc.card.y + pad + 20.0f * oc.u, 1.0f,
+                  bf_win_qc_over_sous_titre(v->score, v->level, v->lines, bat),
+                  0.90f, 0.86f, 0.78f, oc.card.w - pad * 2.0f, 1);
+    }
     snprintf(buf, sizeof(buf), "SCORE  %d", v->score);
-    draw_text(oc.card.x + pad, oc.card.y + pad + 36.0f * oc.u, 1.2f, buf,
+    draw_text(oc.card.x + pad, oc.card.y + pad + 40.0f * oc.u, 1.2f, buf,
               text[0], text[1], text[2], oc.card.w - pad * 2.0f, 1);
     snprintf(buf, sizeof(buf), "RECORD  %d", v->best);
-    draw_text(oc.card.x + pad, oc.card.y + pad + 58.0f * oc.u, 1.1f, buf,
+    draw_text(oc.card.x + pad, oc.card.y + pad + 60.0f * oc.u, 1.1f, buf,
               0.78f, 0.82f, 0.88f, oc.card.w - pad * 2.0f, 1);
     if (oc.narration.w > 8.0f)
         draw_text(oc.narration.x, oc.narration.y, 1.0f, bf_over_narration(),
@@ -608,6 +671,5 @@ int bf_hud_build(const BfGame *g, const BfView *view, float W, float H,
     if (view->flash > 0.02f)
         quad(0, 0, W, H, 1.0f, 1.0f, 1.0f, view->flash > 1.0f ? 0.55f : view->flash * 0.55f);
 
-    bf_win_creatif_overlay(view, W, H);
     return g_nv;
 }

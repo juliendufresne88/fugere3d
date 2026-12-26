@@ -7,11 +7,9 @@
 void bf_win_creatif_start(const char *save_dir);
 void bf_win_creatif_stop(void);
 void bf_win_creatif_letter(int letter, double now_ms);
-void bf_win_creatif_event(BfGame *g, int type);
-void bf_win_creatif_tick(BfGame *g, float dt, int phase);
-void bf_win_creatif_save(void);
-
-/* Ajoute slogans, commentateur, succès et fin de partie au HUD déjà commencé. */
-void bf_win_creatif_overlay(const BfView *view, float W, float H);
+void bf_win_creatif_event(BfGame *game, int type);
+void bf_win_creatif_tick(BfGame *game, float dt_sec, int phase);
+/* Ajoute les bandeaux au HUD déjà construit. Renvoie le nouveau nombre de sommets. */
+int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, int cap, int nv);
 
 #endif

@@ -68,10 +68,32 @@ cp "$DLL" "$STAGE/blocfugeur.dll"
 mkdir -p "$STAGE/fonts"
 cp "$ROOT/windows/fonts/LiberationSans-Regular.ttf" "$STAGE/LiberationSans-Regular.ttf"
 cp "$ROOT/windows/fonts/LiberationSans-Bold.ttf" "$STAGE/LiberationSans-Bold.ttf"
-cp "$ROOT/windows/fonts/LICENSE-Liberation.txt" "$STAGE/LICENSE-Liberation.txt"
-cp "$ROOT/windows/fonts/LiberationSans-Regular.ttf" "$STAGE/fonts/LiberationSans-Regular.ttf"
+if [ -f "$ROOT/windows/fonts/LICENSE-Liberation.txt" ]; then
+    cp "$ROOT/windows/fonts/LICENSE-Liberation.txt" "$STAGE/LICENSE-Liberation.txt"
+fi
 if [ -f "$ROOT/windows/installer/BlocFugeur3D.iss" ]; then
     cp "$ROOT/windows/installer/BlocFugeur3D.iss" "$STAGE/BlocFugeur3D.iss"
+fi
+mkdir -p "$STAGE/fonts"
+cp "$ROOT/windows/fonts/LiberationSans-Regular.ttf" "$STAGE/fonts/"
+cp "$ROOT/windows/fonts/LiberationSans-Bold.ttf" "$STAGE/fonts/"
+cp "$ROOT/windows/fonts/OFL.txt" "$STAGE/fonts/"
+if [ -d "$ROOT/macos/voices" ]; then
+    mkdir -p "$STAGE/voices"
+    cp -f "$ROOT/macos/voices/"*.mp3 "$STAGE/voices/" 2>/dev/null || true
+fi
+# Catalogues musicaux : présents seulement s'ils sont sur le disque (gitignore).
+if [ -d "$ROOT/macos/music" ]; then
+    mkdir -p "$STAGE/music"
+    cp -R "$ROOT/macos/music/." "$STAGE/music/" 2>/dev/null || true
+fi
+if [ -d "$ROOT/macos/music-v4" ]; then
+    mkdir -p "$STAGE/music-v4"
+    cp -R "$ROOT/macos/music-v4/." "$STAGE/music-v4/" 2>/dev/null || true
+fi
+if [ -d "$ROOT/windows/music" ]; then
+    mkdir -p "$STAGE/music"
+    cp -R "$ROOT/windows/music/." "$STAGE/music/" 2>/dev/null || true
 fi
 cat > "$STAGE/LISEZMOI.txt" <<'EOF'
 Bloc-Fugeur 3D — version Windows 64 bits
@@ -81,16 +103,17 @@ Lancer BlocFugeur3D.exe (blocfugeur.dll doit rester dans le même dossier).
 Clavier : flèches ou WASD, X / Haut pour tourner, Z pour l'autre sens,
 Espace pour la chute, Entrée pour valider, Échap, P (pause), Q (menu),
 M (musique oui/non). Volume et sourdine : options, ou volume à 0.
+F11 ou Alt+Entrée : plein écran / fenêtré.
 Manette Xbox / XInput : D-pad ou stick gauche (répétition dans les menus),
 A / B rotation en partie (valider / retour au menu), X ou LB réserve
 (le cœur NES ignore encore BF_KEY_HOLD), RT / RB / haut chute rapide,
 Start pause, Y musique.
 Souris : boutons cliquables. Tab : focus clavier.
-Audio : XAudio2 branché sur la synthèse du cœur. Sans périphérique, le jeu
-reste jouable en silence. En pause, la sortie est coupée.
-Police : Liberation Sans (LiberationSans-Regular.ttf à côté de l'exe).
-Titre : rendu 3D coloré en briques, fumée et explosion jaune conservées.
-Codes secrets : FUGEUR et JOUAL.
+Audio : XAudio2. Si music/ contient des boucles, elles jouent ; sinon la
+puce procédurale du cœur. Voix : clips voices/*.mp3, sinon SAPI français.
+En pause, la sortie est coupée.
+Police : Liberation Sans (fonts/), licence OFL dans fonts/OFL.txt.
+Easter egg : taper FUGEUR ou JOUAL pour le commentateur de chantier.
 
 Installeur : compiler windows/installer/BlocFugeur3D.iss avec Inno Setup.
 EOF

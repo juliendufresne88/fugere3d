@@ -2,6 +2,7 @@
    La synthèse reste celle du cœur (musique puce, tocs de menu, stingers).
    XAudio2 est chargé à l'exécution : pas de DLL tierce, repli silencieux. */
 #include "audio_win.h"
+#include "audio_dev_win.h"
 
 #define WIN32_LEAN_AND_MEAN
 #define COBJMACROS
@@ -114,6 +115,10 @@ int bf_win_audio_start(BfGame *game) {
     if (SUCCEEDED(hr) || hr == S_FALSE) g_com = 1;
     else if (hr == RPC_E_CHANGED_MODE) g_com = 0;
     else g_com = 0;
+
+    /* PR #12 : repli si XAudio2 manque ou si CreateMasteringVoice échoue.
+       Sans périphérique, Wine 9 plante au lieu de renvoyer un HRESULT. */
+    if (!bf_win_audio_output_present()) return 0;
 
     g_dll = load_xaudio2();
     if (!g_dll) return 0;
