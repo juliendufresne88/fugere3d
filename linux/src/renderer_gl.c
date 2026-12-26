@@ -415,7 +415,7 @@ static void draw_board(BfLinuxRenderer *r, BfGame *g, const BfView *view) {
     int xs[4], ys[4], gxs[4], gys[4];
     int playing = view->phase == BF_PHASE_PLAY || view->phase == BF_PHASE_PAUSE || view->phase == BF_PHASE_OVER;
     if (!playing) return;
-    for (y = 0; y < BF_VISIBLE; y++) {
+    for (y = 0; y < BF_ROWS; y++) {
         for (x = 0; x < BF_COLS; x++) {
             int piece = bf_board(g, x, y);
             if (piece) draw_block_at(r, x, y, piece, view->level, 0);

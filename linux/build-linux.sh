@@ -13,7 +13,11 @@ if ! pkg-config --exists sdl2 2>/dev/null && ! command -v sdl2-config >/dev/null
 fi
 make -C pong3d
 make
-mkdir -p build/fonts build/globe-assets build/vfx-assets/cc0/jangafx
+mkdir -p build/fonts build/globe-assets build/vfx-assets/cc0/jangafx build/sounds
+if [ -f ../macos/sounds/intro-guitar-note.wav ]; then
+    cp -f ../macos/sounds/intro-guitar-note.wav build/sounds/intro-guitar-note.wav
+    cp -f ../macos/sounds/intro-guitar-note.wav build/intro-guitar-note.wav
+fi
 cp -f fonts/LiberationSans-Regular.ttf fonts/LiberationSans-Bold.ttf fonts/OFL.txt build/fonts/
 cp -f pong3d/fonts/Audiowide-Regular.ttf pong3d/fonts/Exo2.ttf build/
 cp -f pong3d/fonts/Audiowide-Regular.ttf pong3d/fonts/Exo2.ttf build/fonts/

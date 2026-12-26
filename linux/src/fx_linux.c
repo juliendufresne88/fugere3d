@@ -16,6 +16,7 @@
 #include "stb_image.h"
 
 #include "stb_truetype.h"
+#include <SDL.h>
 
 #define MAX_SHARDS 1800
 #define SPH_STACKS 28
@@ -40,6 +41,10 @@ struct BfLinuxFx {
     GLuint tex_earth, tex_clouds, tex_smoke, tex_fire;
     int assets_ok;
     float vfx_t;
+    int guitar_played;
+    SDL_AudioDeviceID guitar_dev;
+    Uint8 *guitar_buf;
+    Uint32 guitar_len;
 };
 
 static float hash01(unsigned s) {
@@ -326,7 +331,34 @@ void bf_fx_destroy(BfLinuxFx *fx) {
     if (fx->vbo_sph) bf_glDeleteBuffers(1, &fx->vbo_sph);
     if (fx->vao_sph) bf_glDeleteVertexArrays(1, &fx->vao_sph);
     if (fx->prog_globe) bf_glDeleteProgram(fx->prog_globe);
+    if (fx->guitar_dev) SDL_CloseAudioDevice(fx->guitar_dev);
+    if (fx->guitar_buf) SDL_FreeWAV(fx->guitar_buf);
     free(fx);
+}
+
+static void linux_intro_load_guitar(BfLinuxFx *fx) {
+    char path[1024];
+    SDL_AudioSpec spec;
+    if (!fx || fx->guitar_buf) return;
+    if (!find_asset(path, (int)sizeof(path), "sounds/intro-guitar-note.wav") &&
+        !find_asset(path, (int)sizeof(path), "intro-guitar-note.wav"))
+        return;
+    if (SDL_LoadWAV(path, &spec, &fx->guitar_buf, &fx->guitar_len) == NULL) return;
+    fx->guitar_dev = SDL_OpenAudioDevice(NULL, 0, &spec, NULL, 0);
+    if (!fx->guitar_dev) {
+        SDL_FreeWAV(fx->guitar_buf);
+        fx->guitar_buf = NULL;
+        return;
+    }
+    SDL_PauseAudioDevice(fx->guitar_dev, 0);
+}
+
+static void linux_intro_play_guitar(BfLinuxFx *fx) {
+    if (!fx || fx->guitar_played) return;
+    fx->guitar_played = 1;
+    linux_intro_load_guitar(fx);
+    if (fx->guitar_dev && fx->guitar_buf)
+        SDL_QueueAudio(fx->guitar_dev, fx->guitar_buf, fx->guitar_len);
 }
 
 void bf_fx_intro_start(BfLinuxFx *fx) {
@@ -339,34 +371,66 @@ void bf_fx_intro_start(BfLinuxFx *fx) {
     plan_line(fx, bmp, 720, 240, 20.8f, 7.4f, 1);
     fx->intro_t = 0;
     fx->intro_on = 1;
+    fx->guitar_played = 0;
 }
 
 void bf_fx_intro_skip(BfLinuxFx *fx) {
-    if (fx) fx->intro_on = 0;
+    if (!fx) return;
+    fx->intro_on = 0;
+    if (fx->guitar_dev) SDL_ClearQueuedAudio(fx->guitar_dev);
 }
 
 void bf_fx_intro_tick(BfLinuxFx *fx, float dt) {
     if (!fx || !fx->intro_on) return;
     fx->intro_t += dt;
+    if (!fx->guitar_played && fx->intro_t >= 3.0f + 4.4f - 0.04f)
+        linux_intro_play_guitar(fx);
     if (fx->intro_t >= 3.0f + 4.4f + 5.2f) fx->intro_on = 0;
 }
 
 int bf_fx_intro_active(const BfLinuxFx *fx) { return fx && fx->intro_on; }
 
 void bf_fx_intro_draw(BfLinuxFx *fx, BfLinuxRenderer *r) {
-    float vp[16], view[16], proj[16], eye[3] = {0, 0.4f, 16.0f};
-    float target[3] = {0, 0, 0}, up[3] = {0, 1, 0};
+    float vp[16], view[16], proj[16], eye[3], target[3] = {0, 0, 0}, up[3] = {0, 1, 0};
+    float t, assembled = 7.4f, flash, fov = 38.0f, u;
     int i, W, H;
     if (!fx || !r || !fx->intro_on) return;
+    t = fx->intro_t;
+    target[1] = sinf(t * 0.75f) * 0.12f;
+    if (t < 3.0f) {
+        u = t / 3.0f;
+        u = u * u * (3.0f - 2.0f * u);
+        eye[0] = 0.15f + (-2.4f - 0.15f) * (u * 0.28f);
+        eye[1] = 1.35f + (-0.85f - 1.35f) * (u * 0.28f);
+        eye[2] = 21.5f + (12.2f - 21.5f) * (u * 0.28f);
+        fov = 30.0f + u * 3.0f;
+    } else if (t < assembled) {
+        u = (t - 3.0f) / 4.4f;
+        u = u * u * (3.0f - 2.0f * u);
+        eye[0] = 0.15f + (-2.4f - 0.15f) * u + sinf(t * 1.6f) * 0.32f;
+        eye[1] = 1.35f + (-0.85f - 1.35f) * u + cosf(t * 1.05f) * 0.18f;
+        eye[2] = 21.5f + (12.2f - 21.5f) * u;
+        fov = 42.0f;
+    } else {
+        u = (t - assembled) / 5.2f;
+        if (u > 1) u = 1;
+        u = u * u * (3.0f - 2.0f * u);
+        eye[0] = -2.4f + (0.28f + 2.4f) * u;
+        eye[1] = -0.85f + (0.48f + 0.85f) * u;
+        eye[2] = 12.2f + (13.4f - 12.2f) * u;
+        fov = 42.0f + (31.0f - 42.0f) * u;
+    }
+    flash = fabsf(t - assembled);
+    flash = flash < 0.32f ? 1.0f - flash / 0.32f : 0.0f;
     W = bf_linux_renderer_width(r);
     H = bf_linux_renderer_height(r);
-    bf_mat4_perspective(proj, 38.0f, (float)W / (float)H, 0.12f, 80.0f);
+    bf_mat4_perspective(proj, fov, (float)W / (float)H, 0.12f, 80.0f);
     bf_mat4_look_at(view, eye, target, up);
     bf_mat4_mul(vp, proj, view);
     bf_linux_draw_set_camera(r, vp, eye, 0);
     bf_glUseProgram(0);
     /* Le programme 3D est déjà lié par draw_begin du globe ; on redessine les éclats. */
-    bf_linux_draw_begin(r, 0.01f, 0.02f, 0.05f);
+    bf_linux_draw_begin(r, 0.01f + flash * 0.55f, 0.02f + flash * 0.62f, 0.05f + flash * 0.70f);
     bf_fx_draw_globe(fx, r, fx->intro_t, W, H);
     bf_linux_draw_bind_cubes(r);
     bf_linux_draw_set_camera(r, vp, eye, 0);
@@ -405,6 +469,15 @@ void bf_fx_intro_draw(BfLinuxFx *fx, BfLinuxRenderer *r) {
         bf_mat4_trs(m, x, y, z, s->lrx + rot, s->lry, s->lrz, s->sx, s->sy, s->sz);
         bf_linux_draw_cube(r, m, s->rgb[0] * fade, s->rgb[1] * fade, s->rgb[2] * fade,
                            0.55f + 0.35f * fade, 0, 1);
+    }
+    for (i = 0; i < 36; i++) {
+        float h = (float)((i * 47) % 97) / 97.0f;
+        float m[16];
+        float px = (h - 0.5f) * 22.0f;
+        float py = -2.0f + (float)(i % 9) * 0.55f + sinf(fx->intro_t * 3.0f + h * 6.0f) * 0.4f;
+        float pz = -1.2f - h * 4.0f;
+        bf_mat4_trs(m, px, py, pz, 0, 0, 0.2f, 0.04f, 0.55f + 1.8f * (0.5f + 0.5f * sinf(fx->intro_t * 4.0f + h)), 0.04f);
+        bf_linux_draw_cube(r, m, 0.85f, 0.93f, 1.0f, 0.35f, 1, 1);
     }
     bf_linux_draw_end(r);
 }

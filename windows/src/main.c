@@ -10,6 +10,7 @@
 #include "creatif_win.h"
 #include "speech_qc_win.h"
 #include "secret_win.h"
+#include "intro_win.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -321,6 +322,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     bf_win_voice_start();
     now = t0;
     g_phase = BF_PHASE_TITLE;
+    bf_win_intro_start();
 
     for (;;) {
         MSG msg;
@@ -334,6 +336,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
                 quit_posted = 1;
                 break;
             }
+            if (bf_win_intro_active() &&
+                (msg.message == WM_KEYDOWN || msg.message == WM_LBUTTONDOWN))
+                bf_win_intro_skip();
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
@@ -364,6 +369,10 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
         }
 
         keys = key_mask();
+        if (bf_win_intro_active()) {
+            bf_win_intro_tick(dt_sec);
+            keys = 0;
+        }
         bf_game_tick(g_game, keys, dt);
         bf_win_speech_qc_tick(g_game);
         drain_events();

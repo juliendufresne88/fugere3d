@@ -78,6 +78,11 @@ mkdir -p "$STAGE/fonts"
 cp "$ROOT/windows/fonts/LiberationSans-Regular.ttf" "$STAGE/fonts/"
 cp "$ROOT/windows/fonts/LiberationSans-Bold.ttf" "$STAGE/fonts/"
 cp "$ROOT/windows/fonts/OFL.txt" "$STAGE/fonts/"
+if [ -f "$ROOT/macos/sounds/intro-guitar-note.wav" ]; then
+    mkdir -p "$STAGE/sounds"
+    cp -f "$ROOT/macos/sounds/intro-guitar-note.wav" "$STAGE/sounds/intro-guitar-note.wav"
+    cp -f "$ROOT/macos/sounds/intro-guitar-note.wav" "$STAGE/intro-guitar-note.wav"
+fi
 if [ -d "$ROOT/macos/voices" ]; then
     mkdir -p "$STAGE/voices"
     cp -f "$ROOT/macos/voices/"*.mp3 "$STAGE/voices/" 2>/dev/null || true

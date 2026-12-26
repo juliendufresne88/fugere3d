@@ -2,6 +2,7 @@
 #include "platform.h"
 #include "hud.h"
 #include "creatif_win.h"
+#include "intro_win.h"
 
 #define COBJMACROS
 #define CINTERFACE
@@ -518,7 +519,13 @@ static void fill_camera(BfWinRenderer *r, BfGame *g, const BfView *view, FrameCB
     int playing = view->phase == BF_PHASE_PLAY || view->phase == BF_PHASE_PAUSE || view->phase == BF_PHASE_OVER;
     bf_hud_holes(view, (float)r->width, (float)r->height, &field, &next);
     (void)next;
-    if (playing && field.w > 8.0f) {
+    if (bf_win_intro_active()) {
+        bf_win_intro_camera(eye, target, &fov);
+        up[0] = 0;
+        up[1] = 1;
+        up[2] = 0;
+        bf_mat4_perspective(proj, fov, (float)r->width / (float)r->height, 0.12f, 160.0f);
+    } else if (playing && field.w > 8.0f) {
         bf_camera_playfield(g, (float)r->width, (float)r->height, &field,
                             eye, target, up, &fov, proj);
     } else {
@@ -593,7 +600,7 @@ static void draw_board(BfWinRenderer *r, BfGame *g, const BfView *view) {
     if (!playing) return;
     ID3D11DeviceContext_OMSetBlendState(r->ctx, r->blend_off, NULL, 0xffffffff);
     ID3D11DeviceContext_OMSetDepthStencilState(r->ctx, r->dss_on, 0);
-    for (y = 0; y < BF_VISIBLE; y++) {
+    for (y = 0; y < BF_ROWS; y++) {
         for (x = 0; x < BF_COLS; x++) {
             int piece = bf_board(g, x, y);
             if (piece) draw_block_at(r, x, y, piece, view->level, 0);
@@ -808,10 +815,18 @@ void bf_win_renderer_frame(BfWinRenderer *r, BfGame *g, const BfView *view, floa
     step_fx(r, g, dt_sec);
 
     bf_palette(view->phase == BF_PHASE_TITLE ? 0 : view->level, 3, rgb);
-    clear[0] = 0.04f + rgb[0] * 0.05f;
-    clear[1] = 0.045f + rgb[1] * 0.05f;
-    clear[2] = 0.07f + rgb[2] * 0.06f;
-    clear[3] = 1.0f;
+    if (bf_win_intro_active()) {
+        float flash = bf_win_intro_flash();
+        clear[0] = 0.01f + flash * 0.55f;
+        clear[1] = 0.02f + flash * 0.62f;
+        clear[2] = 0.05f + flash * 0.70f;
+        clear[3] = 1.0f;
+    } else {
+        clear[0] = 0.04f + rgb[0] * 0.05f;
+        clear[1] = 0.045f + rgb[1] * 0.05f;
+        clear[2] = 0.07f + rgb[2] * 0.06f;
+        clear[3] = 1.0f;
+    }
     ID3D11DeviceContext_OMSetRenderTargets(r->ctx, 1, &r->rtv, r->dsv);
     ID3D11DeviceContext_ClearRenderTargetView(r->ctx, r->rtv, clear);
     ID3D11DeviceContext_ClearDepthStencilView(r->ctx, r->dsv, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
@@ -840,10 +855,31 @@ void bf_win_renderer_frame(BfWinRenderer *r, BfGame *g, const BfView *view, floa
     ID3D11DeviceContext_VSSetConstantBuffers(r->ctx, 0, 2, cbs);
     ID3D11DeviceContext_PSSetConstantBuffers(r->ctx, 0, 2, cbs);
 
-    draw_well(r);
-    draw_intro_actor(r, view);
-    draw_board(r, g, view);
-    draw_fx(r, view);
+    if (bf_win_intro_active()) {
+        int i, n = bf_win_intro_shard_count();
+        float m[16];
+        for (i = 0; i < n; i++) {
+            float x, y, z, rx, ry, rz, sx, sy, sz, rgb[3], fade;
+            if (!bf_win_intro_shard(i, &x, &y, &z, &rx, &ry, &rz, &sx, &sy, &sz, rgb, &fade))
+                continue;
+            bf_mat4_trs(m, x, y, z, rx, ry, rz, sx, sy, sz);
+            draw_cube(r, m, rgb[0] * fade, rgb[1] * fade, rgb[2] * fade, 0.55f + 0.35f * fade, 0, 1);
+        }
+        for (i = 0; i < 36; i++) {
+            float t = bf_win_intro_time();
+            float h = (float)((i * 47) % 97) / 97.0f;
+            float px = (h - 0.5f) * 22.0f;
+            float py = -2.0f + (float)(i % 9) * 0.55f + sinf(t * 3.0f + h * 6.0f) * 0.4f;
+            float pz = -1.2f - h * 4.0f;
+            bf_mat4_trs(m, px, py, pz, 0, 0, 0.2f, 0.04f, 0.55f + 1.8f * (0.5f + 0.5f * sinf(t * 4.0f + h)), 0.04f);
+            draw_cube(r, m, 0.85f, 0.93f, 1.0f, 0.35f, 1, 1);
+        }
+    } else {
+        draw_well(r);
+        draw_intro_actor(r, view);
+        draw_board(r, g, view);
+        draw_fx(r, view);
+    }
     ID3D11DeviceContext_OMSetBlendState(r->ctx, r->blend_off, NULL, 0xffffffff);
     ID3D11DeviceContext_OMSetDepthStencilState(r->ctx, r->dss_on, 0);
     draw_next(r, view);
