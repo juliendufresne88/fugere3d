@@ -26,6 +26,8 @@ static void test_layouts(void) {
         int height = bf_chantier_layout_height(lv);
         CHECK(bf_chantier_level_name(lv)[0] != 0);
         CHECK(bf_chantier_level_blurb(lv)[0] != 0);
+        CHECK(bf_chantier_level_consigne(lv)[0] != 0);
+        CHECK(strstr(bf_chantier_level_consigne(lv), "Objectif") != 0);
         CHECK(bf_chantier_level_objective(lv) >= BF_CHANTIER_OBJ_DEBRIS);
         CHECK(bf_chantier_level_objective(lv) <= BF_CHANTIER_OBJ_LINES);
         CHECK(bf_chantier_level_goal(lv) > 0);
@@ -42,6 +44,11 @@ static void test_layouts(void) {
     CHECK(bf_chantier_level_start(0) == 0);
     CHECK(bf_chantier_level_start(7) > bf_chantier_level_start(0));
     CHECK(bf_chantier_layout_height(7) >= bf_chantier_layout_height(0));
+    CHECK(bf_chantier_level_consigne(-1)[0] == 0);
+    CHECK(bf_chantier_regles()[0] != 0);
+    CHECK(strstr(bf_chantier_commandes_clavier(), "Clavier") != 0);
+    CHECK(strstr(bf_chantier_commandes_manette(), "Manette") != 0);
+    CHECK(strstr(bf_chantier_commandes_manette(), "R1") != 0);
 }
 
 static void test_theme_and_progress_io(void) {

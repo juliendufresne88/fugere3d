@@ -1317,6 +1317,8 @@ final class GameView: MTKView {
             return
         }
 
+        if pollerManetteChantier(pad) { return }
+
         let snapPad = MacManetteBlocHote.lire(pad)
         let phase = lastPhase
         let avant = MacManetteBlocRuntime.etat
