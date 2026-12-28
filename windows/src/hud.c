@@ -249,6 +249,25 @@ void bf_hud_holes(const BfView *view, float W, float H, BfRect *field, BfRect *n
     }
 }
 
+static void style_button_label(const BfView *v, char *buf, int cap) {
+    int st;
+    const char *sn;
+    if (!buf || cap < 2) return;
+    buf[0] = 0;
+    if (!v) {
+        snprintf(buf, (size_t)cap, "STYLE :");
+        return;
+    }
+    st = v->music_playing;
+    if (st < 0) st = v->music_style;
+    sn = bf_music_style_name(st);
+    if (!sn || !sn[0]) sn = "—";
+    if (v->music_style == BF_MUSIC_STYLE_RANDOM)
+        snprintf(buf, (size_t)cap, "STYLE :  ALEATOIRE (%s)", sn);
+    else
+        snprintf(buf, (size_t)cap, "STYLE :  %s", sn);
+}
+
 static void hud_title(const BfGame *g, const BfView *v, float W, float H) {
     BfTitleChrome tc;
     BfArtQuad heads[HUD_QUAD_CAP];
@@ -272,18 +291,8 @@ static void hud_title(const BfGame *g, const BfView *v, float W, float H) {
     draw_text(tc.card.x + 16.0f * u, tc.hint_y, 1.2f, bf_ui(BF_UI_MODE_HINT),
               text[0], text[1], text[2], tc.card.w - 32.0f * u, 1);
 
-    {
-        int st = v->music_playing;
-        const char *sn;
-        if (st < 0) st = v->music_style;
-        sn = bf_music_style_name(st);
-        if (!sn || !sn[0]) sn = "—";
-        if (v->music_style == BF_MUSIC_STYLE_RANDOM)
-            snprintf(buf, sizeof(buf), "STYLE :  ALEATOIRE (%s)", sn);
-        else
-            snprintf(buf, sizeof(buf), "STYLE :  %s", sn);
-        button(v, &tc.drop, BF_HIT_STYLE_MENU, buf, accent, text, v->style_dd_open);
-    }
+    style_button_label(v, buf, (int)sizeof(buf));
+    button(v, &tc.drop, BF_HIT_STYLE_MENU, buf, accent, text, v->style_dd_open);
 
     draw_text(tc.card.x + 16.0f * u, tc.level_lbl_y, 1.15f, "NIVEAU DE DEPART",
               accent[0], accent[1], accent[2], tc.card.w - 32.0f * u, 1);
@@ -374,7 +383,11 @@ static void hud_intro(const BfView *v, float W, float H) {
     pal_level(v->phase, v->level, bg, panel, accent, text);
     bf_intro_chrome(W, H, &ic);
     u = ic.u > 0.4f ? ic.u : 1.0f;
-    button(v, &ic.style, BF_HIT_STYLE_MENU, "STYLE :", accent, text, 0);
+    {
+        char style_buf[96];
+        style_button_label(v, style_buf, (int)sizeof(style_buf));
+        button(v, &ic.style, BF_HIT_STYLE_MENU, style_buf, accent, text, 0);
+    }
     button(v, &ic.pause, BF_HIT_PAUSE, "PAUSE", accent, text, 0);
     button(v, &ic.skip, BF_HIT_SKIP, "PASSER", accent, text, 1);
     if (ic.quit.w > 8.0f) button(v, &ic.quit, BF_HIT_QUIT, "QUITTER", accent, text, 0);
@@ -453,7 +466,11 @@ static void hud_play(const BfGame *g, const BfView *v, float W, float H) {
     frame_rect(pc.right.x, pc.right.y, pc.right.w, pc.right.h, 3.0f, 0.72f, 0.52f, 0.38f, 1.0f);
 
     if (v->phase == BF_PHASE_PLAY || v->phase == BF_PHASE_PAUSE) {
-        button(v, &pc.style, BF_HIT_STYLE_MENU, "STYLE :", accent, text, 0);
+        {
+            char style_buf[96];
+            style_button_label(v, style_buf, (int)sizeof(style_buf));
+            button(v, &pc.style, BF_HIT_STYLE_MENU, style_buf, accent, text, 0);
+        }
         button(v, &pc.pause, BF_HIT_PAUSE, "PAUSE", accent, text, 0);
     }
 
@@ -557,7 +574,11 @@ static void hud_pause(const BfView *v, float W, float H) {
            accent, text, v->music_on);
     button(v, &zc.voice, BF_HIT_VOICE, v->voice_on ? "VOIX : OUI" : "VOIX : NON",
            accent, text, v->voice_on);
-    button(v, &zc.style, BF_HIT_STYLE_MENU, "STYLE :", accent, text, 0);
+    {
+        char style_buf[96];
+        style_button_label(v, style_buf, (int)sizeof(style_buf));
+        button(v, &zc.style, BF_HIT_STYLE_MENU, style_buf, accent, text, 0);
+    }
     button(v, &zc.options, BF_HIT_OPTIONS, "OPTIONS", accent, text, 0);
     button(v, &zc.quit, BF_HIT_QUIT, "QUITTER", accent, text, 0);
 }
@@ -664,8 +685,11 @@ int bf_hud_build(const BfGame *g, const BfView *view, float W, float H,
     (void)text;
 
     if (bf_win_intro_active()) {
-        draw_text(16.0f, H - 36.0f, 1.05f, "Une touche ou un clic pour passer",
-                  0.86f, 0.88f, 0.92f, W - 32.0f, 1);
+        float u = bf_ui_unit(W, H);
+        float line_h = 22.0f * u;
+        float y = H - 16.0f * u - line_h;
+        draw_text(16.0f * u, y, 1.05f, "Une touche ou un clic pour passer",
+                  0.86f, 0.88f, 0.92f, W - 32.0f * u, 1);
         return g_nv;
     }
 

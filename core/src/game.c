@@ -2162,11 +2162,12 @@ void bf_intro_chrome(float W, float H, BfIntroChrome *o)
     margin = 12.0f * u;
     btn_w = 92.0f * u;
     btn_h = 40.0f * u;
+    /* Assez large pour « STYLE :  Black metal » sans toucher PAUSE. */
     o->style.x = margin;
     o->style.y = margin;
-    o->style.w = btn_w;
+    o->style.w = 220.0f * u;
     o->style.h = btn_h;
-    o->pause.x = margin + btn_w + 8.0f * u;
+    o->pause.x = o->style.x + o->style.w + 8.0f * u;
     o->pause.y = margin;
     o->pause.w = btn_w;
     o->pause.h = btn_h;

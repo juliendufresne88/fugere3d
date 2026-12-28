@@ -312,7 +312,19 @@ static void hud_intro(const BfView *v, float W, float H) {
     pal_level(v->phase, v->level, bg, panel, accent, text);
     bf_intro_chrome(W, H, &ic);
     u = ic.u > 0.4f ? ic.u : 1.0f;
-    button(v, &ic.style, BF_HIT_STYLE_MENU, "STYLE :", accent, text, 0);
+    {
+        char style_buf[96];
+        int st = v->music_playing;
+        const char *sn;
+        if (st < 0) st = v->music_style;
+        sn = bf_music_style_name(st);
+        if (!sn || !sn[0]) sn = "—";
+        if (v->music_style == BF_MUSIC_STYLE_RANDOM)
+            snprintf(style_buf, sizeof(style_buf), "STYLE :  ALEATOIRE (%s)", sn);
+        else
+            snprintf(style_buf, sizeof(style_buf), "STYLE :  %s", sn);
+        button(v, &ic.style, BF_HIT_STYLE_MENU, style_buf, accent, text, 0);
+    }
     button(v, &ic.pause, BF_HIT_PAUSE, "PAUSE", accent, text, 0);
     button(v, &ic.skip, BF_HIT_SKIP, "PASSER", accent, text, 1);
     if (ic.quit.w > 8.0f) button(v, &ic.quit, BF_HIT_QUIT, "QUITTER", accent, text, 0);

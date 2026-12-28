@@ -1,4 +1,4 @@
-/* Intro Windows : carton Crackheads Productions, titre de glace, note de guitare.
+/* Intro Windows : carton Krackhead Productions, titre de glace, note de guitare.
    Durées identiques à IceIntroController (Mac) et bf_fx_intro_* (Linux). */
 #include "intro_win.h"
 #include "paths_win.h"
@@ -16,7 +16,10 @@
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "stb_truetype.h"
 
-#define MAX_SHARDS 1600
+/* Le carton crédit demande ~2320 éclats et le titre ~1580.
+   Un plafond unique trop bas laissait le titre sans aucun bloc. */
+#define MAX_SHARDS 4800
+#define GROUP_SHARDS 2400
 #define CREDIT_S 3.0f
 #define FALL_S 4.4f
 #define ROTATE_S 5.2f
@@ -139,16 +142,18 @@ static void raster_lines(unsigned char *bmp, int pw, int ph, const char *a, cons
 
 static void plan_line(const unsigned char *bmp, int pw, int ph, float worldW, float worldH, int group) {
     int x, y, step = 3;
+    int group_n = 0;
     for (y = 0; y < ph; y += step) {
         for (x = 0; x < pw; x += step) {
             unsigned char v = bmp[y * pw + x];
             unsigned seed;
             int bits, k;
-            if (v < 48 || g_n >= MAX_SHARDS) continue;
+            if (v < 48 || g_n >= MAX_SHARDS || group_n >= GROUP_SHARDS) continue;
             seed = (unsigned)(x * 131 + y * 17 + v);
             bits = 1 + (int)(hash01(seed) * 1.4f);
-            for (k = 0; k < bits && g_n < MAX_SHARDS; k++) {
+            for (k = 0; k < bits && g_n < MAX_SHARDS && group_n < GROUP_SHARDS; k++) {
                 Shard *s = &g_shards[g_n++];
+                group_n++;
                 unsigned s2 = seed + (unsigned)k * 97u;
                 float u = ((float)x / (float)(pw - 1) - 0.5f) * worldW;
                 float w = (0.5f - (float)y / (float)(ph - 1)) * worldH;
@@ -198,7 +203,7 @@ void bf_win_intro_start(void) {
         g_on = 0;
         return;
     }
-    raster_lines(bmp, 720, 240, "Crackheads", "Productions");
+    raster_lines(bmp, 720, 240, "Krackhead", "Productions");
     plan_line(bmp, 720, 240, 13.6f, 6.2f, 0);
     raster_lines(bmp, 720, 240, "Bloc-Fugeur", "3D");
     plan_line(bmp, 720, 240, 20.8f, 7.4f, 1);

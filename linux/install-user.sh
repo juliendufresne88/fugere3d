@@ -50,6 +50,26 @@ cp -f icons/icone-pong-1024.png "$APPDIR/icons/pong-3d.png"
 cp -f icons/icone-nibbles-1024.png "$APPDIR/icons/nibbles-3d.png"
 cp -f icons/icone-gilligan-1024.png "$APPDIR/icons/tetris-gilligan.png"
 
+# Le binaire installé cherche voices/ et assets/audio/sfx/ à côté de lui.
+mkdir -p "$APPDIR/bin/voices" "$APPDIR/bin/assets/audio/sfx" "$APPDIR/bin/sounds"
+if [ -d build/voices ]; then
+    cp -f build/voices/*.mp3 "$APPDIR/bin/voices/" 2>/dev/null || true
+elif [ -d ../macos/voices ]; then
+    cp -f ../macos/voices/*.mp3 "$APPDIR/bin/voices/" 2>/dev/null || true
+fi
+if [ -d build/assets/audio/sfx ]; then
+    cp -R build/assets/audio/sfx/. "$APPDIR/bin/assets/audio/sfx/"
+elif [ -d ../assets/audio/sfx ]; then
+    cp -R ../assets/audio/sfx/. "$APPDIR/bin/assets/audio/sfx/"
+fi
+if [ -f build/sounds/intro-guitar-note.wav ]; then
+    cp -f build/sounds/intro-guitar-note.wav "$APPDIR/bin/sounds/intro-guitar-note.wav"
+    cp -f build/sounds/intro-guitar-note.wav "$APPDIR/bin/intro-guitar-note.wav"
+elif [ -f ../macos/sounds/intro-guitar-note.wav ]; then
+    cp -f ../macos/sounds/intro-guitar-note.wav "$APPDIR/bin/sounds/intro-guitar-note.wav"
+    cp -f ../macos/sounds/intro-guitar-note.wav "$APPDIR/bin/intro-guitar-note.wav"
+fi
+
 # Bureau de Julien : /home/julien/Bureau. Sinon Bureau, sinon Desktop.
 if [ -n "${BUREAU:-}" ]; then
     DESK="$BUREAU"

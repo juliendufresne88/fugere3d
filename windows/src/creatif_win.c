@@ -3,6 +3,7 @@
    Les textes viennent du cœur déjà fusionné (bf_slogan, bf_over_titre). */
 #include "creatif_win.h"
 #include "secret_win.h"
+#include "intro_win.h"
 
 #include "bf_creatif.h"
 #include "font_win.h"
@@ -202,17 +203,65 @@ int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, in
     if (!g_ready || !view || !out) return nv;
     u = bf_ui_unit(W, H);
     if (u < 0.7f) u = 0.7f;
-    if (view->phase == BF_PHASE_TITLE) {
+    if (view->phase == BF_PHASE_TITLE && !bf_win_intro_active()) {
         int ns = bf_slogan_count();
         int na = bf_ambiance_count();
         int si = ((int)(view->time_sec / 5.0f)) % (ns > 0 ? ns : 1);
         int ai = ((int)(view->time_sec / 7.0f)) % (na > 0 ? na : 1);
-        /* Slogan en bas, comme le client Windows de main. */
-        text(out, cap, &nv, 12.0f * u, H - 28.0f * u, 1.05f, bf_slogan(si),
-             0.92f, 0.86f, 0.62f, W - 24.0f * u, 1);
+        BfTitleChrome tc;
+        float frame = 16.0f * u;
+        float line_h = 22.0f * u;
+        float gap = 8.0f * u;
+        float block_h = line_h * 2.0f + gap;
+        float card_bottom, quit_bottom, safe_top;
+        float x = 12.0f * u, maxw = W - 24.0f * u;
+        float slogan_y, ambiance_y;
+        int center = 1;
+        bf_title_chrome(W, H, &tc);
+        card_bottom = tc.card.y + tc.card.h;
+        quit_bottom = tc.quit.y + tc.quit.h;
+        safe_top = card_bottom;
+        if (quit_bottom > safe_top) safe_top = quit_bottom;
+        safe_top += 10.0f * u;
+        /* Sous la carte seulement s'il reste la place des deux lignes et du cadre. */
+        if (H - frame - safe_top >= block_h) {
+            slogan_y = H - frame - line_h;
+            ambiance_y = slogan_y - gap - line_h;
+        } else {
+            /* La carte descend trop bas : les lignes passent dans la marge latérale,
+               hors du bouton QUITTER et au-dessus du cadre. */
+            float left_w = tc.card.x - 20.0f * u;
+            float right_x = tc.card.x + tc.card.w + 10.0f * u;
+            float right_w = W - right_x - 10.0f * u;
+            center = 0;
+            slogan_y = H - frame - line_h;
+            ambiance_y = slogan_y - gap - line_h;
+            if (left_w >= right_w && left_w > 80.0f * u) {
+                x = 10.0f * u;
+                maxw = left_w;
+            } else if (right_w > 80.0f * u) {
+                x = right_x;
+                maxw = right_w;
+            } else {
+                /* Fenêtre trop étroite : on garde le bas, sous QUITTER, sans toucher le cadre. */
+                center = 1;
+                x = 12.0f * u;
+                maxw = W - 24.0f * u;
+                if (ambiance_y < quit_bottom + 6.0f * u) {
+                    ambiance_y = quit_bottom + 6.0f * u;
+                    slogan_y = ambiance_y + gap + line_h;
+                }
+                if (slogan_y + line_h > H - frame) {
+                    slogan_y = H - frame - line_h;
+                    ambiance_y = slogan_y - gap - line_h;
+                }
+            }
+        }
         if (na > 0)
-            text(out, cap, &nv, 12.0f * u, H - 46.0f * u, 0.9f, bf_ambiance(ai),
-                 0.78f, 0.82f, 0.70f, W - 24.0f * u, 1);
+            text(out, cap, &nv, x, ambiance_y, 0.9f, bf_ambiance(ai),
+                 0.78f, 0.82f, 0.70f, maxw, center);
+        text(out, cap, &nv, x, slogan_y, 1.05f, bf_slogan(si),
+             0.92f, 0.86f, 0.62f, maxw, center);
     }
     if (bf_com_vie(&g_com) > 0.0f) {
         const char *texte = bf_com_texte(&g_com);
@@ -222,11 +271,15 @@ int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, in
         }
     }
     if (g_toast_vie > 0.0f && g_toast[0]) {
-        quad(out, cap, &nv, W * 0.18f, H - 64.0f * u, W * 0.64f, 26.0f * u, 0.42f, 0.12f, 0.08f, 0.82f);
-        text(out, cap, &nv, W * 0.18f, H - 60.0f * u, 1.1f, g_toast, 1.0f, 0.95f, 0.88f, W * 0.64f, 1);
+        float toast_y = H - 64.0f * u;
+        /* Sur le titre, le pied de page occupe le bas : le toast remonte au-dessus. */
+        if (view->phase == BF_PHASE_TITLE && !bf_win_intro_active())
+            toast_y = H - 16.0f * u - 22.0f * u - 8.0f * u - 22.0f * u - 10.0f * u - 26.0f * u;
+        quad(out, cap, &nv, W * 0.18f, toast_y, W * 0.64f, 26.0f * u, 0.42f, 0.12f, 0.08f, 0.82f);
+        text(out, cap, &nv, W * 0.18f, toast_y + 4.0f * u, 1.1f, g_toast, 1.0f, 0.95f, 0.88f, W * 0.64f, 1);
     }
     if (bf_joual_actif(&g_secret))
-        text(out, cap, &nv, 16.0f * u, H - 22.0f * u, 1.0f, "JOUAL EN FEU", 1.0f, 0.45f, 0.18f, 180.0f * u, 0);
+        text(out, cap, &nv, 16.0f * u, 14.0f * u, 1.0f, "JOUAL EN FEU", 1.0f, 0.45f, 0.18f, 180.0f * u, 0);
     if (bf_win_secret_message()[0]) {
         const char *msg = bf_win_secret_message();
         quad(out, cap, &nv, W * 0.12f, H * 0.42f, W * 0.76f, 32.0f * u, 0.10f, 0.08f, 0.06f, 0.88f);
@@ -244,7 +297,7 @@ int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, in
     n = bf_succes_nb(&g_suc);
     if (n > 0 && (view->phase == BF_PHASE_TITLE || view->phase == BF_PHASE_OVER)) {
         snprintf(ligne, sizeof(ligne), "Succès %d/%d", n, bf_succes_count());
-        text(out, cap, &nv, W - 176.0f * u, H - 22.0f * u, 1.0f, ligne, 0.85f, 0.82f, 0.70f, 160.0f * u, 0);
+        text(out, cap, &nv, W - 176.0f * u, 14.0f * u, 1.0f, ligne, 0.85f, 0.82f, 0.70f, 160.0f * u, 0);
     }
     return nv;
 }

@@ -18,7 +18,9 @@
 #include "stb_truetype.h"
 #include <SDL.h>
 
-#define MAX_SHARDS 1800
+/* Même budget que Windows : le crédit (~2320) ne doit pas manger le titre (~1580). */
+#define MAX_SHARDS 4800
+#define GROUP_SHARDS 2400
 #define SPH_STACKS 28
 #define SPH_SLICES 40
 
@@ -183,16 +185,18 @@ static int load_ttf(unsigned char **out, int *n) {
 static void plan_line(BfLinuxFx *fx, const unsigned char *bmp, int pw, int ph,
                       float worldW, float worldH, int group) {
     int x, y, step = 3;
+    int group_n = 0;
     for (y = 0; y < ph; y += step) {
         for (x = 0; x < pw; x += step) {
             unsigned char v = bmp[y * pw + x];
             unsigned seed;
             int bits, k;
-            if (v < 48 || fx->shard_n >= MAX_SHARDS) continue;
+            if (v < 48 || fx->shard_n >= MAX_SHARDS || group_n >= GROUP_SHARDS) continue;
             seed = (unsigned)(x * 131 + y * 17 + v);
             bits = 1 + (int)(hash01(seed) * 1.4f);
-            for (k = 0; k < bits && fx->shard_n < MAX_SHARDS; k++) {
+            for (k = 0; k < bits && fx->shard_n < MAX_SHARDS && group_n < GROUP_SHARDS; k++) {
                 Shard *s = &fx->shards[fx->shard_n++];
+                group_n++;
                 unsigned s2 = seed + (unsigned)k * 97u;
                 float u = ((float)x / (float)(pw - 1) - 0.5f) * worldW;
                 float w = (0.5f - (float)y / (float)(ph - 1)) * worldH;
@@ -365,7 +369,7 @@ void bf_fx_intro_start(BfLinuxFx *fx) {
     unsigned char bmp[720 * 240];
     if (!fx) return;
     fx->shard_n = 0;
-    raster_lines(bmp, 720, 240, "Crackheads", "Productions");
+    raster_lines(bmp, 720, 240, "Krackhead", "Productions");
     plan_line(fx, bmp, 720, 240, 13.6f, 6.2f, 0);
     raster_lines(bmp, 720, 240, "Bloc-Fugeur", "3D");
     plan_line(fx, bmp, 720, 240, 20.8f, 7.4f, 1);
