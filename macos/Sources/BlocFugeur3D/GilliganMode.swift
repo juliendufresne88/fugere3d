@@ -1,4 +1,4 @@
-/* Tetris Guiliam — mode caché de Bloc-Fugeur 3D (Crackheads Productions).
+/* Tetris Guiliam — mode caché de Bloc-Fugeur 3D (Krackhead Productions).
    Jalon A : trou noir qui avale l'écran → bouclier Jell-O → fanfare + pets → grille de l'île. */
 import AVFoundation
 import AppKit
@@ -1948,7 +1948,7 @@ final class GilliganView: NSView, TgPauseAccroche {
         ctx.addPath(CGPath(roundedRect: panel, cornerWidth: 14, cornerHeight: 14, transform: nil)); ctx.fillPath()
         tgText("TETRIS", CGPoint(x: panel.midX, y: panel.minY + cs * 0.9), size: cs * 1.05, color: NSColor(calibratedRed: 1, green: 0.8, blue: 0.2, alpha: 1))
         tgText("GUILIAM", CGPoint(x: panel.midX, y: panel.minY + cs * 2.0), size: cs * 0.95, color: NSColor(calibratedRed: 0.3, green: 1, blue: 0.85, alpha: 1))
-        tgText("Crackheads Productions", CGPoint(x: panel.midX, y: panel.minY + cs * 2.9), size: cs * 0.36, color: .white, bold: false)
+        tgText("Krackhead Productions", CGPoint(x: panel.midX, y: panel.minY + cs * 2.9), size: cs * 0.36, color: .white, bold: false)
         let rows: [(String, String)] = [(GilliganTextes.hudScore, String(format: "%06d", Int(game.score))), (GilliganTextes.hudRecord, String(format: "%06d", max(bestScore, Int(game.score)))), (GilliganTextes.hudNiveau, "\(game.level)"), (GilliganTextes.hudLignes, "\(game.lines)"), (GilliganTextes.hudJello, "\(game.jello_locked) (trous \(game.jello_filled_total))")]
         for (i, r) in rows.enumerated() {
             let y = panel.minY + cs * (4.0 + CGFloat(i) * 1.25)

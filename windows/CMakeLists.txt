@@ -77,6 +77,8 @@ add_executable(BlocFugeur3D WIN32
     src/speech_qc_win.c
     src/secret_win.c
     src/intro_win.c
+    src/wav_pcm.c
+    src/sfx_win.c
     creatif/bf_commentateur.c
     creatif/bf_succes.c
     creatif/bf_creatif.c
@@ -138,6 +140,18 @@ add_custom_command(TARGET BlocFugeur3D POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/../macos/sounds/intro-guitar-note.wav"
         "$<TARGET_FILE_DIR:BlocFugeur3D>/sounds/intro-guitar-note.wav"
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/assets/audio/sfx/commun"
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/assets/audio/sfx/blocs"
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/voices"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/../assets/audio/sfx"
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/assets/audio/sfx"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/../macos/voices"
+        "$<TARGET_FILE_DIR:BlocFugeur3D>/voices"
     VERBATIM)
 
 string(STRIP "${BF_EXPORT_COUNT}" BF_EXPORT_COUNT)

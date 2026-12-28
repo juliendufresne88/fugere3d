@@ -3,6 +3,7 @@
 #include "hud.h"
 #include "creatif_win.h"
 #include "intro_win.h"
+#include "sfx_win.h"
 
 #define COBJMACROS
 #define CINTERFACE
@@ -500,6 +501,18 @@ static void spawn_clear(BfWinRenderer *r, BfGame *g) {
 void bf_win_renderer_event(BfWinRenderer *r, BfGame *g) {
     if (!r || !g) return;
     if (bf_event_type(g) == BF_EVT_CLEAR) spawn_clear(r, g);
+}
+
+void bf_win_renderer_drain_events(BfWinRenderer *r, BfGame *g) {
+    int ev;
+    if (!r || !g) return;
+    while ((ev = bf_poll_event(g)) != 0) {
+        int type = bf_event_type(g);
+        bf_win_creatif_event(g, type);
+        bf_win_sfx_event(g, type, bf_event_a(g), bf_event_b(g));
+        if (type == BF_EVT_CLEAR) spawn_clear(r, g);
+        (void)ev;
+    }
 }
 
 static void step_fx(BfWinRenderer *r, BfGame *g, float dt) {

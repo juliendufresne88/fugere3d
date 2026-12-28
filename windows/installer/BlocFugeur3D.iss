@@ -4,7 +4,7 @@
 
 #define MyAppName "Bloc-Fugeur 3D"
 #define MyAppVersion "1.0.0"
-#define MyAppPublisher "Bloc-Fugeur"
+#define MyAppPublisher "Krackhead Productions"
 #define MyAppExeName "BlocFugeur3D.exe"
 
 [Setup]
@@ -38,7 +38,11 @@ Source: "..\..\dist\Bloc-Fugeur-3D-win64\BlocFugeur3D.exe"; DestDir: "{app}"; Fl
 Source: "..\..\dist\Bloc-Fugeur-3D-win64\blocfugeur.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\Bloc-Fugeur-3D-win64\LISEZMOI.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\Bloc-Fugeur-3D-win64\fonts\*"; DestDir: "{app}\fonts"; Flags: ignoreversion
-Source: "..\..\dist\Bloc-Fugeur-3D-win64\voices\*"; DestDir: "{app}\voices"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\..\dist\Bloc-Fugeur-3D-win64\LiberationSans-Regular.ttf"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\dist\Bloc-Fugeur-3D-win64\LiberationSans-Bold.ttf"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\dist\Bloc-Fugeur-3D-win64\LICENSE-Liberation.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\dist\Bloc-Fugeur-3D-win64\voices\*"; DestDir: "{app}\voices"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
+Source: "..\..\dist\Bloc-Fugeur-3D-win64\assets\audio\sfx\*"; DestDir: "{app}\assets\audio\sfx"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
 Source: "..\..\dist\Bloc-Fugeur-3D-win64\music\*"; DestDir: "{app}\music"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
 Source: "..\..\dist\Bloc-Fugeur-3D-win64\music-v4\*"; DestDir: "{app}\music-v4"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
 

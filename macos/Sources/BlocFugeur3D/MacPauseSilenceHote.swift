@@ -17,6 +17,8 @@ extension GameView {
             if !MacPauseSilence.actif {
                 speech?.stop()
                 if let game { bf_game_set_voice_busy(game, 0) }
+                sfx?.stopAll()
+                sfx?.playPause(volume: min(1, max(0, settings.volume)))
                 fileMusic?.holdSilence(true)
                 audio?.setOutputSuspended(true)
                 MacPauseSilence.actif = true

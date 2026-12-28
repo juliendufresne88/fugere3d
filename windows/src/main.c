@@ -11,6 +11,7 @@
 #include "speech_qc_win.h"
 #include "secret_win.h"
 #include "intro_win.h"
+#include "sfx_win.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -31,6 +32,7 @@ static int g_tab_pulse;
 static int g_tab_dir;
 static int g_applied_full = -1;
 static int g_saved_over;
+static uint32_t g_prev_keys;
 static HWND g_hwnd;
 static BfOptions g_saved_opt;
 /* APPDATA + suffixe : plus large que MAX_PATH pour éviter la troncature. */
@@ -173,6 +175,7 @@ static void drain_events(void) {
     while (bf_poll_event(g_game) != 0) {
         type = bf_event_type(g_game);
         bf_win_creatif_event(g_game, type);
+        bf_win_sfx_event(g_game, type, bf_event_a(g_game), bf_event_b(g_game));
         if (g_ren) bf_win_renderer_event(g_ren, g_game);
     }
 }
@@ -371,6 +374,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
         if (g_click_id != BF_HIT_NONE) {
             /* L'état voix/musique est lu avant la bascule, comme sur Mac. */
             int secret = bf_win_secret_click(g_game, g_click_id, (double)GetTickCount());
+            bf_win_sfx_menu(g_click_id);
             bf_game_click(g_game, g_click_id);
             if (secret) bf_win_secret_restore(g_game, g_click_id);
             g_click_id = BF_HIT_NONE;
@@ -392,6 +396,10 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
         bf_game_tick(g_game, keys, dt);
         bf_win_speech_qc_tick(g_game);
         drain_events();
+        bf_view(g_game, &g_view);
+        bf_win_sfx_phase(g_view.phase);
+        bf_win_sfx_keys(g_view.phase, keys, g_prev_keys);
+        g_prev_keys = keys;
         /* Même fil que le tick : le cœur exige bf_audio_render ici. */
         bf_win_audio_pump(g_game);
         bf_win_file_music_pump(g_game, dt_sec);

@@ -425,7 +425,7 @@ func buildInterface(
 
 /// Mentions légales, petites, en bas à droite, avec marge (pas de contact avec un cadre).
 private func drawCopyright(_ pen: inout Pen, W: Float, H: Float, u: Float, pal: CyclePalette) {
-    let copy = "© Crackheads Productions"
+    let copy = "© Krackhead Productions"
     let pad = 16 * u
     var pts: Float = 10
     var scale = pen.fs(pts)
@@ -683,7 +683,7 @@ private func introChrome(_ pen: inout Pen, snap: Snap, mood: FaceMood, pal: Cycl
         }
     }
     // Au-dessus de la boîte personnage, bas-droite, sans toucher le cadre.
-    let copy = "© Crackheads Productions"
+    let copy = "© Krackhead Productions"
     let cpad = 12 * u
     var copyPts: Float = 10
     var copyW = PixelFont.measure(copy, scale: pen.fs(copyPts), maxWidth: 0).x

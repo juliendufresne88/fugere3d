@@ -1,0 +1,10 @@
+Effets sonores ElevenLabs — Krackhead Productions
+
+WAV PCM 16 bits, 44,1 kHz, stéréo, normalisés (−16 LUFS effets, −14 LUFS jingles, crête ≤ −1 dBFS).
+
+- commun/ : menus, pause, game over, intro, victoire, record
+- blocs/  : verrouillage, lignes, chute, hold, morph, pouvoirs, rotation, déplacement
+
+Le manifeste `manifest_sfx.json` décrit chaque fichier. Les clients Mac et Windows
+lisent ces WAV ; si un fichier manque, le jeu continue avec la synthèse du cœur
+(`core/src/synth.c` : musique puce, tocs de menu, stingers).

@@ -22,7 +22,7 @@ struct IceShard {
     var transparent: Bool
 }
 
-/// Intro en code : carton « Crackheads Productions », puis titre « Bloc-Fugeur 3D »
+/// Intro en code : carton « Krackhead Productions », puis titre « Bloc-Fugeur 3D »
 /// en blocs de glace qui tombent, s'assemblent, puis tournent autour de l'axe X
 /// horizontal (gauche-droite). Une seule note de guitare électrique à l'assemblage.
 /// Aucune rotation autour de l'axe vertical Y pour le titre.
@@ -65,7 +65,7 @@ final class IceIntroController {
         elapsed = 0
         active = true
         guitarPlayed = false
-        creditShards = planLines(["Crackheads", "Productions"], worldW: 13.6, worldH: 6.2)
+        creditShards = planLines(["Krackhead", "Productions"], worldW: 13.6, worldH: 6.2)
         titleShards = planLines(["Bloc-Fugeur", "3D"], worldW: 20.8, worldH: 7.4)
         loadGuitar()
     }
