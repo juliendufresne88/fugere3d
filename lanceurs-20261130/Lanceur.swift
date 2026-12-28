@@ -28,7 +28,7 @@ func alerte(_ texte: String) {
 
 let app = NSApplication.shared
 let cible = mode == "pong" ? pongPath : jeuPath
-let exe = mode == "pong" ? "/Contents/MacOS/Pong-3D" : "/Contents/MacOS/Bloc-Fugeur-3D"
+let exe = mode == "pong" ? "/Contents/MacOS/Pong-3D" : "/Contents/MacOS/Bloc-Fugere-3D"
 guard FileManager.default.isExecutableFile(atPath: cible + exe) else {
     log("introuvable : \(cible) (compilation en cours ?)")
     alerte("Le jeu n'est pas trouvé à :\n\(cible)\n\nUne compilation est peut-être en cours. Réessaie dans une minute.")

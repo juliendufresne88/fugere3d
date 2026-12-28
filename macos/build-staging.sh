@@ -10,7 +10,7 @@ APP="macos/staging-retouches/Bloc Fugère 3D.app"
 swift build -c release --product BlocFugeur3D
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp .build/release/BlocFugeur3D "$APP/Contents/MacOS/Bloc-Fugeur-3D"
+cp .build/release/BlocFugeur3D "$APP/Contents/MacOS/Bloc-Fugere-3D"
 cp macos/Info.plist "$APP/Contents/Info.plist"
 if [ -d macos/music ]; then
     mkdir -p "$APP/Contents/Resources/music"
@@ -20,7 +20,7 @@ if [ -d macos/music-v4 ]; then
     mkdir -p "$APP/Contents/Resources/music-v4"
     cp -R macos/music-v4/. "$APP/Contents/Resources/music-v4/" 2>/dev/null || true
 fi
-chmod +x "$APP/Contents/MacOS/Bloc-Fugeur-3D"
+chmod +x "$APP/Contents/MacOS/Bloc-Fugere-3D"
 # Intro : nouvelle version si prête, sinon l'actuelle du dépôt.
 if [ -f /tmp/intro-blocfugeur-20s.mp4 ]; then
     # only use /tmp if it's newer and a complete remake — caller copies after success

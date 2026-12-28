@@ -15,7 +15,7 @@ if [ ! -d "$APP" ]; then
     echo "Construire d'abord avec ./build-complet.sh (macOS)."
     exit 1
 fi
-if [ ! -x "$APP/Contents/MacOS/Bloc-Fugeur-3D" ]; then
+if [ ! -x "$APP/Contents/MacOS/Bloc-Fugere-3D" ]; then
     echo "exécutable manquant dans $APP"
     exit 1
 fi

@@ -5,7 +5,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>fr-CA</string>
     <key>CFBundleExecutable</key>
-    <string>Bloc-Fugeur-3D</string>
+    <string>Bloc-Fugere-3D</string>
     <key>CFBundleIdentifier</key>
     <string>ca.blocfugeur.jeu</string>
     <key>CFBundleName</key>

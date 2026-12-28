@@ -14,8 +14,8 @@ echo "BUILD_EXIT=$RC"
 [[ $RC -ne 0 ]] && { echo "build en échec : pas de relance"; echo "RELANCE_DONE"; exit 1; }
 echo "== 3. Relance unique (TG_AUTOTEST=key, TG_STORY_SEEK=21)"
 rm -f /tmp/tg-gilligan.log
-(TG_AUTOTEST=key TG_STORY_SEEK=21 nohup "./Bloc Fugeur 3D - Gilligan.app/Contents/MacOS/Bloc-Fugeur-3D-Gilligan" > "logs-gilligan/run-feuilles-2.log" 2>&1 &)
-sleep 1; PID=$(pgrep -f "Contents/MacOS/Bloc-Fugeur-3D-Gilligan" | head -1); echo "PID=$PID"
+(TG_AUTOTEST=key TG_STORY_SEEK=21 nohup "./Bloc Fugère 3D - Tetris Gilligan.app/Contents/MacOS/BlocFugere3D" > "logs-gilligan/run-feuilles-2.log" 2>&1 &)
+sleep 1; PID=$(pgrep -f "Contents/MacOS/BlocFugere3D" | head -1); echo "PID=$PID"
 echo "APP_LANCEE"
 sleep 32; ps -p $PID -o pid,etime,%cpu,rss && echo "APP_VIVANTE_30S=oui" || echo "APP_VIVANTE_30S=NON"
 sleep 20

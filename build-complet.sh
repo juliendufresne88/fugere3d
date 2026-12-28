@@ -180,7 +180,7 @@ build() {
         mv "$APP" "macos/staging-complet/.precedents/Bloc Fugère 3D-$(date +%Y%m%d-%H%M%S).app"
     fi
     mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/gilligan"
-    cp .build/release/BlocFugeur3D "$APP/Contents/MacOS/Bloc-Fugeur-3D"
+    cp .build/release/BlocFugeur3D "$APP/Contents/MacOS/Bloc-Fugere-3D"
     cp macos/Info.plist "$APP/Contents/Info.plist"
     copy_optional_music
     mkdir -p "$APP/Contents/Resources/voices"; cp -f macos/voices/*.mp3 "$APP/Contents/Resources/voices/" 2>/dev/null || true
@@ -217,7 +217,7 @@ build() {
         echo "mode dégradé : Pong 3D embarqué absent, secret VOIX inactif."
         ./logs/pong-secret-build/pong-secret-tests
     fi
-    chmod +x "$APP/Contents/MacOS/Bloc-Fugeur-3D"
+    chmod +x "$APP/Contents/MacOS/Bloc-Fugere-3D"
     if command -v codesign >/dev/null 2>&1; then
         if [ -d "$APP/Contents/Resources/Pong3D/Pong 3D.app" ]; then
             codesign --force --sign - "$APP/Contents/Resources/Pong3D/Pong 3D.app"
