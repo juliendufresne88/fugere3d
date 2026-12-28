@@ -1,8 +1,8 @@
-/* Grand titre graphique « Bloc Fugeur 3D » de l'écran titre.
+/* Grand titre graphique « Bloc Fugère 3D » de l'écran titre.
  *
  *  - « BLOC » : texte de la police bitmap (teinte d'accent du moteur), deux fois plus grand.
- *  - Le tiret est un joint ; sa braise rougeoie du côté de « Fugeur ».
- *  - « Fugeur » (deux fois plus grand) est écrit en lettres attachées (cursive) faites de bouffées de boucane
+ *  - Le tiret est un joint ; sa braise rougeoie du côté de « Fugère ».
+ *  - « Fugère » (deux fois plus grand) est écrit en lettres attachées (cursive) faites de bouffées de boucane
  *    qui ondulent, avec trois plans de profondeur (parallaxe), des volutes qui montent,
  *    se dissipent et se renouvellent, et un filet qui part de la braise et compose le mot.
  *  - « 3D » est plus grand que le reste du titre : blocs biseautés bleus, verts et rouges
@@ -101,7 +101,7 @@ static float pixel_text(Art *a, const char *s, float x, float y, float px, float
     return cx;
 }
 
-/* ---------------- Fugeur en cursive : tracés (u vers la droite, v vers le haut) ---------------- */
+/* ---------------- Fugère en cursive : tracés (u vers la droite, v vers le haut) ---------------- */
 typedef struct P2 {
     float x, y;
 } P2;
@@ -115,7 +115,7 @@ static const P2 kStroke2[] = {
     /* g : panse puis boucle descendante */
     {3.30f, 0.55f}, {3.55f, 0.92f}, {3.30f, 1.02f}, {3.05f, 0.75f}, {3.10f, 0.42f}, {3.40f, 0.40f}, {3.62f, 0.85f},
     {3.60f, 0.20f}, {3.50f, -0.55f}, {3.25f, -0.95f}, {2.98f, -0.80f}, {3.10f, -0.45f}, {3.50f, -0.15f}, {3.95f, 0.15f},
-    /* è (e + accent grave à part) : Fugère s'écrit F-u-g-è-r-e, pas Fugeur. */
+    /* è (e + accent grave à part) : Fugère s'écrit F-u-g-è-r-e. */
     {4.35f, 0.45f}, {4.45f, 0.78f}, {4.25f, 0.92f}, {4.02f, 0.65f}, {4.05f, 0.25f}, {4.30f, 0.02f}, {4.70f, 0.15f},
     /* r */
     {4.95f, 0.25f}, {5.00f, 0.70f}, {5.04f, 0.98f}, {5.22f, 0.70f}, {5.48f, 0.90f}, {5.58f, 0.42f}, {5.62f, 0.06f},
@@ -124,7 +124,7 @@ static const P2 kStroke2[] = {
     {6.20f, 0.45f}, {6.32f, 0.80f}, {6.12f, 0.94f}, {5.88f, 0.66f}, {5.90f, 0.25f}, {6.18f, 0.02f}, {6.58f, 0.14f},
     {6.95f, 0.32f}, {7.28f, 0.40f}};
 
-/* Accent grave (\) au-dessus du premier e : « Fugère », pas « Fugeur ». */
+/* Accent grave (\) au-dessus du premier e : « Fugère ». */
 static const P2 kStrokeGrave[] = {
     {3.98f, 1.55f}, {4.12f, 1.44f}, {4.26f, 1.33f}, {4.40f, 1.23f}, {4.52f, 1.16f}
 };
@@ -132,7 +132,7 @@ static const P2 kStrokeGrave2[] = {
     {4.00f, 1.46f}, {4.14f, 1.36f}, {4.28f, 1.26f}, {4.42f, 1.18f}
 };
 
-/* « BLOC » + joint + « Fugeur » : deux fois plus grands. Le « 3D » et le PAF restent à l'échelle d'origine, décalés. */
+/* « BLOC » + joint + « Fugère » : deux fois plus grands. Le « 3D » et le PAF restent à l'échelle d'origine, décalés. */
 #define NAME_SCALE 2.0f
 #define FUG_X (110.0f * NAME_SCALE)
 #define FUG_BASE (46.0f * NAME_SCALE)
@@ -492,7 +492,7 @@ static void draw_spin_tetros(Art *a, float t) {
 }
 
 static void draw_blocks3d(Art *a, float t) {
-    /* « 3D » plus grand que BLOC / Fugeur. Palette : bleu, vert, rouge (inchangés)
+    /* « 3D » plus grand que BLOC / Fugère. Palette : bleu, vert, rouge (inchangés)
      * plus vert pomme et turquoise. Cycle 3 à 5 s, ordre mélangé sans répétition immédiate.
      * Règle de lisibilité : ~85 % des blocs restent en place ; le 3 et le D se lisent. */
     enum { SEQ_DOMINO = 0, SEQ_PULSE, SEQ_BURST, SEQ_TETRIS, SEQ_CASCADE, SEQ_JELLY, SEQ_GLINT, SEQ_CLEAR, SEQ_N };
@@ -772,7 +772,7 @@ static void draw_bloc(Art *a, float t) {
 }
 
 static void draw_joint(Art *a, float t) {
-    /* Le tiret devient un joint conique : filtre à gauche (côté Bloc), braise à droite (côté Fugeur). */
+    /* Le tiret devient un joint conique : filtre à gauche (côté Bloc), braise à droite (côté Fugère). */
     const float sc = NAME_SCALE;
     const float x0 = 70.0f * sc, x1 = EMBER_X - 2.0f * sc, cy = EMBER_Y;
     float glow = 0.5f + 0.5f * sinf(t * 3.1f) + 0.18f * sinf(t * 11.7f + 1.3f);

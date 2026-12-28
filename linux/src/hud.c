@@ -287,7 +287,7 @@ static void hud_title(const BfGame *g, const BfView *v, float W, float H) {
                       accent[0], accent[1], accent[2], tc.char_name[i].w, 1);
     }
 
-    /* Le logo 3D est dessiné ensuite : BLOC et Fugeur restent séparés. */
+    /* Le logo 3D est dessiné ensuite : BLOC et Fugère restent séparés. */
     sloganW = tc.card.w;
     if (sloganW < tc.title.w) sloganW = tc.title.w;
     if (sloganW > W - 16.0f * u) sloganW = W - 16.0f * u;

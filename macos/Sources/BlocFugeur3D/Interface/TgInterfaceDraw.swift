@@ -107,10 +107,10 @@ public enum TgInterfaceDraw {
         }
     }
 
-    /// Mot « GUILIAM » façon naufragé : veste rouge en haut, pantalon bleu en bas, petit chapeau blanc de marin, palmier.
+    /// Mot « GILLIGAN » façon naufragé : veste rouge en haut, pantalon bleu en bas, petit chapeau blanc de marin, palmier.
     public static func drawMotGuiliam(_ ctx: CGContext, centre: CGPoint, taille: CGFloat, t: Double = 0) {
         let font = NSFont.systemFont(ofSize: taille, weight: .black)
-        let s = "GUILIAM"
+        let s = "GILLIGAN"
         let sz = (s as NSString).size(withAttributes: [.font: font])
         let r = CGRect(x: centre.x - sz.width / 2, y: centre.y - sz.height / 2, width: sz.width, height: sz.height)
         func dessiner(_ c: NSColor, _ clip: CGRect?, dx: CGFloat = 0, dy: CGFloat = 0, contour: Bool = false) {
@@ -388,7 +388,7 @@ public enum TgInterfaceDraw {
         let panel = layout.leftPanel
         TgCG.fillRound(ctx, panel, TgIslandColor.panel, 0.78, radius: 14)
         drawMotBlocs(ctx, "TETRIS", centre: CGPoint(x: panel.midX, y: panel.minY + cs * 0.9), cell: min(cs * 0.17, (panel.width - cs * 0.6) / 35), t: t, daltonien: dalton)
-        TgCG.text("GUILIAM", at: CGPoint(x: panel.midX, y: panel.minY + cs * 2.0), size: cs * 0.95 * f, color: TgCG.ns(TgIslandColor.cyan))
+        TgCG.text("GILLIGAN", at: CGPoint(x: panel.midX, y: panel.minY + cs * 2.0), size: cs * 0.95 * f, color: TgCG.ns(TgIslandColor.cyan))
         TgCG.text("Krackhead Productions", at: CGPoint(x: panel.midX, y: panel.minY + cs * 2.9), size: cs * 0.36 * f, color: .white, bold: false)
         let rows: [(String, String)] = [
             (textes.hudScore, snap.scoreText),

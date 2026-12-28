@@ -1,10 +1,10 @@
 #!/bin/bash
-# Construit "Bloc Fugeur 3D.app" dans un dossier séparé.
-# Ne touche PAS macos/Bloc-Fugeur 3D.app (ancien aperçu).
+# Construit "Bloc Fugère 3D.app" dans un dossier séparé.
+# Ne touche PAS macos/Bloc Fugère 3D.app (ancien aperçu).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # Ne pas utiliser pour cette retouche; conservé tel quel mais redirigé vers un dossier local de la copie.
-APP="macos/staging-retouches/Bloc Fugeur 3D.app"
+APP="macos/staging-retouches/Bloc Fugère 3D.app"
 swift build -c release --product BlocFugeur3D
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"

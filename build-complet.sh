@@ -1,5 +1,5 @@
 #!/bin/bash
-# Construit « Bloc Fugeur 3D.app » (jeu complet : mode Classique/NES + Tetris Guiliam + retouches titre)
+# Construit « Bloc Fugère 3D.app » (jeu complet : mode Classique/NES + Tetris Gilligan + retouches titre)
 # dans macos/staging-complet/.
 # Ne touche JAMAIS ~/bf-combined, ~/TetrisGilligan, ni l'app principale.
 # Ne lance pas le jeu.
@@ -36,7 +36,7 @@ fi
 if [ "${REEMBARQUER_PONG:-0}" = "1" ]; then ./reembarquer-pong.sh || exit 1; fi
 mkdir -p logs
 LOG="logs/build-$(date +%Y%m%d-%H%M%S).log"
-APP="macos/staging-complet/Bloc Fugeur 3D.app"
+APP="macos/staging-complet/Bloc Fugère 3D.app"
 HAVE_MUSIC=0
 HAVE_MUSIC_V4=0
 HAVE_PONG=0
@@ -107,7 +107,7 @@ copy_optional_music() {
 build() {
     set -e
     diagnose_optional_assets
-    echo "=== tests du cœur (Bloc-Fugeur + Gilligan) ==="
+    echo "=== tests du cœur (Bloc Fugère + Gilligan) ==="
     (cd core && make test)
     echo "=== tests du module camera-gags ==="
     mkdir -p logs/camgags-build
@@ -177,7 +177,7 @@ build() {
     swift build -c release --product BlocFugeur3D
     mkdir -p macos/staging-complet/.precedents
     if [ -e "$APP" ]; then
-        mv "$APP" "macos/staging-complet/.precedents/Bloc Fugeur 3D-$(date +%Y%m%d-%H%M%S).app"
+        mv "$APP" "macos/staging-complet/.precedents/Bloc Fugère 3D-$(date +%Y%m%d-%H%M%S).app"
     fi
     mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/gilligan"
     cp .build/release/BlocFugeur3D "$APP/Contents/MacOS/Bloc-Fugeur-3D"

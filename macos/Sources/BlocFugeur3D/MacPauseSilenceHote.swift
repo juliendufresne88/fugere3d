@@ -3,7 +3,7 @@ import Foundation
 
 extension GameView {
     /// Coupe musique, effets et voix en pause ; rétablit à la reprise.
-    /// N'interfère pas avec le silence déjà tenu par Guiliam, Pong ou l'intro.
+    /// N'interfère pas avec le silence déjà tenu par Gilligan, Pong ou l'intro.
     func appliquerSilencePause(phase: Int32) {
         let hostOccupe = hostAudioHold != .none
         let introGlace = iceIntro?.active == true
@@ -30,7 +30,7 @@ extension GameView {
         }
         guard MacPauseSilence.actif else { return }
         MacPauseSilence.actif = false
-        /* Guiliam, Pong ou l'intro tiennent déjà le silence : ne pas rouvrir. */
+        /* Gilligan, Pong ou l'intro tiennent déjà le silence : ne pas rouvrir. */
         guard hostAudioHold == .none, iceIntro?.active != true, !introHold else { return }
         fileMusic?.holdSilence(false)
         audio?.setOutputSuspended(false)

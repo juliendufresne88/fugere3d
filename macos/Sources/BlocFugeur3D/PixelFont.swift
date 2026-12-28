@@ -1,6 +1,6 @@
 import simd
 
-/// Police pixel originale « Fugeur » : 5×7, empattement coupé, pas une grille du genre.
+/// Police pixel originale « Fugère » : 5×7, empattement coupé, pas une grille du genre.
 /// Les accents se posent au-dessus (ou la cédille en dessous) : aucun glyphe emprunté.
 enum PixelFont {
     static let cols = 5

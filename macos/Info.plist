@@ -9,9 +9,9 @@
     <key>CFBundleIdentifier</key>
     <string>ca.blocfugeur.jeu</string>
     <key>CFBundleName</key>
-    <string>Bloc Fugeur 3D</string>
+    <string>Bloc Fugère 3D</string>
     <key>CFBundleDisplayName</key>
-    <string>Bloc Fugeur 3D</string>
+    <string>Bloc Fugère 3D</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

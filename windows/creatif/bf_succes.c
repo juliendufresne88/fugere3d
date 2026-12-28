@@ -34,7 +34,7 @@ static const char *k_desc[BF_SUC_COUNT + 1] = {
     "Bats le record deja inscrit dans la shop.",
     "Termine une partie: les assurances paient toujours pas.",
     "Perds avec au moins 500 points. Hélène sort la tourtiere.",
-    "Tape FUGEUR ou JOUAL pour allumer le joual en feu.",
+    "Tape FUGERE ou JOUAL pour allumer le joual en feu.",
     "Efface 100 lignes dans une seule partie.",
     "Fais monter le niveau: Owen ferme le dossier.",
     "Lance une partie au niveau de depart 9."

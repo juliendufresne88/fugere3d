@@ -2,7 +2,7 @@ import AVFoundation
 import CBlocFugeur
 import Foundation
 
-/// Lecteur SFX WAV (ElevenLabs, PCM 16 bits) pour Bloc-Fugeur 3D.
+/// Lecteur SFX WAV (ElevenLabs, PCM 16 bits) pour Bloc Fugère 3D.
 /// Déclenché sur `bf_poll_event`. Fichier manquant : aucun WAV, le cœur continue
 /// (musique, tocs de menu, stingers de `core/src/synth.c`).
 @MainActor

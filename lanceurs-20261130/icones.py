@@ -62,7 +62,7 @@ def finish(art, border):
     out = Image.alpha_composite(out, Image.merge("RGBA", [Image.new("L", (S, S), 255)] * 3 + [gl]))
     return out
 
-# 1) Bloc-Fugeur 3D : pile de blocs isométriques + bloc qui s'échappe vers le haut, ciel de nuit
+# 1) Bloc Fugère 3D : pile de blocs isométriques + bloc qui s'échappe vers le haut, ciel de nuit
 def bloc():
     im = vgrad((18, 22, 60), (70, 30, 90)); stars(im, 70, 1)
     d = ImageDraw.Draw(im)
@@ -82,7 +82,7 @@ def bloc():
         d.line([(fx - 40 + n * 6, y0), (fx - 40 + n * 6, y0 + 24)], fill=(255, 240, 160), width=10)
         d.line([(fx + 40 - n * 6, y0), (fx + 40 - n * 6, y0 + 24)], fill=(255, 240, 160), width=10)
     iso_cube(d, fx, fy, 72, (255, 150, 40))
-    label(im, "BLOC-FUGEUR 3D", (255, 236, 120), (25, 20, 50))
+    label(im, "BLOC FUGÈRE 3D", (255, 236, 120), (25, 20, 50))
     return finish(im, (255, 200, 60))
 
 # 2) Tetris Gilligan : île tropicale (palmier) + pièces en T et en L qui tombent du ciel vers la mer

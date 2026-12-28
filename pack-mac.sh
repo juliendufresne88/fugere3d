@@ -1,11 +1,11 @@
 #!/bin/bash
-# Archive et, si possible, image disque de « Bloc Fugeur 3D.app ».
+# Archive et, si possible, image disque de « Bloc Fugère 3D.app ».
 # Non destructif : une livraison déjà présente est déplacée dans dist/.precedents/.
-# Usage : ./pack-mac.sh [chemin/vers/Bloc Fugeur 3D.app]
+# Usage : ./pack-mac.sh [chemin/vers/Bloc Fugère 3D.app]
 set -euo pipefail
 cd "$(dirname "$0")"
 ROOT="$PWD"
-APP="${1:-macos/staging-complet/Bloc Fugeur 3D.app}"
+APP="${1:-macos/staging-complet/Bloc Fugère 3D.app}"
 STAMP=$(date +%Y%m%d-%H%M%S)
 OUT="$ROOT/dist"
 mkdir -p "$OUT/.precedents"
@@ -39,7 +39,7 @@ archive_aside() {
     fi
 }
 
-ZIP="$OUT/Bloc-Fugeur-3D-mac.zip"
+ZIP="$OUT/Bloc-Fugere-3D-mac.zip"
 archive_aside "$ZIP"
 if command -v ditto >/dev/null 2>&1; then
     ditto -c -k --keepParent "$APP" "$ZIP"
@@ -48,14 +48,14 @@ else
 fi
 echo "archive : $ZIP"
 
-DMG="$OUT/Bloc-Fugeur-3D-mac.dmg"
+DMG="$OUT/Bloc-Fugere-3D-mac.dmg"
 if command -v hdiutil >/dev/null 2>&1; then
     archive_aside "$DMG"
     STAGE=$(mktemp -d "${TMPDIR:-/tmp}/bf-dmg-XXXXXX")
     # Copie de travail : on ne déplace pas l'app de staging.
-    ditto "$APP" "$STAGE/Bloc Fugeur 3D.app"
+    ditto "$APP" "$STAGE/Bloc Fugère 3D.app"
     ln -s /Applications "$STAGE/Applications"
-    hdiutil create -volname "Bloc Fugeur 3D" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
+    hdiutil create -volname "Bloc Fugère 3D" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
     # Copie de travail conservée hors du volume, jamais effacée.
     mv "$STAGE" "$OUT/.precedents/dmg-stage-$STAMP"
     echo "image disque : $DMG"

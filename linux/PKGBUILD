@@ -2,7 +2,7 @@
 pkgname=bloc-fugeur-3d
 pkgver=1.0.0
 pkgrel=1
-pkgdesc="Bloc-Fugeur 3D, Pong 3D, Nibbles 3D et Tetris Gilligan — Krackhead Productions"
+pkgdesc="Bloc Fugère 3D, Pong 3D, Nibbles 3D et Tetris Gilligan — Krackhead Productions"
 arch=('x86_64')
 license=('custom')
 depends=('sdl2-compat' 'mesa' 'libglvnd')

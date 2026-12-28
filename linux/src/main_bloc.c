@@ -1,4 +1,4 @@
-/* Client Linux de Bloc-Fugeur 3D. Krackhead Productions.
+/* Client Linux de Bloc Fugère 3D. Krackhead Productions.
    Les jeux Pong 3D, Nibbles 3D et Tetris Gilligan restent secrets :
    cinq clics sur VOIX ou MUSIQUE ouvrent la salle secrète. */
 #include "arcade.h"
@@ -100,7 +100,7 @@ int main(int argc, char **argv) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
-    win = SDL_CreateWindow("Bloc-Fugeur 3D", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h,
+    win = SDL_CreateWindow("Bloc Fugère 3D", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h,
                            SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
     if (!win) {
         fprintf(stderr, "fenêtre : %s\n", SDL_GetError());

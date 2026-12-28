@@ -48,7 +48,7 @@ int bf_joual_feed(BfJoualSecret *s, int letter, double now_ms) {
     if (s->n > 0 && (now_ms - s->last_ms) > BF_JOUAL_GAP_MS) s->n = 0;
     buf_push(s, (char)ch);
     s->last_ms = now_ms;
-    if (buf_eq(s, "FUGEUR") || buf_eq(s, "JOUAL")) {
+    if (buf_eq(s, "FUGERE") || buf_eq(s, "FUGEUR") || buf_eq(s, "JOUAL")) {
         s->joual = s->joual ? 0 : 1;
         s->toggles++;
         s->n = 0;
@@ -71,5 +71,5 @@ const char *bf_joual_annonce(int actif) {
                  : "Commentateur de chantier: ton de shop.";
 }
 
-const char *bf_joual_code_fugeur(void) { return "FUGEUR"; }
+const char *bf_joual_code_fugeur(void) { return "FUGERE"; }
 const char *bf_joual_code_joual(void) { return "JOUAL"; }

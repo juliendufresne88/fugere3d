@@ -39,7 +39,7 @@ public enum TgUiCommand: Equatable, Sendable {
 public enum TgUiAction: Equatable, Sendable {
     case none
     case startGame       /* JOUER / REJOUER : initialiser une partie */
-    case exitMode        /* RETOUR vers Bloc-Fugeur 3D */
+    case exitMode        /* RETOUR vers Bloc Fugère 3D */
     case resume
 }
 

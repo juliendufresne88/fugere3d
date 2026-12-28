@@ -19,8 +19,8 @@
 #include <SDL.h>
 
 /* Même budget que Windows : le crédit (~2320) ne doit pas manger le titre (~1580). */
-#define MAX_SHARDS 4800
-#define GROUP_SHARDS 2400
+#define MAX_SHARDS 12000
+#define GROUP_SHARDS 5600
 #define SPH_STACKS 28
 #define SPH_SLICES 40
 
@@ -184,8 +184,10 @@ static int load_ttf(unsigned char **out, int *n) {
 
 static void plan_line(BfLinuxFx *fx, const unsigned char *bmp, int pw, int ph,
                       float worldW, float worldH, int group) {
-    int x, y, step = 3;
+    int x, y, step = group == 0 ? 2 : 3;
     int group_n = 0;
+    float jitter = group == 0 ? 0.035f : 0.16f;
+    float spin = group == 0 ? 0.18f : 0.7f;
     for (y = 0; y < ph; y += step) {
         for (x = 0; x < pw; x += step) {
             unsigned char v = bmp[y * pw + x];
@@ -193,7 +195,7 @@ static void plan_line(BfLinuxFx *fx, const unsigned char *bmp, int pw, int ph,
             int bits, k;
             if (v < 48 || fx->shard_n >= MAX_SHARDS || group_n >= GROUP_SHARDS) continue;
             seed = (unsigned)(x * 131 + y * 17 + v);
-            bits = 1 + (int)(hash01(seed) * 1.4f);
+            bits = group == 0 ? 1 : 1 + (int)(hash01(seed) * 1.4f);
             for (k = 0; k < bits && fx->shard_n < MAX_SHARDS && group_n < GROUP_SHARDS; k++) {
                 Shard *s = &fx->shards[fx->shard_n++];
                 group_n++;
@@ -201,21 +203,21 @@ static void plan_line(BfLinuxFx *fx, const unsigned char *bmp, int pw, int ph,
                 float u = ((float)x / (float)(pw - 1) - 0.5f) * worldW;
                 float w = (0.5f - (float)y / (float)(ph - 1)) * worldH;
                 float edge = hash01(s2 + 11);
-                float sz = 0.11f + edge * 0.16f;
-                s->tx = u + (hash01(s2) - 0.5f) * 0.16f;
-                s->ty = w + (hash01(s2 + 3) - 0.5f) * 0.16f;
-                s->tz = (hash01(s2 + 7) - 0.5f) * 0.22f;
+                float sz = group == 0 ? (0.048f + edge * 0.028f) : (0.11f + edge * 0.16f);
+                s->tx = u + (hash01(s2) - 0.5f) * jitter;
+                s->ty = w + (hash01(s2 + 3) - 0.5f) * jitter;
+                s->tz = (hash01(s2 + 7) - 0.5f) * (group == 0 ? 0.08f : 0.22f);
                 s->drop = 7.5f + hash01(s2 + 31) * 5.5f;
                 s->delay = 0.04f * fabsf(u) / (worldW > 1 ? worldW : 1) + hash01(s2 + 29) * 0.38f;
-                s->lrx = (hash01(s2 + 37) - 0.5f) * 0.7f;
-                s->lry = (hash01(s2 + 41) - 0.5f) * 0.7f;
-                s->lrz = (hash01(s2 + 43) - 0.5f) * 0.7f;
-                s->sx = sz * (0.7f + hash01(s2 + 47) * 0.8f);
-                s->sy = sz * (0.7f + hash01(s2 + 53) * 0.8f);
-                s->sz = sz * (0.7f + hash01(s2 + 59) * 0.8f);
-                s->rgb[0] = 0.72f + hash01(s2 + 13) * 0.26f;
-                s->rgb[1] = 0.90f + hash01(s2 + 17) * 0.10f;
-                s->rgb[2] = 0.98f;
+                s->lrx = (hash01(s2 + 37) - 0.5f) * spin;
+                s->lry = (hash01(s2 + 41) - 0.5f) * spin;
+                s->lrz = (hash01(s2 + 43) - 0.5f) * spin;
+                s->sx = sz * (0.82f + hash01(s2 + 47) * 0.28f);
+                s->sy = sz * (0.82f + hash01(s2 + 53) * 0.28f);
+                s->sz = sz * (0.70f + hash01(s2 + 59) * 0.30f);
+                s->rgb[0] = group == 0 ? 0.90f + hash01(s2 + 13) * 0.10f : 0.72f + hash01(s2 + 13) * 0.26f;
+                s->rgb[1] = group == 0 ? 0.95f + hash01(s2 + 17) * 0.05f : 0.90f + hash01(s2 + 17) * 0.10f;
+                s->rgb[2] = 1.0f;
                 s->seed = s2;
                 s->group = group;
             }
@@ -223,44 +225,70 @@ static void plan_line(BfLinuxFx *fx, const unsigned char *bmp, int pw, int ph,
     }
 }
 
+static int next_cp(const char **p) {
+    const unsigned char *s = (const unsigned char *)*p;
+    int cp;
+    if (!s || !*s) return 0;
+    if (s[0] < 0x80) {
+        *p += 1;
+        return s[0];
+    }
+    if ((s[0] & 0xE0) == 0xC0 && (s[1] & 0xC0) == 0x80) {
+        cp = ((s[0] & 0x1F) << 6) | (s[1] & 0x3F);
+        *p += 2;
+        return cp;
+    }
+    *p += 1;
+    return '?';
+}
+
+static int line_width(const stbtt_fontinfo *info, const char *text, float scale) {
+    int width = 0;
+    const char *q = text ? text : "";
+    while (*q) {
+        int adv, lsb, cp = next_cp(&q);
+        stbtt_GetCodepointHMetrics(info, cp, &adv, &lsb);
+        width += (int)(adv * scale);
+    }
+    return width;
+}
+
 static void raster_lines(unsigned char *bmp, int pw, int ph, const char *a, const char *b) {
     unsigned char *ttf = NULL;
     int n = 0;
     stbtt_fontinfo info;
-    float scale, y;
+    float scale, y, px;
     memset(bmp, 0, (size_t)pw * (size_t)ph);
     if (!load_ttf(&ttf, &n) || !stbtt_InitFont(&info, ttf, 0)) {
         free(ttf);
         return;
     }
-    scale = stbtt_ScaleForPixelHeight(&info, 78.0f);
+    px = 78.0f;
+    scale = stbtt_ScaleForPixelHeight(&info, px);
+    while (px > 28.0f && (line_width(&info, a, scale) > pw - 48 ||
+                          (b && line_width(&info, b, scale) > pw - 48))) {
+        px -= 2.0f;
+        scale = stbtt_ScaleForPixelHeight(&info, px);
+    }
     y = b ? 100.0f : 140.0f;
     {
         const char *lines[2] = {a, b};
         int li, count = b ? 2 : 1;
         for (li = 0; li < count; li++) {
             const char *p = lines[li];
-            float x = 40.0f;
-            int width = 0;
-            const char *q = p;
-            while (*q) {
-                int adv, lsb;
-                stbtt_GetCodepointHMetrics(&info, (unsigned char)*q, &adv, &lsb);
-                width += (int)(adv * scale);
-                q++;
-            }
-            x = (pw - width) * 0.5f;
+            float x = ((float)pw - (float)line_width(&info, p, scale)) * 0.5f;
             while (*p) {
-                int adv, lsb, x0, y0, x1, y1, gw, gh, row, col;
+                int adv, lsb, x0, y0, x1, y1, gw, gh, row, col, cp;
                 unsigned char *g;
-                stbtt_GetCodepointHMetrics(&info, (unsigned char)*p, &adv, &lsb);
-                stbtt_GetCodepointBitmapBox(&info, (unsigned char)*p, scale, scale, &x0, &y0, &x1, &y1);
+                cp = next_cp(&p);
+                stbtt_GetCodepointHMetrics(&info, cp, &adv, &lsb);
+                stbtt_GetCodepointBitmapBox(&info, cp, scale, scale, &x0, &y0, &x1, &y1);
                 gw = x1 - x0;
                 gh = y1 - y0;
                 if (gw > 0 && gh > 0) {
                     g = (unsigned char *)malloc((size_t)gw * (size_t)gh);
                     if (g) {
-                        stbtt_MakeCodepointBitmap(&info, g, gw, gh, gw, scale, scale, (unsigned char)*p);
+                        stbtt_MakeCodepointBitmap(&info, g, gw, gh, gw, scale, scale, cp);
                         for (row = 0; row < gh; row++) {
                             int py = (int)y + y0 + row;
                             if (py < 0 || py >= ph) continue;
@@ -275,7 +303,6 @@ static void raster_lines(unsigned char *bmp, int pw, int ph, const char *a, cons
                     }
                 }
                 x += adv * scale;
-                p++;
             }
             y += 90.0f;
         }
@@ -371,7 +398,7 @@ void bf_fx_intro_start(BfLinuxFx *fx) {
     fx->shard_n = 0;
     raster_lines(bmp, 720, 240, "Krackhead", "Productions");
     plan_line(fx, bmp, 720, 240, 13.6f, 6.2f, 0);
-    raster_lines(bmp, 720, 240, "Bloc-Fugeur", "3D");
+    raster_lines(bmp, 720, 240, "Bloc Fugère", "3D");
     plan_line(fx, bmp, 720, 240, 20.8f, 7.4f, 1);
     fx->intro_t = 0;
     fx->intro_on = 1;
@@ -545,7 +572,7 @@ void bf_fx_draw_title_3d(BfLinuxFx *fx, BfLinuxRenderer *r, const BfView *view) 
     if (aw < 1) aw = BF_TITLE_ART_W;
     if (ah < 1) ah = BF_TITLE_ART_H;
     n = bf_title_art(view->time_sec, art, BF_TITLE_ART_MAX);
-    /* Écart entre BLOC et Fugeur, puis échelle pour tenir dans le cadre du titre. */
+    /* Écart entre BLOC et Fugère, puis échelle pour tenir dans le cadre du titre. */
     gap = 48.0f;
     span = aw + gap;
     aspect = tc.title.w / tc.title.h;

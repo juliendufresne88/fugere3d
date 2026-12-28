@@ -1,13 +1,13 @@
 #!/bin/bash
 # Compile blocfugeur.dll + BlocFugeur3D.exe, assemble un dossier portable
-# et produit dist/Bloc-Fugeur-3D-win64.zip.
+# et produit dist/Bloc-Fugere-3D-win64.zip.
 # Non destructif : toute livraison déjà présente est déplacée dans dist/.precedents/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
 STAMP=$(date +%Y%m%d-%H%M%S)
 OUT="$ROOT/dist"
-STAGE_NAME="Bloc-Fugeur-3D-win64"
+STAGE_NAME="Bloc-Fugere-3D-win64"
 STAGE="$OUT/$STAGE_NAME"
 ZIP="$OUT/$STAGE_NAME.zip"
 MINGW_CC="${MINGW_CC:-x86_64-w64-mingw32-gcc}"
@@ -109,11 +109,11 @@ if [ -d "$ROOT/windows/music" ]; then
     cp -R "$ROOT/windows/music/." "$STAGE/music/" 2>/dev/null || true
 fi
 cat > "$STAGE/LISEZMOI.txt" <<'EOF'
-Bloc-Fugeur 3D — version Windows 64 bits
+Bloc Fugère 3D — version Windows 64 bits
 Krackhead Productions
 
 Lancer BlocFugeur3D.exe (blocfugeur.dll doit rester dans le même dossier).
-Au démarrage : générique de glace (Crackheads Productions, puis Bloc-Fugeur 3D),
+Au démarrage : générique de glace (Krackhead Productions, puis Bloc Fugère 3D),
 note de guitare à l'assemblage. Une touche ou un clic passe le générique.
 BF_SKIP_INTRO=1 saute le générique.
 
@@ -132,7 +132,7 @@ manquant, repli synthèse du cœur. Voix : voices/{personnage}_{intro|quip|over}
 (aussi .wav, .m4a, .flac), sinon SAPI français. 52 clips.
 En pause, la sortie est coupée.
 Police : Liberation Sans (fonts/), licence OFL dans fonts/OFL.txt.
-Easter egg : taper FUGEUR ou JOUAL pour le commentateur de chantier.
+Easter egg : taper FUGERE ou JOUAL pour le commentateur de chantier.
 
 Installeur : compiler windows/installer/BlocFugeur3D.iss avec Inno Setup.
 EOF

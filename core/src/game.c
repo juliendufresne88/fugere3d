@@ -1706,7 +1706,7 @@ void bf_title_chrome(float W, float H, BfTitleChrome *o) {
     bf_title_art_size(&aw, &ah);
     if (aw < 1) aw = 256.0f;
     if (ah < 1) ah = 72.0f;
-    /* Échelle d'origine (256 de large) : le « 3D » reste à la même taille ; BLOC-Fugeur, déjà 2× dans l'art, apparaît 2× à l'écran. */
+    /* Échelle d'origine (256 de large) : le « 3D » reste à la même taille ; BLOC Fugère, déjà 2× dans l'art, apparaît 2× à l'écran. */
     refW = BF_TITLE_ART_REF_W;
     if (refW < 1) refW = 256.0f;
     titleH = gridW * (ah / refW);

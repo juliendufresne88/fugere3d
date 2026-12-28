@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vérifie l'intégrité des assets audio-visuels versionnés de Bloc-Fugeur 3D.
+"""Vérifie l'intégrité des assets audio-visuels versionnés de Bloc Fugère 3D.
 
 Contrôle : voix MP3, WAV, textures story/, VFX CC0, manifeste dropin/.
 Les lots macos/music, macos/music-v4 et Pong 3D.app sont optionnels (gitignore) :
@@ -382,7 +382,7 @@ def check_optional(rep: Report, root: Path, strict: bool) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Vérifie l'intégrité des assets Bloc-Fugeur 3D.")
+    parser = argparse.ArgumentParser(description="Vérifie l'intégrité des assets Bloc Fugère 3D.")
     parser.add_argument("--strict", action="store_true", help="échoue aussi si musique ou Pong 3D manquent")
     parser.add_argument("--root", default=str(ROOT), help="racine du dépôt")
     args = parser.parse_args(argv)

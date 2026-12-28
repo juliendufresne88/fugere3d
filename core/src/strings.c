@@ -2,7 +2,7 @@
 
 const char *bf_ui(int id) {
     static const char *ui[BF_UI_COUNT] = {
-        "Bloc-Fugeur 3D",
+        "Bloc Fugère 3D",
         "Des blocs tombent, les assurances paient pas. Marcotte Creuse...",
         "Entrée : les présentations",
         "Gauche et droite : niveau de départ",
@@ -73,10 +73,10 @@ const char *bf_power_name(int power) {
 const char *bf_character_name(int who) {
     switch (who) {
     case BF_CHAR_HUGO: return "Hugo Poudy";
-    case BF_CHAR_MAXIME: return "Maxime Fugeur";
-    case BF_CHAR_SAM: return "Sam le Toucan Fugeur, alias Julien";
+    case BF_CHAR_MAXIME: return "Maxime Fugère";
+    case BF_CHAR_SAM: return "Sam le Toucan Fugère, alias Julien";
     case BF_CHAR_FILOU: return "Milou";
-    case BF_CHAR_OWEN: return "Owen Fugeur";
+    case BF_CHAR_OWEN: return "Owen Fugère";
     case BF_CHAR_HELENE: return "Hélène Latra";
     default: return "";
     }
@@ -112,7 +112,7 @@ const BfCharBio *bf_char_bio(int who) {
         "POUDY",
         "",
         {
-            "Je vis à Vanier avec mon jumeau Sam le Toucan Fugeur, alias Julien.",
+            "Je vis à Vanier avec mon jumeau Sam le Toucan Fugère, alias Julien.",
             "Je suis informaticien pour une grosse boîte d'avocats.",
             "Je veux Laurie dans le portrait, elle est hyper violente, la tarte part avant la phrase.",
             "Je lui jase à dix mètres avec un casque."
@@ -120,7 +120,7 @@ const BfCharBio *bf_char_bio(int who) {
         4
     };
     static const BfCharBio maxime = {
-        "Maxime Fugeur",
+        "Maxime Fugère",
         "MAXIME",
         "",
         {
@@ -132,8 +132,8 @@ const BfCharBio *bf_char_bio(int who) {
         3
     };
     static const BfCharBio sam = {
-        "Sam le Toucan Fugeur, alias Julien",
-        "Sam le Toucan Fugeur, alias Julien",
+        "Sam le Toucan Fugère, alias Julien",
+        "Sam le Toucan Fugère, alias Julien",
         "",
         {
             "Jumeau d'Hugo Poudy, on vit à Vanier.",
@@ -156,11 +156,11 @@ const BfCharBio *bf_char_bio(int who) {
         2
     };
     static const BfCharBio owen = {
-        "Owen Fugeur",
+        "Owen Fugère",
         "OWEN",
         "",
         {
-            "Travailleur social, père d'Hugo Poudy, de Maxime et de Sam le Toucan Fugeur, alias Julien.",
+            "Travailleur social, père d'Hugo Poudy, de Maxime et de Sam le Toucan Fugère, alias Julien.",
             "Le nom a viré selon l'humeur du papier, mais les trois gars sont à moi.",
             "Je fais le suivi, je ferme les dossiers, pis je suis fier pareil.",
             "Quand le niveau monte, c'est moi qui passe. Beau travail, mes enfants."
@@ -192,7 +192,7 @@ const BfCharBio *bf_char_bio(int who) {
 
 static const char *hugo_intro[] = {
 
-    "Moi c'est Hugo Poudy. Je vis à Vanier avec mon jumeau Sam le Toucan Fugeur, alias Julien.",
+    "Moi c'est Hugo Poudy. Je vis à Vanier avec mon jumeau Sam le Toucan Fugère, alias Julien.",
     "Je suis informaticien pour une grosse boîte d'avocats.",
     "Je veux Laurie dans le portrait, elle est hyper violente, la tarte part avant la phrase. Je lui jase à dix mètres avec un casque."};
 static const char *hugo_quip[] = {
@@ -203,7 +203,7 @@ static const char *hugo_quip[] = {
     "Vanier, le chantier, pis une ligne de plus dans le dossier.",
     "Si Laurie voit ce score, je mets le casque avant la phrase."};
 static const char *max_intro[] = {
-    "Maxime Fugeur. Je vape, pis je pense à ma Honda Prelude noire sport.",
+    "Maxime Fugère. Je vape, pis je pense à ma Honda Prelude noire sport.",
     "Elle gronde, elle a de l'allure, pis le nuage fait. C'est ça ma vie."};
 static const char *max_quip[] = {
     "Vapoteuse !",
@@ -212,7 +212,7 @@ static const char *max_quip[] = {
     "Hey Hélène, Hélène",
     "Badou, asti qu'un chicks, Badou, asti qu'un chicks"};
 static const char *sam_intro[] = {
-    "Sam le Toucan Fugeur, alias Julien. Jumeau d'Hugo Poudy, on vit à Vanier.",
+    "Sam le Toucan Fugère, alias Julien. Jumeau d'Hugo Poudy, on vit à Vanier.",
     "J'ai eu du gaz dans l'œil au poste. Depuis, un toucan me sort de la tête."};
 static const char *sam_quip[] = {
     "J'ai eu du gaz dans l'œil",
@@ -232,11 +232,11 @@ static const char *filou_quip[] = {
     "Wouaf! Encore une ligne, le poil dur danse tout seul!",
     "Ouah! Le chantier tremble, Milou aussi, de joie!"};
 static const char *owen_intro[] = {
-    "Owen Fugeur, travailleur social. Père d'Hugo Poudy, de Maxime et de Sam le Toucan Fugeur, alias Julien.",
+    "Owen Fugère, travailleur social. Père d'Hugo Poudy, de Maxime et de Sam le Toucan Fugère, alias Julien.",
     "Le nom a viré selon l'humeur du papier, mais les trois gars sont à moi. Je fais le suivi.",
     "Quand le palier monte, je ferme le dossier. Le père, lui, reste pour le prochain niveau."};
 static const char *owen_quip[] = {
-    "Fin de palier. Owen Fugeur ferme le dossier: beau travail.",
+    "Fin de palier. Owen Fugère ferme le dossier: beau travail.",
     "Le gouvernement m'envoie, mais c'est le père qui est fier.",
     "Prochain niveau, mes enfants. Le suivi est à jour.",
     "Le chantier avance. Je note ça dans le dossier, pis je souris.",
@@ -414,7 +414,7 @@ const char *bf_slogan(int index) {
     static const char *tab[] = {
         "Des blocs tombent, les assurances paient pas.",
         "Marcotte creuse, le chantier tient comme il peut.",
-        "Bloc-Fugeur 3D: le puits, la gang, pis la tourtière.",
+        "Bloc Fugère 3D: le puits, la gang, pis la tourtière.",
         "Vanier, le casque, pis des lignes à faire partir.",
         "Ici on empile pas pour le plaisir: on tient le fort.",
         "Owen fait le suivi. Hélène fait le manger. Toi, tu joues."

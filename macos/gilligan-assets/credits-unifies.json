@@ -7,8 +7,8 @@
     {
       "titre": "Titre",
       "lignes": [
-        "TETRIS GUILIAM 3D",
-        "Un mode caché de Bloc-Fugeur 3D",
+        "TETRIS GILLIGAN 3D",
+        "Un mode caché de Bloc Fugère 3D",
         "Krackhead Productions"
       ],
       "source": "GilliganMode.swift (HUD), TgInterfaceTypes.swift (Jeu, Studio)"
@@ -228,8 +228,8 @@
     }
   ],
   "lignes": [
-    "TETRIS GUILIAM 3D",
-    "Un mode caché de Bloc-Fugeur 3D",
+    "TETRIS GILLIGAN 3D",
+    "Un mode caché de Bloc Fugère 3D",
     "Krackhead Productions",
     "",
     "Général en chef — Maître de tout",

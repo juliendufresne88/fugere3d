@@ -1,5 +1,5 @@
 /*
- * Commentateur québécois de Bloc-Fugeur 3D.
+ * Commentateur québécois de Bloc Fugère 3D.
  * Module autonome : réagit aux moments forts, sans toucher aux règles ni à la physique.
  * Les chaînes renvoyées sont des littéraux stables (jamais NULL).
  */

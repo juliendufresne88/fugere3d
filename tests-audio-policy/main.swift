@@ -38,9 +38,9 @@ while v <= 1 {
 verifie(monotone, "le gain entendu ne redescend pas quand le curseur monte")
 verifie(pasMort, "les pas de 1 % ne sont pas tous avalés")
 
-verifie(GilliganEntry.volume(from: 0) == 0, "entrée Guiliam : volume 0 autorisé")
-verifie(proche(GilliganEntry.volume(from: 0.2), 0.2), "entrée Guiliam : pas de plancher à 40 %")
-verifie(GilliganEntry.volume(from: 2) == 1, "entrée Guiliam : clamp haut")
+verifie(GilliganEntry.volume(from: 0) == 0, "entrée Gilligan : volume 0 autorisé")
+verifie(proche(GilliganEntry.volume(from: 0.2), 0.2), "entrée Gilligan : pas de plancher à 40 %")
+verifie(GilliganEntry.volume(from: 2) == 1, "entrée Gilligan : clamp haut")
 
 verifie(HostLaunchRequest(mode: "gilligan") == .gilligan, "lanceur gilligan")
 verifie(HostLaunchRequest(mode: " guiliam ") == .gilligan, "lanceur guiliam")

@@ -155,4 +155,4 @@ add_custom_command(TARGET BlocFugeur3D POST_BUILD
     VERBATIM)
 
 string(STRIP "${BF_EXPORT_COUNT}" BF_EXPORT_COUNT)
-message(STATUS "Bloc-Fugeur 3D : client lie ${BF_EXPORT_COUNT} exports, sans reconstruire la DLL")
+message(STATUS "Bloc Fugère 3D : client lie ${BF_EXPORT_COUNT} exports, sans reconstruire la DLL")

@@ -42,9 +42,9 @@ jobs:
           fi
           chmod +x windows/pack-windows.sh
           ./windows/pack-windows.sh
-          test -f dist/Bloc-Fugeur-3D-win64/BlocFugeur3D.exe
-          test -f dist/Bloc-Fugeur-3D-win64/blocfugeur.dll
-          test -f dist/Bloc-Fugeur-3D-win64.zip
-          test -f dist/Bloc-Fugeur-3D-win64/voices/hugo_intro_0.mp3
-          test -f dist/Bloc-Fugeur-3D-win64/assets/audio/sfx/manifest_sfx.json
-          test "$(find dist/Bloc-Fugeur-3D-win64/voices -name '*.mp3' | wc -l)" -eq 53
+          test -f dist/Bloc-Fugere-3D-win64/BlocFugeur3D.exe
+          test -f dist/Bloc-Fugere-3D-win64/blocfugeur.dll
+          test -f dist/Bloc-Fugere-3D-win64.zip
+          test -f dist/Bloc-Fugere-3D-win64/voices/hugo_intro_0.mp3
+          test -f dist/Bloc-Fugere-3D-win64/assets/audio/sfx/manifest_sfx.json
+          test "$(find dist/Bloc-Fugere-3D-win64/voices -name '*.mp3' | wc -l)" -eq 53

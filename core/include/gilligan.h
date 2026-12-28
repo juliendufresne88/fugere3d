@@ -1,4 +1,4 @@
-/* Tetris Gilligan — mode caché de Bloc-Fugeur 3D (Krackhead Productions).
+/* Tetris Gilligan — mode caché de Bloc Fugère 3D (Krackhead Productions).
    Cœur C11 autonome : détecteur du code secret (6 × musique) et moteur NES de l'île. */
 #ifndef TETRIS_GILLIGAN_H
 #define TETRIS_GILLIGAN_H

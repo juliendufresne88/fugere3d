@@ -53,7 +53,7 @@ public struct TgCredits: Equatable, Sendable {
 
     public static let secours: TgCredits = {
         let sections: [Section] = [
-            Section(titre: "Jeu", lignes: ["TETRIS GUILIAM 3D", "Un mode caché de Bloc-Fugeur 3D"]),
+            Section(titre: "Jeu", lignes: ["TETRIS GILLIGAN 3D", "Un mode caché de Bloc Fugère 3D"]),
             Section(titre: "Studio", lignes: ["Krackhead Productions"]),
             Section(titre: "Cœur de l'île", lignes: ["Moteur C11, règles NES type A", "et bloc Jell-O"]),
             Section(titre: "Audio", lignes: ["Madame Proprette Kosinski"]),

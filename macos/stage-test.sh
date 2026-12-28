@@ -1,11 +1,11 @@
 #!/bin/bash
-# Construit une copie de TEST séparée (ne touche pas "Bloc Fugeur 3D.app") et capture hors écran.
+# Construit une copie de TEST séparée (ne touche pas "Bloc Fugère 3D.app") et capture hors écran.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 TAG="${1:-$(date +%Y%m%d-%H%M%S)}"
 swift build -c release --product BlocFugeur3D 2>&1 | tail -3
 DIR="macos/staging-finish-$TAG"
-APP="$DIR/Bloc Fugeur 3D Staging.app"
+APP="$DIR/Bloc Fugère 3D Staging.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/BlocFugeur3D "$APP/Contents/MacOS/Bloc-Fugeur-3D-Staging"
 sed 's#<string>Bloc-Fugeur-3D</string>#<string>Bloc-Fugeur-3D-Staging</string>#' macos/Info.plist > "$APP/Contents/Info.plist"

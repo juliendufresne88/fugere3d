@@ -243,11 +243,11 @@ static void feed_code(BfJoualSecret *sec, const char *code, double t0) {
 static void test_joual(void) {
     BfJoualSecret sec;
     memset(&sec, 0, sizeof sec);
-    CHECK(strcmp(bf_joual_code_fugeur(), "FUGEUR") == 0);
+    CHECK(strcmp(bf_joual_code_fugeur(), "FUGERE") == 0);
     CHECK(strcmp(bf_joual_code_joual(), "JOUAL") == 0);
     check_glyphs(bf_joual_annonce(0));
     check_glyphs(bf_joual_annonce(1));
-    feed_code(&sec, "FUGEUR", 1000.0);
+    feed_code(&sec, "FUGERE", 1000.0);
     CHECK(bf_joual_actif(&sec) == 1);
     CHECK(sec.toggles == 1);
     feed_code(&sec, "joual", 2000.0);
@@ -255,7 +255,7 @@ static void test_joual(void) {
     CHECK(sec.toggles == 2);
     feed_code(&sec, "FUG", 3000.0);
     CHECK(bf_joual_feed(&sec, 'X', 3300.0) == 0);
-    feed_code(&sec, "FUGEUR", 3400.0);
+    feed_code(&sec, "FUGERE", 3400.0);
     CHECK(bf_joual_actif(&sec) == 1);
     /* Delai trop long: la serie casse. */
     bf_joual_feed(&sec, 'F', 10000.0);

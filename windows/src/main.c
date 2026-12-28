@@ -300,7 +300,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     wc.lpszClassName = L"BlocFugeur3DWindow";
     if (!RegisterClassW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return 1;
 
-    hwnd = CreateWindowExW(0, L"BlocFugeur3DWindow", L"Bloc-Fugeur 3D", WS_OVERLAPPEDWINDOW,
+    hwnd = CreateWindowExW(0, L"BlocFugeur3DWindow", L"Bloc Fugère 3D", WS_OVERLAPPEDWINDOW,
                             CW_USEDEFAULT, CW_USEDEFAULT, 1280, 800,
                             NULL, NULL, inst, NULL);
     if (!hwnd) return 1;
@@ -309,7 +309,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     UpdateWindow(hwnd);
 
     if (!bf_win_renderer_create(hwnd, &g_ren)) {
-        MessageBoxW(hwnd, L"Direct3D 11 indisponible.", L"Bloc-Fugeur 3D", MB_ICONERROR);
+        MessageBoxW(hwnd, L"Direct3D 11 indisponible.", L"Bloc Fugère 3D", MB_ICONERROR);
         DestroyWindow(hwnd);
         return 1;
     }

@@ -1,4 +1,4 @@
-/* Jeux secrets jouables dans Bloc-Fugeur 3D, et lanceurs autonomes. */
+/* Jeux secrets jouables dans Bloc Fugère 3D, et lanceurs autonomes. */
 #include "arcade.h"
 #include "audio_linux.h"
 #include "font_linux.h"
@@ -220,7 +220,7 @@ static void draw_menu(BfArcade *a, BfLinuxRenderer *r) {
         hud_text(a->hud, &n, 24000, W * 0.32f, y + 12.0f, 1.5f, labels[i], 0.95f, 0.95f, 0.97f);
     }
     hud_text(a->hud, &n, 24000, W * 0.28f, H * 0.78f, 1.1f,
-             a->standalone ? "Entree : jouer" : "Echap : retour a Bloc-Fugeur 3D",
+             a->standalone ? "Entree : jouer" : "Echap : retour a Bloc Fugère 3D",
              0.75f, 0.78f, 0.82f);
     bf_linux_draw_hud_quads(r, a->hud, n);
     bf_linux_draw_end(r);

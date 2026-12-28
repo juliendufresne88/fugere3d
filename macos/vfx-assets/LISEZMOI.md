@@ -1,4 +1,4 @@
-# Assets VFX — Bloc-Fugeur 3D
+# Assets VFX — Bloc Fugère 3D
 
 Les textures ne remplacent jamais la palette du jeu. Le shader lit la luma, la normale et la rugosité ; la teinte vient de l'instance.
 

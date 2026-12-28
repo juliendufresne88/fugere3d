@@ -1,5 +1,5 @@
 {
-  "palette": "Les textures ne remplacent pas les couleurs de Bloc-Fugeur. Le shader multiplie la luma et applique normale / rugosité. La teinte vient de l'instance (glace du générique, néon du vomi, bruns de la flaque Guiliam, braise du joint, blanc de la boucane).",
+  "palette": "Les textures ne remplacent pas les couleurs de Bloc Fugère. Le shader multiplie la luma et applique normale / rugosité. La teinte vient de l'instance (glace du générique, néon du vomi, bruns de la flaque Gilligan, braise du joint, blanc de la boucane).",
   "atlas": {
     "grid": "4 colonnes (albedo, normale, rugosité, extra) × 4 lignes",
     "rows": {

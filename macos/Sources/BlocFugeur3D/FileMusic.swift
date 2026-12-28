@@ -38,7 +38,7 @@ final class FileMusicPlayer {
     private let coldFade: Float = 0.40
     private let stagingLog = ProcessInfo.processInfo.environment["BF_STAGING_CAPTURE"] != nil
     private var gainLogT = 0.0
-    /// Tant que c'est vrai, `update` ne relance aucune boucle (Tetris Guiliam, Pong 3D).
+    /// Tant que c'est vrai, `update` ne relance aucune boucle (Tetris Gilligan, Pong 3D).
     private var silenceHeld = false
     /// Journaux hors du bundle : écrire dans Contents/Resources casserait le sceau codesign.
     private static func logsDirectory() -> URL {
@@ -407,7 +407,7 @@ final class FileMusicPlayer {
         if started { engine.mainMixerNode.outputVolume = 0 }
     }
 
-    /// `true` : plus aucune relance tant que Guiliam ou Pong 3D occupe le son.
+    /// `true` : plus aucune relance tant que Gilligan ou Pong 3D occupe le son.
     /// `false` : la prochaine `update` redémarre la boucle courante.
     func holdSilence(_ held: Bool) {
         let was = silenceHeld

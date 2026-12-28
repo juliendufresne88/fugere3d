@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Copie au build les 120 MP3 ElevenLabs (v1 et v2) dans le bundle.
-Usage : elevenlabs-integrer.py --review audio-review --app "Bloc Fugeur 3D - Gilligan.app"
+Usage : elevenlabs-integrer.py --review audio-review --app "Bloc Fugère 3D - Gilligan.app"
 Les deux versions sont toujours embarquées. choix.json (même partiel) est recopié
 pour un éventuel choix élément par élément ; v1 reste le défaut.
 Sorties : 0 = copié ; 2 = mapping ou fichiers manquants (rien copié)."""

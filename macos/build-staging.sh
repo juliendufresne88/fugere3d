@@ -1,12 +1,12 @@
 #!/bin/bash
 # Copie : préférer ../build-complet.sh pour le jeu complet.
 # STAGING : construit dans macos/staging-slogan (ne touche pas au .app principal en cours de jeu).
-# Ne touche PAS macos/Bloc-Fugeur 3D.app (ancien aperçu).
+# Ne touche PAS macos/Bloc Fugère 3D.app (ancien aperçu).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # Construit uniquement dans cette copie (~/BlocFugeur3D-retouches-20261130).
 # Ne touche jamais ~/bf-combined ni l'app principale.
-APP="macos/staging-retouches/Bloc Fugeur 3D.app"
+APP="macos/staging-retouches/Bloc Fugère 3D.app"
 swift build -c release --product BlocFugeur3D
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"

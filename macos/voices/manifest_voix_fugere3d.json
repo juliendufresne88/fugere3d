@@ -17,7 +17,7 @@
    "who": "hugo",
    "kind": "intro",
    "index": 0,
-   "texte_jeu": "Moi c'est Hugo Poudy. Je vis à Vanier avec mon jumeau Sam le Toucan Fugeur, alias Julien.",
+   "texte_jeu": "Moi c'est Hugo Poudy. Je vis à Vanier avec mon jumeau Sam le Toucan Fugère, alias Julien.",
    "statut": "nouveau_elevenlabs",
    "voix_elevenlabs": "Louis PRO - French Canadian - Quebec (j9RedbMRSNQ74PyikQwD)",
    "codec": "mp3",
@@ -175,11 +175,11 @@
   },
   {
    "fichier": "voices/maxime_intro_0.mp3",
-   "personnage": "Maxime Fugeur",
+   "personnage": "Maxime Fugère",
    "who": "maxime",
    "kind": "intro",
    "index": 0,
-   "texte_jeu": "Maxime Fugeur. Je vape, pis je pense à ma Honda Prelude noire sport.",
+   "texte_jeu": "Maxime Fugère. Je vape, pis je pense à ma Honda Prelude noire sport.",
    "statut": "existant_depot",
    "voix_elevenlabs": "Leblond's Voice (XMdxKBqjwo8oPUfMl4G0)",
    "codec": "mp3",
@@ -193,7 +193,7 @@
   },
   {
    "fichier": "voices/maxime_intro_1.mp3",
-   "personnage": "Maxime Fugeur",
+   "personnage": "Maxime Fugère",
    "who": "maxime",
    "kind": "intro",
    "index": 1,
@@ -211,7 +211,7 @@
   },
   {
    "fichier": "voices/maxime_quip_0.mp3",
-   "personnage": "Maxime Fugeur",
+   "personnage": "Maxime Fugère",
    "who": "maxime",
    "kind": "quip",
    "index": 0,
@@ -229,7 +229,7 @@
   },
   {
    "fichier": "voices/maxime_quip_1.mp3",
-   "personnage": "Maxime Fugeur",
+   "personnage": "Maxime Fugère",
    "who": "maxime",
    "kind": "quip",
    "index": 1,
@@ -247,7 +247,7 @@
   },
   {
    "fichier": "voices/maxime_quip_2.mp3",
-   "personnage": "Maxime Fugeur",
+   "personnage": "Maxime Fugère",
    "who": "maxime",
    "kind": "quip",
    "index": 2,
@@ -265,7 +265,7 @@
   },
   {
    "fichier": "voices/maxime_quip_3.mp3",
-   "personnage": "Maxime Fugeur",
+   "personnage": "Maxime Fugère",
    "who": "maxime",
    "kind": "quip",
    "index": 3,
@@ -283,7 +283,7 @@
   },
   {
    "fichier": "voices/maxime_quip_4.mp3",
-   "personnage": "Maxime Fugeur",
+   "personnage": "Maxime Fugère",
    "who": "maxime",
    "kind": "quip",
    "index": 4,
@@ -301,11 +301,11 @@
   },
   {
    "fichier": "voices/sam_intro_0.mp3",
-   "personnage": "Sam le Toucan Fugeur, alias Julien",
+   "personnage": "Sam le Toucan Fugère, alias Julien",
    "who": "sam",
    "kind": "intro",
    "index": 0,
-   "texte_jeu": "Sam le Toucan Fugeur, alias Julien. Jumeau d'Hugo Poudy, on vit à Vanier.",
+   "texte_jeu": "Sam le Toucan Fugère, alias Julien. Jumeau d'Hugo Poudy, on vit à Vanier.",
    "statut": "existant_depot",
    "voix_elevenlabs": "Sam le Toucan Relax (2wh3qCQ8wPsoxZroIXHZ)",
    "codec": "mp3",
@@ -319,7 +319,7 @@
   },
   {
    "fichier": "voices/sam_intro_1.mp3",
-   "personnage": "Sam le Toucan Fugeur, alias Julien",
+   "personnage": "Sam le Toucan Fugère, alias Julien",
    "who": "sam",
    "kind": "intro",
    "index": 1,
@@ -337,7 +337,7 @@
   },
   {
    "fichier": "voices/sam_quip_0.mp3",
-   "personnage": "Sam le Toucan Fugeur, alias Julien",
+   "personnage": "Sam le Toucan Fugère, alias Julien",
    "who": "sam",
    "kind": "quip",
    "index": 0,
@@ -355,7 +355,7 @@
   },
   {
    "fichier": "voices/sam_quip_1.mp3",
-   "personnage": "Sam le Toucan Fugeur, alias Julien",
+   "personnage": "Sam le Toucan Fugère, alias Julien",
    "who": "sam",
    "kind": "quip",
    "index": 1,
@@ -373,7 +373,7 @@
   },
   {
    "fichier": "voices/sam_quip_2.mp3",
-   "personnage": "Sam le Toucan Fugeur, alias Julien",
+   "personnage": "Sam le Toucan Fugère, alias Julien",
    "who": "sam",
    "kind": "quip",
    "index": 2,
@@ -391,7 +391,7 @@
   },
   {
    "fichier": "voices/sam_quip_3.mp3",
-   "personnage": "Sam le Toucan Fugeur, alias Julien",
+   "personnage": "Sam le Toucan Fugère, alias Julien",
    "who": "sam",
    "kind": "quip",
    "index": 3,
@@ -409,7 +409,7 @@
   },
   {
    "fichier": "voices/sam_quip_4.mp3",
-   "personnage": "Sam le Toucan Fugeur, alias Julien",
+   "personnage": "Sam le Toucan Fugère, alias Julien",
    "who": "sam",
    "kind": "quip",
    "index": 4,
@@ -427,7 +427,7 @@
   },
   {
    "fichier": "voices/sam_quip_5.mp3",
-   "personnage": "Sam le Toucan Fugeur, alias Julien",
+   "personnage": "Sam le Toucan Fugère, alias Julien",
    "who": "sam",
    "kind": "quip",
    "index": 5,
@@ -589,11 +589,11 @@
   },
   {
    "fichier": "voices/owen_intro_0.mp3",
-   "personnage": "Owen Fugeur",
+   "personnage": "Owen Fugère",
    "who": "owen",
    "kind": "intro",
    "index": 0,
-   "texte_jeu": "Owen Fugeur, travailleur social. Père d'Hugo Poudy, de Maxime et de Sam le Toucan Fugeur, alias Julien.",
+   "texte_jeu": "Owen Fugère, travailleur social. Père d'Hugo Poudy, de Maxime et de Sam le Toucan Fugère, alias Julien.",
    "statut": "nouveau_elevenlabs",
    "voix_elevenlabs": "Mathieu - Warm French Canadian Narrator (ea8mX8XjQt6IYaKiIshC)",
    "codec": "mp3",
@@ -607,7 +607,7 @@
   },
   {
    "fichier": "voices/owen_intro_1.mp3",
-   "personnage": "Owen Fugeur",
+   "personnage": "Owen Fugère",
    "who": "owen",
    "kind": "intro",
    "index": 1,
@@ -625,7 +625,7 @@
   },
   {
    "fichier": "voices/owen_intro_2.mp3",
-   "personnage": "Owen Fugeur",
+   "personnage": "Owen Fugère",
    "who": "owen",
    "kind": "intro",
    "index": 2,
@@ -643,11 +643,11 @@
   },
   {
    "fichier": "voices/owen_quip_0.mp3",
-   "personnage": "Owen Fugeur",
+   "personnage": "Owen Fugère",
    "who": "owen",
    "kind": "quip",
    "index": 0,
-   "texte_jeu": "Fin de palier. Owen Fugeur ferme le dossier: beau travail.",
+   "texte_jeu": "Fin de palier. Owen Fugère ferme le dossier: beau travail.",
    "statut": "existant_depot",
    "voix_elevenlabs": "Mathieu - Warm French Canadian Narrator (ea8mX8XjQt6IYaKiIshC)",
    "codec": "mp3",
@@ -661,7 +661,7 @@
   },
   {
    "fichier": "voices/owen_quip_1.mp3",
-   "personnage": "Owen Fugeur",
+   "personnage": "Owen Fugère",
    "who": "owen",
    "kind": "quip",
    "index": 1,
@@ -679,7 +679,7 @@
   },
   {
    "fichier": "voices/owen_quip_2.mp3",
-   "personnage": "Owen Fugeur",
+   "personnage": "Owen Fugère",
    "who": "owen",
    "kind": "quip",
    "index": 2,
@@ -697,7 +697,7 @@
   },
   {
    "fichier": "voices/owen_quip_3.mp3",
-   "personnage": "Owen Fugeur",
+   "personnage": "Owen Fugère",
    "who": "owen",
    "kind": "quip",
    "index": 3,
@@ -715,7 +715,7 @@
   },
   {
    "fichier": "voices/owen_quip_4.mp3",
-   "personnage": "Owen Fugeur",
+   "personnage": "Owen Fugère",
    "who": "owen",
    "kind": "quip",
    "index": 4,
@@ -733,7 +733,7 @@
   },
   {
    "fichier": "voices/owen_quip_5.mp3",
-   "personnage": "Owen Fugeur",
+   "personnage": "Owen Fugère",
    "who": "owen",
    "kind": "quip",
    "index": 5,

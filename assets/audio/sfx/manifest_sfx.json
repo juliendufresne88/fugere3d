@@ -10,12 +10,12 @@
   "format_wav": "PCM 16 bits, 44,1 kHz, stéréo",
   "nombre": 22,
   "jeux": [
-    "Bloc-Fugeur 3D"
+    "Bloc Fugère 3D"
   ],
   "effets": [
     {
       "id": "blocs/chute_hard_drop",
-      "jeux": "Bloc-Fugeur 3D, Tetris Gilligan",
+      "jeux": "Bloc Fugère 3D, Tetris Gilligan",
       "evenement": "BF_EVT_HARDDROP",
       "wav": "blocs/chute_hard_drop.wav",
       "format_wav": "PCM 16 bits, 44,1 kHz, stéréo",
@@ -30,7 +30,7 @@
     },
     {
       "id": "blocs/combo_cascade",
-      "jeux": "Bloc-Fugeur 3D, Tetris Gilligan",
+      "jeux": "Bloc Fugère 3D, Tetris Gilligan",
       "evenement": "BF_EVT_CASCADE / combo",
       "wav": "blocs/combo_cascade.wav",
       "format_wav": "PCM 16 bits, 44,1 kHz, stéréo",
@@ -45,7 +45,7 @@
     },
     {
       "id": "blocs/deplacement_bloc",
-      "jeux": "Bloc-Fugeur 3D, Tetris Gilligan",
+      "jeux": "Bloc Fugère 3D, Tetris Gilligan",
       "evenement": "déplacement latéral",
       "wav": "blocs/deplacement_bloc.wav",
       "format_wav": "PCM 16 bits, 44,1 kHz, stéréo",
@@ -60,7 +60,7 @@
     },
     {
       "id": "blocs/effacement_ligne",
-      "jeux": "Bloc-Fugeur 3D, Tetris Gilligan",
+      "jeux": "Bloc Fugère 3D, Tetris Gilligan",
       "evenement": "BF_EVT_CLEAR (1-3 lignes)",
       "wav": "blocs/effacement_ligne.wav",
       "format_wav": "PCM 16 bits, 44,1 kHz, stéréo",
@@ -75,7 +75,7 @@
     },
     {
       "id": "blocs/fievre_combo",
-      "jeux": "Tetris Gilligan (Tempête Combo), Bloc-Fugeur 3D",
+      "jeux": "Tetris Gilligan (Tempête Combo), Bloc Fugère 3D",
       "evenement": "entrée en fièvre",
       "wav": "blocs/fievre_combo.wav",
       "format_wav": "PCM 16 bits, 44,1 kHz, stéréo",
@@ -90,7 +90,7 @@
     },
     {
       "id": "blocs/hold_reserve",
-      "jeux": "Bloc-Fugeur 3D, Tetris Gilligan",
+      "jeux": "Bloc Fugère 3D, Tetris Gilligan",
       "evenement": "BF_EVT_HOLD",
       "wav": "blocs/hold_reserve.wav",
       "format_wav": "PCM 16 bits, 44,1 kHz, stéréo",
@@ -105,7 +105,7 @@
     },
     {
       "id": "blocs/montee_niveau",
-      "jeux": "Bloc-Fugeur 3D, Tetris Gilligan",
+      "jeux": "Bloc Fugère 3D, Tetris Gilligan",
       "evenement": "BF_EVT_LEVEL",
       "wav": "blocs/montee_niveau.wav",
       "format_wav": "PCM 16 bits, 44,1 kHz, stéréo",
@@ -120,7 +120,7 @@
     },
     {
       "id": "blocs/morph_piece",
-      "jeux": "Bloc-Fugeur 3D",
+      "jeux": "Bloc Fugère 3D",
       "evenement": "BF_EVT_MORPH",
       "wav": "blocs/morph_piece.wav",
       "format_wav": "PCM 16 bits, 44,1 kHz, stéréo",
@@ -135,7 +135,7 @@
     },
     {
       "id": "blocs/pouvoir_arc_en_ciel",
-      "jeux": "Bloc-Fugeur 3D",
+      "jeux": "Bloc Fugère 3D",
       "evenement": "BF_EVT_POWER arc-en-ciel",
       "wav": "blocs/pouvoir_arc_en_ciel.wav",
       "format_wav": "PCM 16 bits, 44,1 kHz, stéréo",
@@ -150,7 +150,7 @@
     },
     {
       "id": "blocs/pouvoir_bombe",
-      "jeux": "Bloc-Fugeur 3D",
+      "jeux": "Bloc Fugère 3D",
       "evenement": "BF_EVT_POWER bombe",
       "wav": "blocs/pouvoir_bombe.wav",
       "format_wav": "PCM 16 bits, 44,1 kHz, stéréo",
@@ -165,7 +165,7 @@
     },
     {
       "id": "blocs/pouvoir_perceuse",
-      "jeux": "Bloc-Fugeur 3D",
+      "jeux": "Bloc Fugère 3D",
       "evenement": "BF_EVT_POWER perceuse",
       "wav": "blocs/pouvoir_perceuse.wav",
       "format_wav": "PCM 16 bits, 44,1 kHz, stéréo",
@@ -180,7 +180,7 @@
     },
     {
       "id": "blocs/pouvoir_secousse",
-      "jeux": "Bloc-Fugeur 3D",
+      "jeux": "Bloc Fugère 3D",
       "evenement": "BF_EVT_POWER secousse",
       "wav": "blocs/pouvoir_secousse.wav",
       "format_wav": "PCM 16 bits, 44,1 kHz, stéréo",
@@ -195,7 +195,7 @@
     },
     {
       "id": "blocs/rotation_bloc",
-      "jeux": "Bloc-Fugeur 3D, Tetris Gilligan",
+      "jeux": "Bloc Fugère 3D, Tetris Gilligan",
       "evenement": "rotation de pièce",
       "wav": "blocs/rotation_bloc.wav",
       "format_wav": "PCM 16 bits, 44,1 kHz, stéréo",
@@ -210,7 +210,7 @@
     },
     {
       "id": "blocs/tetris_quatre_lignes",
-      "jeux": "Bloc-Fugeur 3D, Tetris Gilligan",
+      "jeux": "Bloc Fugère 3D, Tetris Gilligan",
       "evenement": "BF_EVT_CLEAR 4 lignes",
       "wav": "blocs/tetris_quatre_lignes.wav",
       "format_wav": "PCM 16 bits, 44,1 kHz, stéréo",
@@ -225,7 +225,7 @@
     },
     {
       "id": "blocs/verrouillage_bloc",
-      "jeux": "Bloc-Fugeur 3D, Tetris Gilligan",
+      "jeux": "Bloc Fugère 3D, Tetris Gilligan",
       "evenement": "BF_EVT_LOCK",
       "wav": "blocs/verrouillage_bloc.wav",
       "format_wav": "PCM 16 bits, 44,1 kHz, stéréo",

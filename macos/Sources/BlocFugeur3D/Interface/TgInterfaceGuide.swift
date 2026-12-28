@@ -261,7 +261,7 @@ public struct TgGuideJoueur: Equatable, Sendable {
         "Espace : chute rapide",
         "P : pause et reprise",
         "M : musique",
-        "Échap : retour à Bloc-Fugeur",
+        "Échap : retour à Bloc Fugère",
         "",
         "Le but",
         "Remplis des lignes complètes.",

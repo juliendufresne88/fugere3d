@@ -1,6 +1,6 @@
 import AppKit
 let out = CommandLine.arguments[1]
-let apps = ["Bloc-Fugeur 3D", "Tetris Gilligan", "Pong 3D"]
+let apps = ["Bloc Fugère 3D", "Tetris Gilligan", "Pong 3D"]
 let W = 3 * 360 + 80, H = 460
 let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: W, pixelsHigh: H, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
 NSGraphicsContext.saveGraphicsState()

@@ -1,5 +1,5 @@
 /*
- * Succès / trophées québécois de Bloc-Fugeur 3D.
+ * Succès / trophées québécois de Bloc Fugère 3D.
  * Débloqués par les évènements réels du cœur. Sauvegarde texte locale.
  * Les chaînes renvoyées sont des littéraux stables (jamais NULL).
  */

@@ -18,7 +18,7 @@ void bf_arcade_destroy(BfArcade *a);
 void bf_arcade_open_menu(BfArcade *a);
 void bf_arcade_start(BfArcade *a, int game, unsigned seed);
 int bf_arcade_mode(const BfArcade *a);
-/* 1 = toujours dans l'arcade, 0 = retour à Bloc-Fugeur. */
+/* 1 = toujours dans l'arcade, 0 = retour à Bloc Fugère. */
 int bf_arcade_tick(BfArcade *a, unsigned keys, int click_x, int click_y, int clicked,
                    int mouse_x, int mouse_y, float dt, int width, int height);
 void bf_arcade_draw(BfArcade *a, BfLinuxRenderer *r);

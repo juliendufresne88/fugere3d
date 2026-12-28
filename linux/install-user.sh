@@ -114,7 +114,7 @@ EOF
     echo "icône de bureau : $dest_desk"
 }
 
-write_desktop bloc-fugeur-3d "Bloc-Fugeur 3D" "Bloc-Fugeur 3D — Krackhead Productions"
+write_desktop bloc-fugeur-3d "Bloc Fugère 3D" "Bloc Fugère 3D — Krackhead Productions"
 write_desktop pong-3d "Pong 3D" "Pong 3D — Krackhead Productions"
 write_desktop nibbles-3d "Nibbles 3D" "Nibbles 3D — Krackhead Productions"
 write_desktop tetris-gilligan "Tetris Gilligan" "Tetris Gilligan — Krackhead Productions"
@@ -123,5 +123,5 @@ echo
 echo "Installé dans $APPDIR"
 echo "Lanceurs : $BINDIR"
 echo "Bureau : $DESK"
-echo "Dans Bloc-Fugeur 3D, Pong 3D, Nibbles 3D et Tetris Gilligan restent secrets :"
+echo "Dans Bloc Fugère 3D, Pong 3D, Nibbles 3D et Tetris Gilligan restent secrets :"
 echo "cinq clics sur VOIX ou MUSIQUE ouvrent la salle secrète."
