@@ -9,6 +9,7 @@
 #include "paths_linux.h"
 #include "renderer_gl.h"
 #include "secret.h"
+#include "sfx_linux.h"
 #include "voice_linux.h"
 
 #include "blocfugeur.h"
@@ -74,6 +75,7 @@ int main(int argc, char **argv) {
     int secret_fired = 0;
     int skip_intro = 0;
     int intro_shot = 0;
+    uint32_t prev_keys = 0;
     BfLinuxFx *fx;
 
     for (i = 1; i < argc; i++) {
@@ -130,6 +132,9 @@ int main(int argc, char **argv) {
     persist_load(game, opt_path, score_path);
     bf_linux_audio_start();
     bf_linux_voice_start();
+    bf_linux_sfx_start();
+    if (bf_fx_intro_active(fx))
+        bf_linux_sfx_play("commun/intro_cinematique_impact");
     arcade = bf_arcade_create();
     bf_secret_reset(&secret);
     prev = SDL_GetPerformanceCounter();
@@ -192,6 +197,7 @@ int main(int argc, char **argv) {
         if (bf_fx_intro_active(fx)) {
             bf_fx_intro_tick(fx, dt);
             bf_linux_audio_pump_bf(game, 1);
+            bf_linux_sfx_pump(1.0f, 0);
             bf_linux_voice_silence();
             bf_view(game, &view);
             bf_linux_renderer_frame(ren, game, &view, dt);
@@ -208,6 +214,7 @@ int main(int argc, char **argv) {
             bf_game_hover(game, hover);
             if (clicked) {
                 BfOptions o;
+                bf_linux_sfx_menu(click_id);
                 bf_game_read_options(game, &o);
                 if (click_id == BF_HIT_VOICE || click_id == BF_HIT_MUSIC) {
                     secret_fired = bf_secret_click(&secret, click_id, tsec, o.voice_on, o.music_on);
@@ -225,10 +232,17 @@ int main(int argc, char **argv) {
                 }
             }
             bf_game_tick(game, keys, (int)(dt * 1000.0f) < 1 ? 1 : (int)(dt * 1000.0f));
-            while (bf_poll_event(game))
+            while (bf_poll_event(game)) {
+                bf_linux_sfx_event(game, bf_event_type(game), bf_event_a(game), bf_event_b(game));
                 bf_linux_renderer_event(ren, game);
+            }
             bf_view(game, &view);
+            bf_linux_sfx_phase(view.phase);
+            bf_linux_sfx_keys(view.phase, keys, prev_keys);
+            prev_keys = keys;
             bf_linux_audio_pump_bf(game, view.phase == BF_PHASE_PAUSE);
+            bf_linux_sfx_pump(view.volume > 0 ? (float)view.volume / 10.0f : 0.0f,
+                              view.volume <= 0);
             bf_linux_voice_pump(game);
             if (bf_game_wants_quit(game)) running = 0;
             bf_linux_renderer_frame(ren, game, &view, dt);
@@ -246,6 +260,7 @@ int main(int argc, char **argv) {
     persist_save(game, opt_path, score_path);
     bf_fx_destroy(fx);
     bf_arcade_destroy(arcade);
+    bf_linux_sfx_stop();
     bf_linux_voice_stop();
     bf_linux_audio_stop();
     bf_linux_font_shutdown();

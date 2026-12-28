@@ -2,6 +2,9 @@ import Foundation
 
 var echecs = 0
 var verifs = 0
+/* Swift 6 isole les globales de main.swift sur le MainActor.
+   La fonction de vérification doit l'être aussi, sinon verifs ne peut pas être muté. */
+@MainActor
 func verifie(_ ok: Bool, _ msg: String) {
     verifs += 1
     if !ok { echecs += 1; print("ÉCHEC : \(msg)") }
