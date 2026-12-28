@@ -751,7 +751,8 @@ static void draw_title_logo(BfWinRenderer *r, BfGame *g, const BfView *view) {
     visW = visH * aspect;
     sx = (visW * 0.90f) / span;
     if (ah * sx > visH * 0.72f) sx = (visH * 0.72f) / ah;
-    rotateX = 0.16f + 0.05f * sinf(view->time_sec * 0.7f);
+    /* Axe X seulement, rotation continue comme le logo de main. */
+    rotateX = 0.62f + view->time_sec * 0.45f;
     c = cosf(rotateX);
     s = sinf(rotateX);
     floatY = sinf(view->time_sec * 0.9f) * 0.06f;
@@ -768,7 +769,7 @@ static void draw_title_logo(BfWinRenderer *r, BfGame *g, const BfView *view) {
     ID3D11DeviceContext_OMSetDepthStencilState(r->ctx, r->dss_on, 0);
     for (i = 0; i < n; i++) {
         const BfArtRect *q = &art[i];
-        float x, y, z, yr, zr, bw, bh, bd, rgb[3], cxArt, m[16], ax;
+        float x, y, z, yr, zr, bw, bh, bd, rgb[3], cxArt, chroma, luma, m[16], ax;
         int brick = 0;
         ax = q->x;
         if (ax + q->w * 0.5f >= 168.0f) ax += gap;
@@ -805,6 +806,20 @@ static void draw_title_logo(BfWinRenderer *r, BfGame *g, const BfView *view) {
             rgb[0] = 1.0f;
             rgb[1] = 0.86f;
             rgb[2] = 0.36f;
+        }
+        chroma = rgb[0] > rgb[1] ? rgb[0] : rgb[1];
+        if (rgb[2] > chroma) chroma = rgb[2];
+        luma = rgb[0] < rgb[1] ? rgb[0] : rgb[1];
+        if (rgb[2] < luma) luma = rgb[2];
+        chroma -= luma;
+        if (chroma >= 0.18f) {
+            float mid = rgb[0] * 0.30f + rgb[1] * 0.59f + rgb[2] * 0.11f;
+            int k;
+            for (k = 0; k < 3; k++) {
+                rgb[k] = mid + (rgb[k] - mid) * 1.28f;
+                if (rgb[k] < 0.0f) rgb[k] = 0.0f;
+                if (rgb[k] > 1.0f) rgb[k] = 1.0f;
+            }
         }
         if (brick) {
             float seg = bh * 2.0f;

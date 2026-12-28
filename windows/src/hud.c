@@ -13,6 +13,36 @@
 
 #define HUD_QUAD_CAP 8192
 
+static int utf8_cps(const char *s) {
+    int n = 0;
+    if (!s) return 0;
+    while (*s) {
+        unsigned char c = (unsigned char)*s;
+        if ((c & 0xC0) != 0x80) n++;
+        s++;
+    }
+    return n;
+}
+
+static void utf8_prefix(char *dst, int cap, const char *src, int cps) {
+    int n = 0, used = 0;
+    if (!dst || cap < 1) return;
+    dst[0] = 0;
+    if (!src || cps <= 0) return;
+    while (*src && n < cps) {
+        unsigned char c = (unsigned char)*src;
+        int need = 1, i;
+        if ((c & 0xE0) == 0xC0) need = 2;
+        else if ((c & 0xF0) == 0xE0) need = 3;
+        else if ((c & 0xF8) == 0xF0) need = 4;
+        if (used + need >= cap) break;
+        for (i = 0; i < need && src[i]; i++) dst[used++] = src[i];
+        src += need;
+        n++;
+    }
+    dst[used] = 0;
+}
+
 static int g_nv;
 static int g_cap;
 static BfHudVert *g_out;
@@ -364,7 +394,13 @@ static void hud_intro(const BfView *v, float W, float H) {
     draw_text(barH + 8.0f * u, barY + 40.0f * u, 1.1f, bf_character_role(who),
               0.78f, 0.82f, 0.88f, W - barH - 40.0f * u, 0);
     line = bf_win_qc_speech_affiche(v);
-    draw_text(barH + 8.0f * u, barY + 68.0f * u, 1.25f, line,
+    /* Le cœur révèle l'intro lettre par lettre dans speech_text. On suit le même compte. */
+    if (v->phase == BF_PHASE_INTRO && line && line[0]) {
+        static char shown[512];
+        utf8_prefix(shown, (int)sizeof(shown), line, utf8_cps(v->speech_text));
+        line = shown;
+    }
+    draw_text(barH + 8.0f * u, barY + 68.0f * u, 1.25f, line ? line : "",
               text[0], text[1], text[2], W - barH - 40.0f * u, 0);
     /* Lignes d'intro QC que le cœur de cette pile ne déclenche pas encore. */
     if (v->phase == BF_PHASE_INTRO) {
