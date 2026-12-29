@@ -3,6 +3,7 @@
    cinq clics sur VOIX ou MUSIQUE ouvrent la salle secrète. */
 #include "arcade.h"
 #include "audio_linux.h"
+#include "creatif_linux.h"
 #include "font_linux.h"
 #include "fx_linux.h"
 #include "gl_linux.h"
@@ -130,6 +131,7 @@ int main(int argc, char **argv) {
     bf_linux_join(opt_path, (int)sizeof(opt_path), save_dir, "options.txt");
     bf_linux_join(score_path, (int)sizeof(score_path), save_dir, "scores.txt");
     persist_load(game, opt_path, score_path);
+    bf_linux_creatif_start(save_dir);
     bf_linux_audio_start();
     bf_linux_voice_start();
     bf_linux_sfx_start();
@@ -172,6 +174,11 @@ int main(int argc, char **argv) {
             }
             if (e.type == SDL_KEYDOWN && e.key.keysym.scancode != SDL_SCANCODE_F11)
                 bf_secret_break(&secret);
+            if (e.type == SDL_KEYDOWN) {
+                SDL_Keycode k = e.key.keysym.sym;
+                if (k >= SDLK_a && k <= SDLK_z)
+                    bf_linux_creatif_letter((int)k, (double)SDL_GetTicks());
+            }
             if (bf_fx_intro_active(fx) &&
                 (e.type == SDL_KEYDOWN || e.type == SDL_MOUSEBUTTONDOWN))
                 bf_fx_intro_skip(fx);
@@ -233,6 +240,7 @@ int main(int argc, char **argv) {
             }
             bf_game_tick(game, keys, (int)(dt * 1000.0f) < 1 ? 1 : (int)(dt * 1000.0f));
             while (bf_poll_event(game)) {
+                bf_linux_creatif_event(game, bf_event_type(game));
                 bf_linux_sfx_event(game, bf_event_type(game), bf_event_a(game), bf_event_b(game));
                 bf_linux_renderer_event(ren, game);
             }
@@ -245,6 +253,7 @@ int main(int argc, char **argv) {
                               view.volume <= 0);
             bf_linux_voice_pump(game);
             if (bf_game_wants_quit(game)) running = 0;
+            bf_linux_creatif_tick(game, dt, view.phase);
             bf_linux_renderer_frame(ren, game, &view, dt);
         }
 
@@ -258,6 +267,7 @@ int main(int argc, char **argv) {
     }
 
     persist_save(game, opt_path, score_path);
+    bf_linux_creatif_stop();
     bf_fx_destroy(fx);
     bf_arcade_destroy(arcade);
     bf_linux_sfx_stop();
