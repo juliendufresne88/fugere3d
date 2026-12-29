@@ -486,7 +486,7 @@ static void hud_over(const BfView *v, float W, float H) {
     pad = bf_frame_pad(8.0f * oc.u, oc.u);
     quad(oc.card.x, oc.card.y, oc.card.w, oc.card.h, panel[0], panel[1], panel[2], 0.96f);
     frame_rect(oc.card.x, oc.card.y, oc.card.w, oc.card.h, 3.0f, 0.72f, 0.52f, 0.38f, 1.0f);
-    draw_text(oc.card.x + pad, oc.card.y + pad, 1.5f, "PARTIE TERMINÉE",
+    draw_text(oc.card.x + pad, oc.card.y + pad, 1.5f, bf_ui(BF_UI_OVER),
               accent[0], accent[1], accent[2], oc.card.w - pad * 2.0f, 1);
     snprintf(buf, sizeof(buf), "SCORE  %d", v->score);
     draw_text(oc.card.x + pad, oc.card.y + pad + 36.0f * oc.u, 1.2f, buf,

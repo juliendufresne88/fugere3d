@@ -469,7 +469,7 @@ const char *bf_slogan(int index) {
         "Owen fait le suivi. Hélène fait le manger. Toi, tu joues.",
         "Le puits a faim. Toi, t'as le casque pis la patience.",
         "Krackhead Productions: des blocs, du monde, du fun.",
-        "Gilligan attend dans le fond. Ici, on empile pour vrai.",
+        "Tetris Gilligan attend dans le fond. Ici, on empile pour vrai.",
         "Marcotte creuse. Nous, on range avant le débord.",
         "Une Prelude noire passe. Les blocs, eux, restent.",
         "Vanier salue le chantier. Le toucan aussi, de loin.",

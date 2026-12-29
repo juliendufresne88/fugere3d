@@ -86,7 +86,8 @@ static void test_bios_et_textes(void) {
     }
     CHECK(contains(bf_slogan(2), "Bloc Fugère 3D"));
     CHECK(contains(bf_slogan(7), "Krackhead Productions"));
-    CHECK(contains(bf_slogan(8), "Gilligan"));
+    CHECK(contains(bf_slogan(8), "Tetris Gilligan"));
+    CHECK((int)strlen(bf_slogan(8)) <= 62);
     check_glyphs(bf_over_titre(0, 0, 0, 0, 0));
     check_glyphs(bf_over_titre(9000, 12, 80, 100, 1));
     check_glyphs(bf_over_titre(2500, 6, 30, 4000, 0));
