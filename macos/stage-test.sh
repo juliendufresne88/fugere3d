@@ -13,9 +13,9 @@ sed 's#<string>Bloc-Fugere-3D</string>#<string>Bloc-Fugere-3D-Staging</string>#'
 cp -c -R macos/music macos/music-v4 "$APP/Contents/Resources/"  # clone APFS, pas d espace disque en plus
 mkdir -p "$APP/Contents/Resources/voices"; cp -f macos/voices/*.mp3 "$APP/Contents/Resources/voices/"
 if [ -d assets/audio/sfx ]; then mkdir -p "$APP/Contents/Resources/sfx"; cp -R assets/audio/sfx/. "$APP/Contents/Resources/sfx/"; fi
-cp -f macos/intro-blocfugeur-20s.mp4 "$APP/Contents/Resources/intro.mp4"
+cp -f intro-blocfugeur-20s.mp4 "$APP/Contents/Resources/intro.mp4"
 if [ -d macos/vfx-assets ]; then mkdir -p "$APP/Contents/Resources/vfx"; cp -R macos/vfx-assets/. "$APP/Contents/Resources/vfx/"; fi
-cp -f macos/intro-blocfugeur-20s.mp4 "$APP/Contents/Resources/intro-blocfugeur-20s.mp4"
+cp -f intro-blocfugeur-20s.mp4 "$APP/Contents/Resources/intro-blocfugeur-20s.mp4"
 CAP="$PWD/$DIR/captures"
 rm -rf "$CAP"; mkdir -p "$CAP"
 BF_STAGING_CAPTURE="$CAP" "$APP/Contents/MacOS/Bloc-Fugere-3D-Staging" > "$DIR/run.log" 2>&1 &
