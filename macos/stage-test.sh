@@ -2,6 +2,16 @@
 # Construit une copie de TEST séparée (ne touche pas "Bloc Fugère 3D.app") et capture hors écran.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+INTRO=""
+if [ -f intro-blocfugere-20s.mp4 ]; then INTRO="intro-blocfugere-20s.mp4"
+elif [ -f macos/intro-blocfugere-20s.mp4 ]; then INTRO="macos/intro-blocfugere-20s.mp4"
+elif [ -f intro-blocfugeur-20s.mp4 ]; then INTRO="intro-blocfugeur-20s.mp4"
+elif [ -f macos/intro-blocfugeur-20s.mp4 ]; then INTRO="macos/intro-blocfugeur-20s.mp4"
+fi
+if [ -z "$INTRO" ]; then
+    echo "stage-test.sh : aucune vidéo d'intro trouvée (cherché intro-blocfugere-20s.mp4, macos/intro-blocfugere-20s.mp4, intro-blocfugeur-20s.mp4, macos/intro-blocfugeur-20s.mp4)." >&2
+    exit 1
+fi
 TAG="${1:-$(date +%Y%m%d-%H%M%S)}"
 swift build -c release --product BlocFugeur3D 2>&1 | tail -3
 DIR="macos/staging-finish-$TAG"
@@ -13,15 +23,8 @@ sed 's#<string>Bloc-Fugere-3D</string>#<string>Bloc-Fugere-3D-Staging</string>#'
 cp -c -R macos/music macos/music-v4 "$APP/Contents/Resources/"  # clone APFS, pas d espace disque en plus
 mkdir -p "$APP/Contents/Resources/voices"; cp -f macos/voices/*.mp3 "$APP/Contents/Resources/voices/"
 if [ -d assets/audio/sfx ]; then mkdir -p "$APP/Contents/Resources/sfx"; cp -R assets/audio/sfx/. "$APP/Contents/Resources/sfx/"; fi
-INTRO=""
-if [ -f intro-blocfugere-20s.mp4 ]; then INTRO="intro-blocfugere-20s.mp4"
-elif [ -f macos/intro-blocfugere-20s.mp4 ]; then INTRO="macos/intro-blocfugere-20s.mp4"
-elif [ -f intro-blocfugeur-20s.mp4 ]; then INTRO="intro-blocfugeur-20s.mp4"
-fi
-if [ -n "$INTRO" ]; then
-    cp -f "$INTRO" "$APP/Contents/Resources/intro.mp4"
-    cp -f "$INTRO" "$APP/Contents/Resources/intro-blocfugere-20s.mp4"
-fi
+cp -f "$INTRO" "$APP/Contents/Resources/intro.mp4"
+cp -f "$INTRO" "$APP/Contents/Resources/intro-blocfugeur-20s.mp4"
 if [ -d macos/vfx-assets ]; then mkdir -p "$APP/Contents/Resources/vfx"; cp -R macos/vfx-assets/. "$APP/Contents/Resources/vfx/"; fi
 CAP="$PWD/$DIR/captures"
 rm -rf "$CAP"; mkdir -p "$CAP"
