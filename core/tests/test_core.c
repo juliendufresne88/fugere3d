@@ -1638,6 +1638,50 @@ static void test_title_slogan_layout(void) {
     bf_title_chrome(1280, 800, 0);
 }
 
+static int g_look_quads;
+static void look_count(void *ctx, float x, float y, float w, float h,
+                       float r, float g, float b, float a) {
+    (void)ctx; (void)x; (void)y; (void)w; (void)h;
+    (void)r; (void)g; (void)b; (void)a;
+    g_look_quads++;
+}
+
+static void test_hud_look(void) {
+    BfGame *g = bf_game_create(7);
+    BfView v;
+    BfUiPalette pal;
+    BfMenuBox boxes[256];
+    char buf[96];
+    int n;
+    CHECK(strcmp(bf_ui_start_level_label(), "NIVEAU DE DÉPART") == 0);
+    CHECK(bf_pixel_has_accent(0xC9)); /* É */
+    CHECK(bf_pixel_has_accent(0xE9)); /* é */
+    CHECK(!bf_pixel_has_accent('A'));
+    CHECK(bf_pixel_width("JOUER", 2.0f) > 20.0f);
+    g_look_quads = 0;
+    bf_pixel_draw("NIVEAU DE DÉPART", 0, 0, 2.0f, 0, 0, 1, 1, 1, look_count, NULL);
+    CHECK(g_look_quads > 20);
+    bf_ui_cycle_palette(0, &pal);
+    CHECK(pal.accent[1] > 0.9f && pal.accent[0] < 0.5f); /* vert Mac */
+    g_look_quads = 0;
+    bf_brick_frame_draw(300, 276, 680, 512, 11.0f, &pal, look_count, NULL);
+    CHECK(g_look_quads > 80);
+    g_look_quads = 0;
+    bf_title_art_draw(1.0f, 348, 12, 583, 168, pal.accent[0], pal.accent[1], pal.accent[2],
+                      look_count, NULL);
+    CHECK(g_look_quads > 10);
+    n = bf_menu_apartments(2.0f, 1280, 800, boxes, 256);
+    CHECK(n > 20);
+    CHECK(g != NULL);
+    if (g) {
+        bf_view(g, &v);
+        bf_title_style_label(g, &v, buf, (int)sizeof(buf));
+        CHECK(contains(buf, "STYLE :"));
+        CHECK(contains(buf, "Aléatoire") || contains(buf, bf_music_style_name(v.music_playing < 0 ? 0 : v.music_playing)));
+        bf_game_destroy(g);
+    }
+}
+
 int main(void) {
     test_strings();
     test_mesh_math_fly();
@@ -1655,6 +1699,7 @@ int main(void) {
     test_utf8_bounds();
     test_options_io();
     test_title_slogan_layout();
+    test_hud_look();
     printf("%d checks ok, %d echecs\n", oks, fails);
     return fails ? 1 : 0;
 }

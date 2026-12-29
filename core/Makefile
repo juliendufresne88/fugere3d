@@ -23,8 +23,8 @@ SHARED_LINK = -dynamiclib
 SHARED_INSTALL = -install_name @rpath/libblocfugeur.dylib
 endif
 
-SRCS = src/game.c src/font.c src/mesh.c src/math3d.c src/music.c src/characters.c src/strings.c src/synth.c src/title_art.c src/portraits.c src/gilligan.c src/bf_commentateur.c src/bf_succes.c src/bf_creatif.c src/chantier.c
-HDRS = include/blocfugeur.h include/portraits_api.h include/gilligan.h
+SRCS = src/game.c src/font.c src/mesh.c src/math3d.c src/music.c src/characters.c src/strings.c src/synth.c src/title_art.c src/portraits.c src/gilligan.c src/bf_commentateur.c src/bf_succes.c src/bf_creatif.c src/chantier.c src/hud_look.c
+HDRS = include/blocfugeur.h include/portraits_api.h include/gilligan.h include/bf_hud_look.h
 HDRS_CREATIF = include/bf_commentateur.h include/bf_succes.h include/bf_creatif.h
 
 .PHONY: test test-gilligan test-creatif test-chantier test-spawn-rotate test-shared shared clean

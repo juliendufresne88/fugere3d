@@ -638,3 +638,5 @@ int bf_debug_count_cells(const BfGame *g);
 #include "bf_creatif.h"
 /* Mode Chantier et thème Porte-Crayons Jaunes — module autonome. */
 #include "chantier.h"
+/* Look Mac des menus (PixelFont, briques, logo 2D, immeubles). */
+#include "bf_hud_look.h"

@@ -33,4 +33,8 @@ int bf_win_renderer_set_font(BfWinRenderer *r, const unsigned char *rgba, int w,
 /* Plein écran exclusif DXGI, ou retour fenêtré. */
 int bf_win_renderer_set_fullscreen(BfWinRenderer *r, int on);
 
+/* Capture PPM du framebuffer (tests / Wine). */
+int bf_win_renderer_screenshot(BfWinRenderer *r, const char *path);
+void bf_win_renderer_request_shot(BfWinRenderer *r, const char *path);
+
 #endif

@@ -15,7 +15,7 @@ BF_CORE := \
 	$(ROOT)/core/src/strings.c $(ROOT)/core/src/synth.c $(ROOT)/core/src/title_art.c \
 	$(ROOT)/core/src/portraits.c $(ROOT)/core/src/gilligan.c \
 	$(ROOT)/core/src/bf_commentateur.c $(ROOT)/core/src/bf_succes.c $(ROOT)/core/src/bf_creatif.c \
-	$(ROOT)/core/src/chantier.c
+	$(ROOT)/core/src/chantier.c $(ROOT)/core/src/hud_look.c
 
 PG_CORE := \
 	pong3d/core/src/game.c pong3d/core/src/scene.c pong3d/core/src/paddles.c \

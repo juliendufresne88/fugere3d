@@ -16,6 +16,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <windowsx.h>
+#include <shellapi.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -40,6 +41,11 @@ static BfOptions g_saved_opt;
 static char g_opt_path[BF_SAVE_PATH];
 static char g_score_path[BF_SAVE_PATH];
 static char g_save_dir[BF_SAVE_PATH];
+static int g_shot;
+static int g_shot_frames = 12;
+static int g_frames;
+static int g_skip_intro;
+static char g_shot_path[512];
 
 static void enable_dpi(void) {
     HMODULE user32 = GetModuleHandleW(L"user32.dll");
@@ -281,6 +287,24 @@ static LRESULT CALLBACK bf_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     return DefWindowProcW(hwnd, msg, wp, lp);
 }
 
+static void parse_shot_args(void) {
+    int argc = 0, i;
+    LPWSTR *argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    if (!argv) return;
+    for (i = 1; i < argc; i++) {
+        if (lstrcmpW(argv[i], L"--shot") == 0 && i + 1 < argc) {
+            WideCharToMultiByte(CP_UTF8, 0, argv[++i], -1, g_shot_path, (int)sizeof(g_shot_path), NULL, NULL);
+            g_shot = 1;
+            g_skip_intro = 1;
+        } else if (lstrcmpW(argv[i], L"--frames") == 0 && i + 1 < argc) {
+            g_shot_frames = _wtoi(argv[++i]);
+        } else if (lstrcmpW(argv[i], L"--skip-intro") == 0) {
+            g_skip_intro = 1;
+        }
+    }
+    LocalFree(argv);
+}
+
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     WNDCLASSW wc;
     HWND hwnd;
@@ -289,6 +313,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     int quit_posted = 0;
     (void)prev;
     (void)cmd;
+    parse_shot_args();
 
     enable_dpi();
 
@@ -338,7 +363,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     bf_win_voice_start();
     now = t0;
     g_phase = BF_PHASE_TITLE;
-    bf_win_intro_start();
+    if (!g_skip_intro) bf_win_intro_start();
 
     for (;;) {
         MSG msg;
@@ -424,7 +449,12 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
         } else {
             g_saved_over = 0;
         }
+        g_frames++;
+        if (g_shot && g_shot_path[0] && g_frames >= g_shot_frames)
+            bf_win_renderer_request_shot(g_ren, g_shot_path);
         bf_win_renderer_frame(g_ren, g_game, &g_view, dt_sec);
+        if (g_shot && g_frames >= g_shot_frames)
+            DestroyWindow(hwnd);
     }
 
     persist_save();
