@@ -1,4 +1,7 @@
 /* Migration des sauvegardes : copie, pas d'écrasement, source conservée. */
+#ifndef _WIN32
+#define _DEFAULT_SOURCE
+#endif
 #include "bf_save_migrate.h"
 
 #include <stdio.h>
@@ -8,9 +11,12 @@
 
 #ifdef _WIN32
 #include <direct.h>
+#include <windows.h>
 #else
 #include <unistd.h>
 #endif
+
+extern void (*bf_save_migrate_test_before_rename)(const char *tmp_path, const char *new_path);
 
 static int fails;
 
@@ -26,6 +32,26 @@ static int make_dir(const char *path) {
     return _mkdir(path) == 0;
 #else
     return mkdir(path, 0755) == 0;
+#endif
+}
+
+static int make_unique_root(char *out, int cap) {
+#ifdef _WIN32
+    char base[MAX_PATH];
+    unsigned i;
+    DWORD n = GetTempPathA((DWORD)sizeof(base), base);
+    if (n == 0 || n >= sizeof(base)) return 0;
+    for (i = 0; i < 10000; i++) {
+        int w = snprintf(out, (size_t)cap, "%sbf-save-migrate-%lu-%u",
+                         base, (unsigned long)GetCurrentProcessId(), i);
+        if (w < 0 || w >= cap) return 0;
+        if (_mkdir(out) == 0) return 1;
+    }
+    return 0;
+#else
+    if (cap < 32) return 0;
+    snprintf(out, (size_t)cap, "/tmp/bf-save-migrate-XXXXXX");
+    return mkdtemp(out) != NULL;
 #endif
 }
 
@@ -55,15 +81,39 @@ static int file_exists(const char *path) {
     return stat(path, &st) == 0;
 }
 
-int main(void) {
-    char root[64];
-    char old_dir[320], new_dir[320], nested_old[384], nested_new[384];
-    char old_scores[384], new_scores[384], old_chantier[384], new_chantier[384];
-    char old_opt[384], new_opt[384], keep[420];
-    char buf[128];
+static unsigned long checksum_file(const char *path) {
+    FILE *f = fopen(path, "rb");
+    unsigned long h = 5381;
+    int c;
+    if (!f) return 0;
+    while ((c = fgetc(f)) != EOF)
+        h = ((h << 5) + h) + (unsigned char)c;
+    fclose(f);
+    return h;
+}
 
-    snprintf(root, sizeof(root), "bf-save-migrate-tmp");
-    make_dir(root);
+static char race_payload[] = "course intacte\n";
+
+static void race_create_dest(const char *tmp_path, const char *new_path) {
+    (void)tmp_path;
+    write_text(new_path, race_payload);
+}
+
+int main(void) {
+    char root[320];
+    char old_dir[384], new_dir[384], nested_old[448], nested_new[448];
+    char old_scores[448], new_scores[448], old_chantier[448], new_chantier[448];
+    char old_opt[448], new_opt[448], keep[480];
+    char only_new[384], only_new_file[448];
+    char neither_old[384], neither_new[384];
+    char stale_tmp[460], race_old[448], race_new[448], race_tmp[460];
+    char buf[128];
+    unsigned long stale_sum, stale_sum_after;
+
+    if (!make_unique_root(root, (int)sizeof(root))) {
+        fprintf(stderr, "fail: dossier temporaire unique\n");
+        return 1;
+    }
     snprintf(old_dir, sizeof(old_dir), "%s/Bloc-Fugeur3D-complet", root);
     snprintf(new_dir, sizeof(new_dir), "%s/Bloc-Fugere3D", root);
     make_dir(old_dir);
@@ -100,6 +150,57 @@ int main(void) {
     expect(read_text(new_opt, buf, (int)sizeof(buf)) && strcmp(buf, "volume 8\n") == 0, "options intactes");
 
     expect(bf_save_migrate_dir("bf-save-migrate-absent-dir", new_dir) == 1, "source absente");
+
+    /* Seul le nouveau dossier existe. */
+    snprintf(only_new, sizeof(only_new), "%s/seulement-nouveau", root);
+    make_dir(only_new);
+    snprintf(only_new_file, sizeof(only_new_file), "%s/scores.txt", only_new);
+    write_text(only_new_file, "deja la\n");
+    expect(bf_save_migrate_dir("bf-save-migrate-absent-dir", only_new) == 1, "seul le nouveau");
+    expect(read_text(only_new_file, buf, (int)sizeof(buf)) && strcmp(buf, "deja la\n") == 0,
+           "seul le nouveau intact");
+
+    /* Aucun des deux dossiers. */
+    snprintf(neither_old, sizeof(neither_old), "%s/ni-ancien", root);
+    snprintf(neither_new, sizeof(neither_new), "%s/ni-nouveau", root);
+    expect(bf_save_migrate_dir(neither_old, neither_new) == 1, "aucun dossier");
+    expect(!file_exists(neither_new), "aucun dossier : destination non créée");
+
+    /* Un .migrating préexistant dans la destination n'est ni modifié ni supprimé. */
+    snprintf(stale_tmp, sizeof(stale_tmp), "%s/options.txt.migrating", new_dir);
+    write_text(stale_tmp, "temporaire etranger\n");
+    stale_sum = checksum_file(stale_tmp);
+    write_text(old_opt, "volume 3\n");
+    expect(remove(new_opt) == 0, "retire options neuves pour recopier");
+    expect(bf_save_migrate_file(old_opt, new_opt) == 1, "copie malgré .migrating préexistant");
+    expect(file_exists(stale_tmp), ".migrating préexistant conservé");
+    stale_sum_after = checksum_file(stale_tmp);
+    expect(stale_sum != 0 && stale_sum == stale_sum_after, ".migrating préexistant inchangé");
+    expect(read_text(stale_tmp, buf, (int)sizeof(buf)) && strcmp(buf, "temporaire etranger\n") == 0,
+           "contenu .migrating préexistant");
+    expect(read_text(new_opt, buf, (int)sizeof(buf)) && strcmp(buf, "volume 3\n") == 0,
+           "copie via temporaire unique");
+    expect(file_exists(old_opt), "source options intacte");
+
+    /* Course : la destination apparaît juste avant le renommage. */
+    snprintf(race_old, sizeof(race_old), "%s/race-src.txt", old_dir);
+    snprintf(race_new, sizeof(race_new), "%s/race-dst.txt", new_dir);
+    snprintf(race_tmp, sizeof(race_tmp), "%s.migrating", race_new);
+    write_text(race_old, "depuis ancien\n");
+    bf_save_migrate_test_before_rename = race_create_dest;
+    expect(bf_save_migrate_file(race_old, race_new) == 1, "course destination");
+    bf_save_migrate_test_before_rename = NULL;
+    expect(read_text(race_new, buf, (int)sizeof(buf)) && strcmp(buf, race_payload) == 0,
+           "destination de course intacte");
+    expect(file_exists(race_old), "source de course intacte");
+    expect(!file_exists(race_tmp), "temporaire de course retiré");
+
+    /* Idempotence : une troisième passe ne change rien. */
+    expect(bf_save_migrate_dir(old_dir, new_dir) == 1, "idempotence");
+    expect(read_text(new_scores, buf, (int)sizeof(buf)) && strcmp(buf, "best 9999\n") == 0,
+           "idempotence : scores neufs");
+    expect(file_exists(old_scores) && file_exists(old_chantier) && file_exists(keep),
+           "sources toujours intactes");
 
     if (fails) {
         fprintf(stderr, "%d échec(s)\n", fails);
