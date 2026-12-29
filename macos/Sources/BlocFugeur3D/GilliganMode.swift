@@ -201,7 +201,7 @@ final class GilliganView: NSView, TgPauseAccroche {
     var shake: CGFloat = 0
     var revealStart: Double = GilliganView.tReveal
     /* Sauvegarde du mode caché : record + 10 meilleurs scores Tetris Gilligan, même format que scores.txt
-       (bf_scores_*), dans ~/Library/Application Support/Bloc-Fugeur3D-Gilligan/gilligan-scores.txt */
+       (bf_scores_*), dans ~/Library/Application Support/Bloc-Fugere3D/gilligan-scores.txt */
     var bestScore = 0
     var scoreRecorded = false
     /* Module camera-gags de Madame Proprette (copié de contrib/camera-gags) */

@@ -1,0 +1,26 @@
+/*
+ * Migration des sauvegardes après un changement de nom de dossier.
+ * Copie, n'écrase jamais un fichier déjà présent à destination,
+ * et ne supprime jamais la source.
+ */
+#ifndef BF_SAVE_MIGRATE_H
+#define BF_SAVE_MIGRATE_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Copie old_path vers new_path seulement si la destination manque.
+ * 1 = copié, déjà présent, ou source absente. 0 = échec (source conservée). */
+int bf_save_migrate_file(const char *old_path, const char *new_path);
+
+/* Copie récursive du contenu de old_dir vers new_dir.
+ * Crée new_dir au besoin. N'écrase aucun fichier déjà présent.
+ * 1 = rien à faire ou tout copié. 0 = au moins une copie a échoué. */
+int bf_save_migrate_dir(const char *old_dir, const char *new_dir);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

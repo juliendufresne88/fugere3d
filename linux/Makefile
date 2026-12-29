@@ -15,7 +15,7 @@ BF_CORE := \
 	$(ROOT)/core/src/strings.c $(ROOT)/core/src/synth.c $(ROOT)/core/src/title_art.c \
 	$(ROOT)/core/src/portraits.c $(ROOT)/core/src/gilligan.c \
 	$(ROOT)/core/src/bf_commentateur.c $(ROOT)/core/src/bf_succes.c $(ROOT)/core/src/bf_creatif.c \
-	$(ROOT)/core/src/chantier.c
+	$(ROOT)/core/src/chantier.c $(ROOT)/core/src/bf_save_migrate.c
 
 PG_CORE := \
 	pong3d/core/src/game.c pong3d/core/src/scene.c pong3d/core/src/paddles.c \
@@ -40,7 +40,7 @@ LIBS := $(SDL_LIBS) $(PHYSX_LIBS) -lm -ldl -pthread -lstdc++
 
 .PHONY: all pong test clean
 
-all: $(BUILD)/bloc-fugeur-3d $(BUILD)/pong-3d $(BUILD)/nibbles-3d $(BUILD)/tetris-gilligan
+all: $(BUILD)/bloc-fugere-3d $(BUILD)/pong-3d $(BUILD)/nibbles-3d $(BUILD)/tetris-gilligan
 
 test: $(BUILD)/test-secret
 	$(BUILD)/test-secret
@@ -59,7 +59,7 @@ HDRS := src/fx_linux.h src/renderer_gl.h src/arcade.h src/hud.h src/gl_linux.h s
 $(BUILD)/pg_physx.o: pong3d/src/pg_physx.cpp pong3d/src/pg_physx.h | $(BUILD)
 	g++ -std=c++17 -O2 -DNDEBUG -Ipong3d/physx/include -Ipong3d/src -c pong3d/src/pg_physx.cpp -o $@
 
-$(BUILD)/bloc-fugeur-3d: src/main_bloc.c $(COMMON) $(HDRS) $(BF_CORE) $(PG_CORE) $(BUILD)/pg_physx.o | $(BUILD)
+$(BUILD)/bloc-fugere-3d: src/main_bloc.c $(COMMON) $(HDRS) $(BF_CORE) $(PG_CORE) $(BUILD)/pg_physx.o | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) -o $@ src/main_bloc.c $(COMMON) $(BF_CORE) $(PG_CORE) $(BUILD)/pg_physx.o $(LIBS)
 
 PONG_DEPS := pong3d/src/main.c pong3d/src/tables.c pong3d/src/tables.h \

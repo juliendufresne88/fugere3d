@@ -1,6 +1,7 @@
-/* Client Windows. Le cœur est blocfugeur.dll, chargé à côté de l'exe.
+/* Client Windows. Le cœur est blocfugeur.dll, chargé à côté de l'exe BlocFugere3D.
    Boucle : fenêtre, souris, clavier, tick du cœur, rendu D3D11. */
 #include "blocfugeur.h"
+#include "bf_save_migrate.h"
 #include "platform.h"
 #include "audio_win.h"
 #include "pad_win.h"
@@ -54,13 +55,32 @@ static void enable_dpi(void) {
 
 static void save_dir(char *out, int cap) {
     const char *app = getenv("APPDATA");
+    const char *local = getenv("LOCALAPPDATA");
+    char old[BF_SAVE_PATH];
     int n;
     if (app && app[0])
-        n = snprintf(out, (size_t)cap, "%s\\BlocFugeur3D", app);
+        n = snprintf(out, (size_t)cap, "%s\\BlocFugere3D", app);
     else
         n = snprintf(out, (size_t)cap, ".");
     if (n < 0 || n >= cap) {
         snprintf(out, (size_t)cap, ".");
+    }
+    /* Copie des anciens dossiers %APPDATA% / %LOCALAPPDATA% si le nouveau fichier manque. */
+    if (app && app[0]) {
+        snprintf(old, sizeof(old), "%s\\BlocFugeur3D", app);
+        bf_save_migrate_dir(old, out);
+        snprintf(old, sizeof(old), "%s\\Bloc-Fugeur3D", app);
+        bf_save_migrate_dir(old, out);
+        snprintf(old, sizeof(old), "%s\\Bloc-Fugeur3D-complet", app);
+        bf_save_migrate_dir(old, out);
+        snprintf(old, sizeof(old), "%s\\CrackheadProductions\\BlocFugeur3D", app);
+        bf_save_migrate_dir(old, out);
+    }
+    if (local && local[0]) {
+        snprintf(old, sizeof(old), "%s\\BlocFugeur3D", local);
+        bf_save_migrate_dir(old, out);
+        snprintf(old, sizeof(old), "%s\\Bloc-Fugeur3D", local);
+        bf_save_migrate_dir(old, out);
     }
     CreateDirectoryA(out, NULL);
 }
@@ -297,10 +317,10 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     wc.hInstance = inst;
     wc.hCursor = LoadCursor(NULL, IDC_ARROW);
     wc.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
-    wc.lpszClassName = L"BlocFugeur3DWindow";
+    wc.lpszClassName = L"BlocFugere3DWindow";
     if (!RegisterClassW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return 1;
 
-    hwnd = CreateWindowExW(0, L"BlocFugeur3DWindow", L"Bloc Fugère 3D", WS_OVERLAPPEDWINDOW,
+    hwnd = CreateWindowExW(0, L"BlocFugere3DWindow", L"Bloc Fugère 3D", WS_OVERLAPPEDWINDOW,
                             CW_USEDEFAULT, CW_USEDEFAULT, 1280, 800,
                             NULL, NULL, inst, NULL);
     if (!hwnd) return 1;

@@ -30,4 +30,4 @@ if [ -d ../assets/audio/sfx ]; then
     cp -R ../assets/audio/sfx/. build/assets/audio/sfx/
 fi
 echo "Binaires :"
-ls -l build/bloc-fugeur-3d build/pong-3d build/nibbles-3d build/tetris-gilligan
+ls -l build/bloc-fugere-3d build/pong-3d build/nibbles-3d build/tetris-gilligan

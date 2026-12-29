@@ -179,7 +179,7 @@ void bf_piece_rgb(int piece, int power, float rgb[3]) {
     bf_palette(0, piece, rgb);
 }
 
-const char *bf_build_id(void) { return "bloc-fugeur-3d-nes"; }
+const char *bf_build_id(void) { return "bloc-fugere-3d-nes"; }
 
 static int in_field(int x, int y) { return x >= 0 && x < BF_COLS && y >= 0 && y < BF_ROWS; }
 

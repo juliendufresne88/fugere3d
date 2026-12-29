@@ -19,10 +19,11 @@ final class IntroReelController: NSObject {
 
     static func movieURL() -> URL? {
         if let u = Bundle.main.url(forResource: "intro", withExtension: "mp4") { return u }
+        if let u = Bundle.main.url(forResource: "intro-blocfugere-20s", withExtension: "mp4") { return u }
         if let u = Bundle.main.url(forResource: "intro-blocfugeur-20s", withExtension: "mp4") { return u }
         if let u = Bundle.main.url(forResource: "intro-blocfugeur-15s", withExtension: "mp4") { return u }
         let dir = Bundle.main.bundleURL.deletingLastPathComponent()
-        for name in ["intro-blocfugeur-20s.mp4", "intro-blocfugeur-15s.mp4"] {
+        for name in ["intro-blocfugere-20s.mp4", "intro-blocfugeur-20s.mp4", "intro-blocfugeur-15s.mp4"] {
             let sibling = dir.appendingPathComponent(name)
             if FileManager.default.fileExists(atPath: sibling.path) { return sibling }
         }

@@ -32,7 +32,7 @@ archive_aside() {
 
 mkdir -p "$APPDIR/bin" "$APPDIR/fonts" "$APPDIR/icons" "$BINDIR"
 
-for bin in bloc-fugeur-3d pong-3d nibbles-3d tetris-gilligan; do
+for bin in bloc-fugere-3d pong-3d nibbles-3d tetris-gilligan; do
     archive_aside "$APPDIR/bin/$bin"
     cp -f "build/$bin" "$APPDIR/bin/$bin"
     chmod +x "$APPDIR/bin/$bin"
@@ -45,7 +45,7 @@ cp -f pong3d/fonts/Audiowide-Regular.ttf pong3d/fonts/Exo2.ttf "$APPDIR/bin/font
 cp -f pong3d/fonts/OFL-Audiowide.txt pong3d/fonts/OFL-Exo2.txt "$APPDIR/bin/fonts/"
 cp -f ../macos/globe-assets/earth_albedo_4096.jpg ../macos/globe-assets/earth_clouds_2048.png "$APPDIR/bin/globe-assets/"
 cp -f ../macos/vfx-assets/cc0/jangafx/chimney-smoke-flipbook.png ../macos/vfx-assets/cc0/jangafx/simple-fire-flipbook.png "$APPDIR/bin/vfx-assets/cc0/jangafx/"
-cp -f icons/icone-blocfugeur-1024.png "$APPDIR/icons/bloc-fugeur-3d.png"
+cp -f icons/icone-blocfugere-1024.png "$APPDIR/icons/bloc-fugere-3d.png"
 cp -f icons/icone-pong-1024.png "$APPDIR/icons/pong-3d.png"
 cp -f icons/icone-nibbles-1024.png "$APPDIR/icons/nibbles-3d.png"
 cp -f icons/icone-gilligan-1024.png "$APPDIR/icons/tetris-gilligan.png"
@@ -114,7 +114,9 @@ EOF
     echo "icône de bureau : $dest_desk"
 }
 
-write_desktop bloc-fugeur-3d "Bloc Fugère 3D" "Bloc Fugère 3D — Krackhead Productions"
+write_desktop bloc-fugere-3d "Bloc Fugère 3D" "Bloc Fugère 3D — Krackhead Productions"
+# Ancien nom de binaire : lien de compatibilité, sans supprimer une installation précédente.
+ln -sfn "$APPDIR/bin/bloc-fugere-3d" "$BINDIR/bloc-fugeur-3d"
 write_desktop pong-3d "Pong 3D" "Pong 3D — Krackhead Productions"
 write_desktop nibbles-3d "Nibbles 3D" "Nibbles 3D — Krackhead Productions"
 write_desktop tetris-gilligan "Tetris Gilligan" "Tetris Gilligan — Krackhead Productions"

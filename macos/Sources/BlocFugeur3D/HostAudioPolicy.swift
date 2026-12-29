@@ -53,7 +53,7 @@ enum HostLaunchRequest: Equatable {
     case pong
     case jeu
 
-    static let notificationName = "ca.blocfugeur.jeu.mode"
+    static let notificationName = "ca.krackhead.blocfugere3d.mode"
 
     init?(mode: String) {
         switch mode.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {

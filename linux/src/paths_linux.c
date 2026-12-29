@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include "paths_linux.h"
+#include "bf_save_migrate.h"
 
 #include <limits.h>
 #include <stdio.h>
@@ -43,33 +44,76 @@ int bf_linux_file_exists(const char *path) {
     return stat(path, &st) == 0 && S_ISREG(st.st_mode);
 }
 
+static void linux_mkdir_parents(const char *path) {
+    char tmp[1024];
+    char *p;
+    if (!path || !path[0]) return;
+    snprintf(tmp, sizeof(tmp), "%s", path);
+    for (p = tmp + 1; *p; p++) {
+        if (*p == '/') {
+            *p = 0;
+            mkdir(tmp, 0755);
+            *p = '/';
+        }
+    }
+    mkdir(tmp, 0755);
+}
+
+static void linux_migrate_one(const char *old_dir, const char *new_dir) {
+    struct stat st;
+    if (!old_dir || !old_dir[0] || !new_dir || !new_dir[0]) return;
+    if (stat(old_dir, &st) != 0 || !S_ISDIR(st.st_mode)) return;
+    bf_save_migrate_dir(old_dir, new_dir);
+}
+
 int bf_linux_save_dir(char *out, int cap) {
-    const char *xdg = getenv("XDG_DATA_HOME");
+    const char *xdg_data = getenv("XDG_DATA_HOME");
+    const char *xdg_cfg = getenv("XDG_CONFIG_HOME");
     const char *home = getenv("HOME");
+    char data_root[768];
+    char cfg_root[768];
+    char old[1024];
     int n;
     if (!out || cap < 8) return 0;
-    if (xdg && xdg[0])
-        n = snprintf(out, (size_t)cap, "%s/KrackheadProductions/BlocFugeur3D", xdg);
+    if (xdg_data && xdg_data[0])
+        snprintf(data_root, sizeof(data_root), "%s", xdg_data);
     else if (home && home[0])
-        n = snprintf(out, (size_t)cap, "%s/.local/share/KrackheadProductions/BlocFugeur3D", home);
+        snprintf(data_root, sizeof(data_root), "%s/.local/share", home);
     else
-        n = snprintf(out, (size_t)cap, ".");
+        snprintf(data_root, sizeof(data_root), ".");
+    if (xdg_cfg && xdg_cfg[0])
+        snprintf(cfg_root, sizeof(cfg_root), "%s", xdg_cfg);
+    else if (home && home[0])
+        snprintf(cfg_root, sizeof(cfg_root), "%s/.config", home);
+    else
+        snprintf(cfg_root, sizeof(cfg_root), ".");
+
+    n = snprintf(out, (size_t)cap, "%s/KrackheadProductions/BlocFugere3D", data_root);
     if (n < 0 || n >= cap) {
         snprintf(out, (size_t)cap, ".");
         return 1;
     }
-    {
-        char tmp[1024];
-        char *p;
-        snprintf(tmp, sizeof(tmp), "%s", out);
-        for (p = tmp + 1; *p; p++) {
-            if (*p == '/') {
-                *p = 0;
-                mkdir(tmp, 0755);
-                *p = '/';
-            }
-        }
-        mkdir(tmp, 0755);
-    }
+
+    /* Anciens dossiers : copie seulement, jamais d'écrasement ni de suppression. */
+    snprintf(old, sizeof(old), "%s/KrackheadProductions/BlocFugeur3D", data_root);
+    linux_migrate_one(old, out);
+    snprintf(old, sizeof(old), "%s/CrackheadProductions/BlocFugeur3D", data_root);
+    linux_migrate_one(old, out);
+    snprintf(old, sizeof(old), "%s/CrackheadProductions/BlocFugere3D", data_root);
+    linux_migrate_one(old, out);
+    snprintf(old, sizeof(old), "%s/bloc-fugeur-3d", data_root);
+    linux_migrate_one(old, out);
+    snprintf(old, sizeof(old), "%s/bloc-fugeur", data_root);
+    linux_migrate_one(old, out);
+    snprintf(old, sizeof(old), "%s/bloc-fugere-3d", data_root);
+    linux_migrate_one(old, out);
+    snprintf(old, sizeof(old), "%s/KrackheadProductions/BlocFugeur3D", cfg_root);
+    linux_migrate_one(old, out);
+    snprintf(old, sizeof(old), "%s/bloc-fugeur-3d", cfg_root);
+    linux_migrate_one(old, out);
+    snprintf(old, sizeof(old), "%s/bloc-fugeur", cfg_root);
+    linux_migrate_one(old, out);
+
+    linux_mkdir_parents(out);
     return 1;
 }

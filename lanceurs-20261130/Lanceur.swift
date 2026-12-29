@@ -5,13 +5,13 @@ import AppKit
 let home = FileManager.default.homeDirectoryForCurrentUser.path
 let jeuPath = home + "/BlocFugeur3D-complet-20261130/macos/staging-complet/Bloc Fugère 3D.app"
 let pongPath = jeuPath + "/Contents/Resources/Pong3D/Pong 3D.app"
-let jeuID = "ca.blocfugeur.jeu"
+let jeuID = "ca.krackhead.blocfugere3d"
 let mode = (Bundle.main.object(forInfoDictionaryKey: "BFLanceurMode") as? String) ?? "jeu"
 let env = ProcessInfo.processInfo.environment
 
 func log(_ s: String) {
     let line = "\(ISO8601DateFormatter().string(from: Date())) [\(mode)] \(s)\n"
-    let url = URL(fileURLWithPath: home + "/Library/Logs/BlocFugeur-lanceurs.log")
+    let url = URL(fileURLWithPath: home + "/Library/Logs/BlocFugere-lanceurs.log")
     if let h = try? FileHandle(forWritingTo: url) { _ = try? h.seekToEnd(); try? h.write(contentsOf: Data(line.utf8)); try? h.close() }
     else { try? Data(line.utf8).write(to: url) }
 }
@@ -42,7 +42,7 @@ cfg.createsNewApplicationInstance = false
 /// Même nom que `HostLaunchRequest.notificationName` dans le jeu.
 func signalerJeu(_ modeDemande: String) {
     DistributedNotificationCenter.default().postNotificationName(
-        Notification.Name("ca.blocfugeur.jeu.mode"),
+        Notification.Name("ca.krackhead.blocfugere3d.mode"),
         object: nil,
         userInfo: ["mode": modeDemande],
         deliverImmediately: true
@@ -61,9 +61,9 @@ if mode == "gilligan" {
     } else {
         // Entrée directe dans Tetris Gilligan (intro comprise), sans simuler 6 appuis M
         // (cette simulation pouvait être cassée par un clic VOIX et ouvrir Pong 3D).
-        cfg.environment = ["TG_START": "guiliam"]
+        cfg.environment = ["TG_START": "gilligan"]
         if jeuDejaOuvert { cfg.createsNewApplicationInstance = true }
-        log("ouverture du jeu complet avec TG_START=guiliam (entrée Tetris Gilligan + intro)")
+        log("ouverture du jeu complet avec TG_START=gilligan (entrée Tetris Gilligan + intro)")
     }
 } else if mode == "pong" {
     if jeuDejaOuvert && !forcerNouvelle {

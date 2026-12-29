@@ -638,3 +638,5 @@ int bf_debug_count_cells(const BfGame *g);
 #include "bf_creatif.h"
 /* Mode Chantier et thème Porte-Crayons Jaunes — module autonome. */
 #include "chantier.h"
+/* Copie des sauvegardes d'un ancien dossier de nom vers le dossier actuel. */
+#include "bf_save_migrate.h"
