@@ -1308,17 +1308,19 @@ int main(int argc, char **argv) {
     }
     pp = BN.active ? NULL : SDL_GetPrefPath("KrackheadProductions", "Pong3D"); /* mesure : rien n'est écrit sur la machine */
     if (pp) {
-        char *oldp = SDL_GetPrefPath("CrackheadProductions", "Pong3D");
-        if (oldp) {
-            char old_dir[1024], new_dir[1024];
-            size_t no = strlen(oldp), nn = strlen(pp);
-            snprintf(old_dir, sizeof old_dir, "%s", oldp);
-            snprintf(new_dir, sizeof new_dir, "%s", pp);
-            if (no > 0 && (old_dir[no - 1] == '/' || old_dir[no - 1] == '\\')) old_dir[no - 1] = 0;
-            if (nn > 0 && (new_dir[nn - 1] == '/' || new_dir[nn - 1] == '\\')) new_dir[nn - 1] = 0;
-            bf_save_migrate_dir(old_dir, new_dir);
-            SDL_free(oldp);
-        }
+        char old_dir[1024], new_dir[1024];
+        size_t nn = strlen(pp);
+        const char *xdg = getenv("XDG_DATA_HOME");
+        const char *home = getenv("HOME");
+        snprintf(new_dir, sizeof new_dir, "%s", pp);
+        if (nn > 0 && (new_dir[nn - 1] == '/' || new_dir[nn - 1] == '\\')) new_dir[nn - 1] = 0;
+        old_dir[0] = 0;
+        /* Chemin de l'ancien dossier sans le créer (SDL_GetPrefPath le créerait vide). */
+        if (xdg && xdg[0])
+            snprintf(old_dir, sizeof old_dir, "%s/CrackheadProductions/Pong3D", xdg);
+        else if (home && home[0])
+            snprintf(old_dir, sizeof old_dir, "%s/.local/share/CrackheadProductions/Pong3D", home);
+        if (old_dir[0]) bf_save_migrate_dir(old_dir, new_dir);
         snprintf(prefsPath, sizeof prefsPath, "%sprefs.txt", pp);
         snprintf(qualPath, sizeof qualPath, "%squalite.txt", pp);
         SDL_free(pp);

@@ -116,7 +116,11 @@ EOF
 
 write_desktop bloc-fugere-3d "Bloc Fugère 3D" "Bloc Fugère 3D — Krackhead Productions"
 # Ancien nom de binaire : lien de compatibilité, sans supprimer une installation précédente.
-ln -sfn "$APPDIR/bin/bloc-fugere-3d" "$BINDIR/bloc-fugeur-3d"
+# ln -sfn ne remplace qu'un lien symbolique existant, jamais un vrai fichier.
+compat_link="$BINDIR/bloc-fugeur-3d"
+if [ -L "$compat_link" ] || [ ! -e "$compat_link" ]; then
+    ln -sfn "$APPDIR/bin/bloc-fugere-3d" "$compat_link"
+fi
 write_desktop pong-3d "Pong 3D" "Pong 3D — Krackhead Productions"
 write_desktop nibbles-3d "Nibbles 3D" "Nibbles 3D — Krackhead Productions"
 write_desktop tetris-gilligan "Tetris Gilligan" "Tetris Gilligan — Krackhead Productions"
