@@ -1,6 +1,8 @@
 /* Record de départ Linux : capture à l'entrée en PLAY, puis
    bat = (recordDepart > 0 && score > recordDepart).
-   view.best = max(record, score), donc score > view.best reste toujours 0. */
+   view.best = max(record, score), donc score > view.best reste toujours 0.
+   Les titres viennent de bf_over_titre / bf_over_sous_titre : on vérifie
+   l'appartenance aux jeux record battu / non battu, sans phrase figée. */
 #include "creatif_linux.h"
 #include "blocfugeur.h"
 #include "bf_creatif.h"
@@ -33,12 +35,48 @@ static void monter_score(BfGame *g, int cible) {
     }
 }
 
+static int dans_pool_titre(const char *s, int record_battu) {
+    int score, level, lines, best;
+    if (!s || !s[0]) return 0;
+    for (score = 0; score <= 9000; score += 40) {
+        for (level = 0; level <= 12; level += 2) {
+            for (lines = 0; lines <= 80; lines += 5) {
+                best = record_battu ? 100 : (score + 400);
+                if (strcmp(s, bf_over_titre(score, level, lines, best, record_battu)) == 0)
+                    return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+static int dans_pool_sous(const char *s, int record_battu) {
+    int score, level, lines;
+    if (!s || !s[0]) return 0;
+    for (score = 0; score <= 9000; score += 40) {
+        for (level = 0; level <= 12; level += 2) {
+            for (lines = 0; lines <= 80; lines += 5) {
+                if (strcmp(s, bf_over_sous_titre(score, level, lines, record_battu)) == 0)
+                    return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+static void nourrir(const char *code, double t0) {
+    int i;
+    for (i = 0; code[i]; i++)
+        bf_linux_creatif_letter((unsigned char)code[i], t0 + i * 80.0);
+}
+
 int main(void) {
     BfGame *g;
     BfScores s;
     BfView v;
     int depart, bat, vieux;
-    const char *titre, *sous;
+    const char *titre, *sous, *titre_api, *sous_api;
+    const char *titre_sans, *sous_sans;
 
     check((0 > 0 && 10 > 0) == 0, "record 0 : pas de nouveau record");
     check((200 > 0 && 200 > 200) == 0, "egalite : pas battu");
@@ -60,6 +98,15 @@ int main(void) {
     check(depart == 200, "record de depart capture");
     check(bf_linux_creatif_record_battu(v.score) == 0, "score 0 ne bat pas 200");
 
+    titre_sans = bf_over_titre(v.score, v.level, v.lines, v.best, 0);
+    sous_sans = bf_over_sous_titre(v.score, v.level, v.lines, 0);
+    check(titre_sans && titre_sans[0], "titre sans record non vide");
+    check(sous_sans && sous_sans[0], "sous-titre sans record non vide");
+    check(dans_pool_titre(titre_sans, 0), "titre sans record dans le jeu non battu");
+    check(!dans_pool_titre(titre_sans, 1), "titre sans record hors du jeu battu");
+    check(dans_pool_sous(sous_sans, 0), "sous-titre sans record dans le jeu non battu");
+    check(!dans_pool_sous(sous_sans, 1), "sous-titre sans record hors du jeu battu");
+
     monter_score(g, 200);
     bf_view(g, &v);
     vieux = (v.best > 0 && v.score > v.best) ? 1 : 0;
@@ -68,10 +115,33 @@ int main(void) {
     check(v.best == v.score, "view.best suit le score");
     check(vieux == 0, "score > view.best vaut toujours 0");
     check(bat == 1, "record battu via le depart");
+
     titre = bf_over_titre(v.score, v.level, v.lines, v.best, bat);
     sous = bf_over_sous_titre(v.score, v.level, v.lines, bat);
-    check(titre && strstr(titre, "Record de la shop") != 0, "titre de record");
-    check(sous && strstr(sous, "Owen va le noter") != 0, "sous-titre de record");
+    titre_api = bf_over_titre(v.score, v.level, v.lines, v.best, 1);
+    sous_api = bf_over_sous_titre(v.score, v.level, v.lines, 1);
+    titre_sans = bf_over_titre(v.score, v.level, v.lines, v.best, 0);
+    sous_sans = bf_over_sous_titre(v.score, v.level, v.lines, 0);
+
+    check(titre && titre[0], "titre record non vide");
+    check(sous && sous[0], "sous-titre record non vide");
+    check(titre_api && strcmp(titre, titre_api) == 0, "titre record = API record battu");
+    check(sous_api && strcmp(sous, sous_api) == 0, "sous-titre record = API record battu");
+    check(dans_pool_titre(titre, 1), "titre record dans le jeu battu");
+    check(!dans_pool_titre(titre, 0), "titre record hors du jeu non battu");
+    check(dans_pool_sous(sous, 1), "sous-titre record dans le jeu battu");
+    check(!dans_pool_sous(sous, 0), "sous-titre record hors du jeu non battu");
+    check(titre_sans && titre_sans[0] && strcmp(titre, titre_sans) != 0,
+          "record battu et non battu : titres distincts");
+    check(sous_sans && sous_sans[0] && strcmp(sous, sous_sans) != 0,
+          "record battu et non battu : sous-titres distincts");
+    check(dans_pool_titre(titre_sans, 0), "titre non battu reste dans son jeu");
+    check(dans_pool_sous(sous_sans, 0), "sous-titre non battu reste dans son jeu");
+
+    /* 1 = bascule joual, 2 = easter egg : deux suites distinctes. */
+    nourrir("FUGERE", 1000.0);
+    nourrir("MILOU", 3000.0);
+    nourrir("TOURTE", 5000.0);
 
     bf_linux_creatif_stop();
     bf_game_destroy(g);

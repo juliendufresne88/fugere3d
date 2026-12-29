@@ -144,16 +144,23 @@ int bf_linux_creatif_record_battu(int score) {
 }
 
 void bf_linux_creatif_letter(int letter, double now_ms) {
+    int hit;
     if (!g_ready) return;
     if (!((letter >= 65 && letter <= 90) || (letter >= 97 && letter <= 122))) return;
-    if (!bf_joual_feed(&g_secret, letter, now_ms)) return;
-    {
+    hit = bf_joual_feed(&g_secret, letter, now_ms);
+    if (hit == 1) {
         int actif = bf_joual_actif(&g_secret);
         bf_com_set_joual(&g_com, actif);
         bf_com_annonce_joual(&g_com);
         if (actif) bf_succes_unlock(&g_suc, BF_SUC_JOUAL);
         prendre_toast();
         sauver_si_besoin();
+    } else if (hit == 2) {
+        const char *surprise = bf_joual_surprise(&g_secret);
+        if (surprise && surprise[0]) {
+            snprintf(g_toast, sizeof(g_toast), "%s", surprise);
+            g_toast_vie = 3.2f;
+        }
     }
 }
 
