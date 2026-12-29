@@ -140,6 +140,11 @@ static void test_commentateur(void) {
         }
     }
     CHECK(strcmp(bf_com_ligne(BF_COM_QUADRUPLE, 0, 0), bf_com_ligne(BF_COM_QUADRUPLE, 1, 0)) != 0);
+    CHECK(contains(bf_com_ligne(BF_COM_LIGNE1, 0, 0), "sûrement"));
+    CHECK(contains(bf_com_ligne(BF_COM_LIGNE1, 0, 1), "rangée"));
+    CHECK(contains(bf_com_ligne(BF_COM_LIGNE3, 0, 1), "fierté"));
+    CHECK(contains(bf_com_ligne(BF_COM_LIGNE2, 0, 1), "contremaître"));
+    CHECK(!contains(bf_com_ligne(BF_COM_LIGNE1, 0, 0), "surement"));
 
     bf_com_session(&c, 1000);
     CHECK(bf_com_event(&c, BF_EVT_CLEAR, 1, 40, 1000, 0, 1) == 1);

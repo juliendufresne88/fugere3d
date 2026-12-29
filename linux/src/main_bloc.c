@@ -13,6 +13,7 @@
 #include "voice_linux.h"
 
 #include "blocfugeur.h"
+#include "hud.h"
 
 #include <SDL.h>
 #include <stdio.h>
@@ -63,6 +64,7 @@ int main(int argc, char **argv) {
     BfGame *game;
     BfArcade *arcade;
     BfLinuxSecret secret;
+    BfJoualSecret joual;
     BfView view;
     int running = 1, w = 1280, h = 800;
     int click_id = BF_HIT_NONE, click_x = 0, click_y = 0, clicked = 0;
@@ -137,6 +139,7 @@ int main(int argc, char **argv) {
         bf_linux_sfx_play("commun/intro_cinematique_impact");
     arcade = bf_arcade_create();
     bf_secret_reset(&secret);
+    bf_joual_reset(&joual);
     prev = SDL_GetPerformanceCounter();
 
     while (running) {
@@ -150,6 +153,7 @@ int main(int argc, char **argv) {
         prev = now;
         if (dt < 0) dt = 0;
         if (dt > 0.05f) dt = 0.05f;
+        bf_linux_hud_toast_tick(dt);
         clicked = 0;
         secret_fired = 0;
         while (SDL_PollEvent(&e)) {
@@ -172,6 +176,20 @@ int main(int argc, char **argv) {
             }
             if (e.type == SDL_KEYDOWN && e.key.keysym.scancode != SDL_SCANCODE_F11)
                 bf_secret_break(&secret);
+            if (e.type == SDL_KEYDOWN && !e.key.repeat && !bf_fx_intro_active(fx) &&
+                bf_arcade_mode(arcade) == BF_ARCADE_NONE) {
+                SDL_Keycode k = e.key.keysym.sym;
+                if (k >= SDLK_a && k <= SDLK_z) {
+                    int hit = bf_joual_feed(&joual, (int)k, (double)SDL_GetTicks());
+                    if (hit == 2) {
+                        const char *surprise = bf_joual_surprise(&joual);
+                        if (surprise && surprise[0])
+                            bf_linux_hud_toast(surprise, 3.2f);
+                    } else if (hit == 1) {
+                        bf_linux_hud_toast(bf_joual_annonce(bf_joual_actif(&joual)), 3.2f);
+                    }
+                }
+            }
             if (bf_fx_intro_active(fx) &&
                 (e.type == SDL_KEYDOWN || e.type == SDL_MOUSEBUTTONDOWN))
                 bf_fx_intro_skip(fx);

@@ -16,4 +16,8 @@ int bf_hud_build(const BfGame *g, const BfView *view, float W, float H,
 /* Trou « prochaine pièce » et puits, pour le viewport 3D. */
 void bf_hud_holes(const BfView *view, float W, float H, BfRect *field, BfRect *next);
 
+/* Toast léger (easter eggs) : texte stable jusqu'au prochain appel. */
+void bf_linux_hud_toast(const char *text, float life_sec);
+void bf_linux_hud_toast_tick(float dt_sec);
+
 #endif
