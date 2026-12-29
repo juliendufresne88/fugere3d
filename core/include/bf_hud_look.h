@@ -50,7 +50,8 @@ int bf_pixel_has_accent(uint32_t cp);
 
 const char *bf_ui_start_level_label(void); /* "NIVEAU DE DÉPART" */
 
-/* STYLE :  Puce  Korobeiniki   ou   STYLE :  Aléatoire (Puce)  Fée Dragée */
+/* STYLE :  Puce  Korobeiniki   ou   STYLE :  Aléatoire (Puce)  Fée Dragée
+   Mac : Hud.swift:819-825. Sans fichier, le morceau choisi par défaut est Korobeiniki. */
 void bf_title_style_label(const struct BfGame *g, const struct BfView *v, char *buf, int cap);
 
 /* Cadre de briques terre cuite, épaisseur `thick` (titre : 11 u). */

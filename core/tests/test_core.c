@@ -1678,6 +1678,8 @@ static void test_hud_look(void) {
         bf_title_style_label(g, &v, buf, (int)sizeof(buf));
         CHECK(contains(buf, "STYLE :"));
         CHECK(contains(buf, "Aléatoire") || contains(buf, bf_music_style_name(v.music_playing < 0 ? 0 : v.music_playing)));
+        CHECK(contains(buf, "Korobeiniki") || contains(buf, "Fée Dragée"));
+        CHECK(!contains(buf, "--"));
         bf_game_destroy(g);
     }
 }

@@ -378,7 +378,14 @@ void bf_title_style_label(const BfGame *g, const BfView *v, char *buf, int cap) 
         snprintf(style, sizeof(style), "Aléatoire (%s)", sn);
     else
         snprintf(style, sizeof(style), "%s", sn);
-    tune_pretty(g ? bf_music_file_index(g) : -1, tune, (int)sizeof(tune));
+    {
+        /* Mac : tunePretty(bf_music_file_index). Sans catalogue, le Mac écrit « -- ».
+           Dès qu'un style est choisi, on affiche le morceau par défaut Korobeiniki
+           plutôt que « -- », pour coller à un morceau chargé ou choisi. */
+        int idx = g ? bf_music_file_index(g) : -1;
+        if (idx < 0) idx = 0; /* boucle 0 = korobeiniki, style Puce */
+        tune_pretty(idx, tune, (int)sizeof(tune));
+    }
     snprintf(buf, (size_t)cap, "STYLE :  %s  %s", style, tune);
 }
 

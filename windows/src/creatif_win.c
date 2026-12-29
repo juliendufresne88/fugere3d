@@ -203,66 +203,9 @@ int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, in
     if (!g_ready || !view || !out) return nv;
     u = bf_ui_unit(W, H);
     if (u < 0.7f) u = 0.7f;
-    if (view->phase == BF_PHASE_TITLE && !bf_win_intro_active()) {
-        int ns = bf_slogan_count();
-        int na = bf_ambiance_count();
-        int si = ((int)(view->time_sec / 5.0f)) % (ns > 0 ? ns : 1);
-        int ai = ((int)(view->time_sec / 7.0f)) % (na > 0 ? na : 1);
-        BfTitleChrome tc;
-        float frame = 16.0f * u;
-        float line_h = 22.0f * u;
-        float gap = 8.0f * u;
-        float block_h = line_h * 2.0f + gap;
-        float card_bottom, quit_bottom, safe_top;
-        float x = 12.0f * u, maxw = W - 24.0f * u;
-        float slogan_y, ambiance_y;
-        int center = 1;
-        bf_title_chrome(W, H, &tc);
-        card_bottom = tc.card.y + tc.card.h;
-        quit_bottom = tc.quit.y + tc.quit.h;
-        safe_top = card_bottom;
-        if (quit_bottom > safe_top) safe_top = quit_bottom;
-        safe_top += 10.0f * u;
-        /* Sous la carte seulement s'il reste la place des deux lignes et du cadre. */
-        if (H - frame - safe_top >= block_h) {
-            slogan_y = H - frame - line_h;
-            ambiance_y = slogan_y - gap - line_h;
-        } else {
-            /* La carte descend trop bas : les lignes passent dans la marge latérale,
-               hors du bouton QUITTER et au-dessus du cadre. */
-            float left_w = tc.card.x - 20.0f * u;
-            float right_x = tc.card.x + tc.card.w + 10.0f * u;
-            float right_w = W - right_x - 10.0f * u;
-            center = 0;
-            slogan_y = H - frame - line_h;
-            ambiance_y = slogan_y - gap - line_h;
-            if (left_w >= right_w && left_w > 80.0f * u) {
-                x = 10.0f * u;
-                maxw = left_w;
-            } else if (right_w > 80.0f * u) {
-                x = right_x;
-                maxw = right_w;
-            } else {
-                /* Fenêtre trop étroite : on garde le bas, sous QUITTER, sans toucher le cadre. */
-                center = 1;
-                x = 12.0f * u;
-                maxw = W - 24.0f * u;
-                if (ambiance_y < quit_bottom + 6.0f * u) {
-                    ambiance_y = quit_bottom + 6.0f * u;
-                    slogan_y = ambiance_y + gap + line_h;
-                }
-                if (slogan_y + line_h > H - frame) {
-                    slogan_y = H - frame - line_h;
-                    ambiance_y = slogan_y - gap - line_h;
-                }
-            }
-        }
-        if (na > 0)
-            text(out, cap, &nv, x, ambiance_y, 0.9f, bf_ambiance(ai),
-                 0.78f, 0.82f, 0.70f, maxw, center);
-        text(out, cap, &nv, x, slogan_y, 1.05f, bf_slogan(si),
-             0.92f, 0.86f, 0.62f, maxw, center);
-    }
+    /* Écran titre : pas de slogans ni d'ambiance (absents du Mac de référence
+       de cette correction, et de Linux). Commentateur, toasts, succès, fin et
+       secret restent dessinés plus bas, y compris pendant la partie. */
     if (bf_com_vie(&g_com) > 0.0f) {
         const char *texte = bf_com_texte(&g_com);
         if (texte && texte[0]) {

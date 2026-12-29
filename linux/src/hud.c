@@ -236,9 +236,19 @@ static void hud_title(const BfGame *g, const BfView *v, float W, float H) {
         if (v->selected_character == who)
             frame_rect(tc.char_cell[i].x, tc.char_cell[i].y, tc.char_cell[i].w, tc.char_cell[i].h,
                        2.0f, 1.0f, 0.86f, 0.18f, 1.0f);
-        if (tc.char_name[i].w > 8.0f)
-            draw_text(tc.char_name[i].x, tc.char_name[i].y, 1.0f, nm,
-                      accent[0], accent[1], accent[2], tc.char_name[i].w, 1);
+        if (tc.char_name[i].w > 8.0f && tc.char_name[i].h > 4.0f) {
+            float pts = 12.0f, sc, th, ty;
+            sc = bf_pixel_scale(pts, u);
+            while (pts > 7.0f && bf_pixel_width(nm, sc) > tc.char_name[i].w) {
+                pts -= 1.0f;
+                sc = bf_pixel_scale(pts, u);
+            }
+            th = (float)BF_PIXEL_LINE_ROWS * sc;
+            ty = tc.char_name[i].y + (tc.char_name[i].h - th) * 0.5f;
+            if (ty < tc.char_name[i].y) ty = tc.char_name[i].y;
+            bf_pixel_draw(nm, tc.char_name[i].x, ty, sc, tc.char_name[i].w, 1,
+                          accent[0], accent[1], accent[2], look_emit, NULL);
+        }
     }
 
     bf_title_art_draw(v->time_sec, tc.title.x, tc.title.y, tc.title.w, tc.title.h,
