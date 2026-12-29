@@ -120,6 +120,8 @@ write_desktop bloc-fugere-3d "Bloc Fugère 3D" "Bloc Fugère 3D — Krackhead Pr
 compat_link="$BINDIR/bloc-fugeur-3d"
 if [ -L "$compat_link" ] || [ ! -e "$compat_link" ]; then
     ln -sfn "$APPDIR/bin/bloc-fugere-3d" "$compat_link"
+else
+    echo "install-user.sh : $compat_link existe et n'est pas un lien symbolique ; le lien de compatibilité n'a pas été créé." >&2
 fi
 write_desktop pong-3d "Pong 3D" "Pong 3D — Krackhead Productions"
 write_desktop nibbles-3d "Nibbles 3D" "Nibbles 3D — Krackhead Productions"

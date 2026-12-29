@@ -214,7 +214,8 @@ int bf_save_migrate_file(const char *old_path, const char *new_path) {
     if (!path_is_file(old_path)) return 1;
     if (path_exists(new_path)) return 1;
     created = create_exclusive_tmp(tmp, (int)sizeof(tmp), new_path, &out);
-    if (created <= 0) return created < 0 ? 1 : 0;
+    /* Noms temporaires épuisés ou autre échec : erreur, rien n'est copié. */
+    if (created <= 0) return 0;
     if (!copy_bytes_to(out, old_path)) {
         fclose(out);
         remove(tmp);

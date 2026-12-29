@@ -107,8 +107,11 @@ int main(void) {
     char only_new[384], only_new_file[448];
     char neither_old[384], neither_new[384];
     char stale_tmp[460], race_old[448], race_new[448], race_tmp[460];
+    char exh_old[448], exh_new[448], exh_tmp[480];
     char buf[128];
-    unsigned long stale_sum, stale_sum_after;
+    unsigned long stale_sum, stale_sum_after, exh_sum, exh_sum_after;
+    unsigned pid;
+    int i;
 
     if (!make_unique_root(root, (int)sizeof(root))) {
         fprintf(stderr, "fail: dossier temporaire unique\n");
@@ -201,6 +204,37 @@ int main(void) {
            "idempotence : scores neufs");
     expect(file_exists(old_scores) && file_exists(old_chantier) && file_exists(keep),
            "sources toujours intactes");
+
+    /* Les 65 noms temporaires candidats existent déjà : erreur, rien n'est copié. */
+    snprintf(exh_old, sizeof(exh_old), "%s/exhaust-src.txt", old_dir);
+    snprintf(exh_new, sizeof(exh_new), "%s/exhaust-src.txt", new_dir);
+    write_text(exh_old, "source epuisee\n");
+#ifdef _WIN32
+    pid = (unsigned)GetCurrentProcessId();
+#else
+    pid = (unsigned)getpid();
+#endif
+    snprintf(exh_tmp, sizeof(exh_tmp), "%s.migrating", exh_new);
+    write_text(exh_tmp, "occupe 0\n");
+    exh_sum = checksum_file(exh_tmp);
+    for (i = 0; i < 64; i++) {
+        snprintf(exh_tmp, sizeof(exh_tmp), "%s.migrating.%u.%d", exh_new, pid, i);
+        write_text(exh_tmp, "occupe n\n");
+    }
+    expect(bf_save_migrate_file(exh_old, exh_new) == 0, "noms temporaires épuisés : erreur");
+    expect(!file_exists(exh_new), "noms épuisés : destination non créée");
+    expect(file_exists(exh_old), "noms épuisés : source conservée");
+    expect(read_text(exh_old, buf, (int)sizeof(buf)) && strcmp(buf, "source epuisee\n") == 0,
+           "noms épuisés : contenu source intact");
+    snprintf(exh_tmp, sizeof(exh_tmp), "%s.migrating", exh_new);
+    exh_sum_after = checksum_file(exh_tmp);
+    expect(file_exists(exh_tmp) && exh_sum != 0 && exh_sum == exh_sum_after,
+           "noms épuisés : .migrating préexistant intact");
+    snprintf(exh_tmp, sizeof(exh_tmp), "%s.migrating.%u.0", exh_new, pid);
+    expect(read_text(exh_tmp, buf, (int)sizeof(buf)) && strcmp(buf, "occupe n\n") == 0,
+           "noms épuisés : temporaire unique intact");
+    expect(bf_save_migrate_dir(old_dir, new_dir) == 0, "dossier : échec si temporaires épuisés");
+    expect(!file_exists(exh_new), "dossier : destination toujours absente après échec");
 
     if (fails) {
         fprintf(stderr, "%d échec(s)\n", fails);
