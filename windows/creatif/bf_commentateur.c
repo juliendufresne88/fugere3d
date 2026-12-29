@@ -28,7 +28,7 @@ static const char *k_ligne2_j[] = {
     "Deux lignes, crime, t'es en feu mon homme.",
     "Double, pis pas à peu près. La pile a baissé les oreilles.",
     "Deux d'un coup, c'est pas de la petite bière.",
-    "Envoyé, deux rangées. Marcotte creuse, nous on remplit pas.",
+    "Envoye, deux rangées. Marcotte creuse, nous on remplit pas.",
     "Deux lignes, tabarouette, ça sent la bonne shop."
 };
 
@@ -54,7 +54,7 @@ static const char *k_quad[] = {
     "Quatre d'un coup. Le voisinage a compris le message."
 };
 static const char *k_quad_j[] = {
-    "QUATRE LIGNES, ENVOYÉ DONC, MILOU EST PLUS CAPABLE.",
+    "QUATRE LIGNES, ENVOYE DONC, MILOU EST PLUS CAPABLE.",
     "Quadruple, crime que c'est beau. Joual en feu dans le puits.",
     "Quatre d'un coup. Marcotte peut aller se rhabiller.",
     "Le puits a craché quatre rangées. On est plus en business.",
@@ -298,6 +298,9 @@ int bf_com_event(BfCommentateur *c, int evt, int a, int score, int best, int lev
     if (evt == BF_EVT_LEVEL) return speak(c, BF_COM_NIVEAU);
     if (evt == BF_EVT_GAMEOVER) {
         c->streak = 0;
+        /* Même règle que le titre : record de départ > 0 et score au-dessus. */
+        if (c->best_ref > 0 && score > c->best_ref)
+            return speak(c, BF_COM_RECORD);
         return speak(c, BF_COM_FIN);
     }
     return 0;

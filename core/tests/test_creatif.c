@@ -148,6 +148,10 @@ static void test_commentateur(void) {
     CHECK(!contains(bf_com_ligne(BF_COM_LIGNE1, 0, 0), "surement"));
     CHECK(contains(bf_com_ligne(BF_COM_LIGNE1, 1, 2), "Envoye donc"));
     CHECK(!contains(bf_com_ligne(BF_COM_LIGNE1, 1, 2), "Envoyé donc"));
+    CHECK(contains(bf_com_ligne(BF_COM_LIGNE2, 1, 3), "Envoye,"));
+    CHECK(!contains(bf_com_ligne(BF_COM_LIGNE2, 1, 3), "Envoyé"));
+    CHECK(contains(bf_com_ligne(BF_COM_QUADRUPLE, 1, 0), "ENVOYE DONC"));
+    CHECK(!contains(bf_com_ligne(BF_COM_QUADRUPLE, 1, 0), "ENVOYÉ"));
 
     bf_com_session(&c, 1000);
     CHECK(bf_com_event(&c, BF_EVT_CLEAR, 1, 40, 1000, 0, 1) == 1);
@@ -192,7 +196,16 @@ static void test_commentateur(void) {
     CHECK(bf_com_kind(&c) == BF_COM_RECORD);
 
     CHECK(bf_com_event(&c, BF_EVT_GAMEOVER, 140, 140, 140, 2, 8) == 1);
+    CHECK(bf_com_kind(&c) == BF_COM_RECORD);
+    CHECK(contains(bf_com_texte(&c), "Record") || contains(bf_com_texte(&c), "record") ||
+          contains(bf_com_texte(&c), "RECORD"));
+
+    bf_com_session(&c, 200);
+    CHECK(bf_com_event(&c, BF_EVT_GAMEOVER, 105, 105, 200, 1, 4) == 1);
     CHECK(bf_com_kind(&c) == BF_COM_FIN);
+    CHECK(contains(bf_com_texte(&c), "Partie finie") || contains(bf_com_texte(&c), "Fin de chantier") ||
+          contains(bf_com_texte(&c), "pile a gagné") || contains(bf_com_texte(&c), "terminé") ||
+          contains(bf_com_texte(&c), "Défaite"));
     heard_fin = 1;
 
     bf_com_set_joual(&c, 1);

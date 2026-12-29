@@ -174,8 +174,8 @@ final class CreatifPont {
 
     private func dessinerToast(_ ui: inout InterfaceModel, largeur: Float, hauteur: Float, u: Float, px: Float, phase: Int32) {
         guard toastVie > 0, !toast.isEmpty else { return }
-        /* En fin de partie, le bas porte la réplique d'Hélène. */
-        let y = phase == BF_PHASE_OVER ? 16 * u : hauteur - 64 * u
+        /* En fin de partie : sous le bandeau du commentateur (18+32), au-dessus de la boîte. */
+        let y = phase == BF_PHASE_OVER ? 56 * u : hauteur - 64 * u
         let bande = UIRect(x: largeur * 0.18, y: y, w: largeur * 0.64, h: 26 * u)
         ui.marks.append(.fill(bande, SIMD3<Float>(0.42, 0.12, 0.08), 0.82))
         ui.marks.append(.text(bande.x + 8 * u, bande.y + 6 * u, fs(12, px), toast,

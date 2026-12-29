@@ -280,9 +280,9 @@ int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, in
     }
     if (g_toast_vie > 0.0f && g_toast[0]) {
         float toast_y = H - 64.0f * u;
-        /* En fin de partie, le bas porte la réplique d'Hélène : même haut que les easter eggs. */
+        /* En fin de partie : sous le bandeau du commentateur, au-dessus de la boîte. */
         if (view->phase == BF_PHASE_OVER)
-            toast_y = 16.0f * u;
+            toast_y = 52.0f * u;
         /* Sur le titre, le pied de page occupe le bas : le toast remonte au-dessus. */
         else if (view->phase == BF_PHASE_TITLE && !bf_win_intro_active())
             toast_y = H - 16.0f * u - 22.0f * u - 8.0f * u - 22.0f * u - 10.0f * u - 26.0f * u;
