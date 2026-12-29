@@ -13,7 +13,7 @@ static const char *k_ligne1[] = {
 static const char *k_ligne1_j[] = {
     "Une ligne, tabarouette, on lâche pas la pelle.",
     "C't'une p'tite ligne, mais c'est notre p'tite ligne.",
-    "Envoyé donc, une rangée dans face de Marcotte.",
+    "Envoye donc, une rangée dans face de Marcotte.",
     "Le puits a roté une ligne. On reprend notre souffle.",
     "Une p'tite ligne, crime, on est encore en business."
 };

@@ -146,6 +146,8 @@ static void test_commentateur(void) {
     CHECK(contains(bf_com_ligne(BF_COM_LIGNE3, 0, 1), "fierté"));
     CHECK(contains(bf_com_ligne(BF_COM_LIGNE2, 0, 1), "contremaître"));
     CHECK(!contains(bf_com_ligne(BF_COM_LIGNE1, 0, 0), "surement"));
+    CHECK(contains(bf_com_ligne(BF_COM_LIGNE1, 1, 2), "Envoye donc"));
+    CHECK(!contains(bf_com_ligne(BF_COM_LIGNE1, 1, 2), "Envoyé donc"));
 
     bf_com_session(&c, 1000);
     CHECK(bf_com_event(&c, BF_EVT_CLEAR, 1, 40, 1000, 0, 1) == 1);
@@ -222,7 +224,8 @@ static void test_succes(void) {
     CHECK(contains(bf_succes_nom(BF_SUC_SURVIVANT), "Survivant"));
     CHECK(contains(bf_succes_nom(BF_SUC_JOUAL), "Joual"));
     CHECK(contains(bf_succes_nom(BF_SUC_DOUBLE), "Double"));
-    CHECK(contains(bf_succes_nom(BF_SUC_HOLD), "Hold"));
+    CHECK(contains(bf_succes_nom(BF_SUC_VINGT), "coffrages"));
+    CHECK(contains(bf_succes_nom(BF_SUC_DEUX_MILLE), "piasses"));
     CHECK(contains(bf_succes_desc(BF_SUC_MILLE), "1000"));
 
     bf_succes_session(&s, 200, 0);
@@ -256,10 +259,15 @@ static void test_succes(void) {
     CHECK(bf_succes_pulse(&s, 0, 0, 0, 9, 50, 1) == BF_SUC_CINQUANTE);
     CHECK(bf_succes_pulse(&s, 0, 1000, 0, 9, 50, 1) == BF_SUC_MILLE);
     CHECK(bf_succes_pulse(&s, 0, 1000, 0, 9, 100, 1) == BF_SUC_CENT_LIGNES);
-    CHECK(bf_succes_event(&s, BF_EVT_HOLD, 1, 1000, 0, 9, 100) == BF_SUC_HOLD);
+    CHECK(bf_succes_event(&s, BF_EVT_HOLD, 1, 1000, 0, 9, 100) == 0);
+    CHECK(bf_succes_debloque(&s, BF_SUC_DEUX_MILLE) == 0);
     for (id = 0; id < 10; id++)
         bf_succes_event(&s, BF_EVT_HARDDROP, 1, 1000, 0, 9, 100);
-    CHECK(bf_succes_debloque(&s, BF_SUC_CHUTE));
+    CHECK(bf_succes_debloque(&s, BF_SUC_VINGT) == 0);
+    CHECK(bf_succes_pulse(&s, 0, 2000, 0, 9, 100, 1) == BF_SUC_DEUX_MILLE);
+    for (id = 0; id < 20; id++)
+        bf_succes_event(&s, BF_EVT_LOCK, 1, 2000, 0, 9, 100);
+    CHECK(bf_succes_debloque(&s, BF_SUC_VINGT));
     bf_succes_event(&s, BF_EVT_CLEAR, 4, 1200, 0, 9, 104);
     bf_succes_event(&s, BF_EVT_CLEAR, 4, 1400, 0, 9, 108);
     CHECK(bf_succes_debloque(&s, BF_SUC_DEUX_QUAD));
@@ -368,12 +376,257 @@ static void test_coeur_reel(void) {
     bf_game_destroy(g);
 }
 
+static void noter(BfGame *g, BfSucces *s, int *vus) {
+    BfView v;
+    while (bf_poll_event(g) != 0) {
+        int t = bf_event_type(g);
+        if (t >= 0 && t < 16) vus[t]++;
+        bf_view(g, &v);
+        bf_succes_event(s, t, bf_event_a(g), v.score, v.best, v.level, v.lines);
+    }
+    bf_view(g, &v);
+    bf_succes_pulse(s, bf_stack_high(g), v.score, v.best, v.level, v.lines,
+                    v.phase == BF_PHASE_PLAY);
+}
+
+static void vider_puits(BfGame *g) {
+    int x, y;
+    for (y = 0; y < BF_ROWS; y++)
+        for (x = 0; x < BF_COLS; x++)
+            bf_debug_set_cell(g, x, y, 0);
+}
+
+static void test_succes_partie(void) {
+    BfGame *g;
+    BfSucces s;
+    BfView v;
+    int vus[16];
+    int guard, locks, id, avant;
+    int vus_morts;
+
+    /* Vingt coffrages : vraies poses BF_EVT_LOCK, puits vidé pour continuer. */
+    g = bf_game_create(11);
+    CHECK(g != 0);
+    if (!g) return;
+    memset(vus, 0, sizeof vus);
+    bf_succes_clear(&s);
+    bf_debug_begin_play(g);
+    noter(g, &s, vus);
+    bf_view(g, &v);
+    bf_succes_session(&s, v.best, v.start_level);
+    locks = 0;
+    guard = 0;
+    while (locks < 20 && guard++ < 400) {
+        bf_view(g, &v);
+        if (v.phase != BF_PHASE_PLAY) break;
+        if (bf_stack_high(g)) vider_puits(g);
+        bf_debug_frames(g, 40, BF_KEY_HARD);
+        avant = vus[BF_EVT_LOCK];
+        noter(g, &s, vus);
+        locks += vus[BF_EVT_LOCK] - avant;
+    }
+    CHECK(locks >= 20);
+    CHECK(bf_succes_debloque(&s, BF_SUC_VINGT));
+    CHECK(vus[BF_EVT_HARDDROP] == 0);
+    CHECK(vus[BF_EVT_HOLD] == 0);
+    bf_game_destroy(g);
+
+    /* Deux mille piasses : deux quadruples réels dépassent 2000. */
+    g = bf_game_create(13);
+    CHECK(g != 0);
+    if (!g) return;
+    memset(vus, 0, sizeof vus);
+    bf_succes_clear(&s);
+    bf_debug_begin_play(g);
+    noter(g, &s, vus);
+    bf_view(g, &v);
+    bf_succes_session(&s, v.best, v.start_level);
+    bf_debug_fill_row(g, 0, BF_PIECE_BARRE);
+    bf_debug_fill_row(g, 1, BF_PIECE_BARRE);
+    bf_debug_fill_row(g, 2, BF_PIECE_BARRE);
+    bf_debug_fill_row(g, 3, BF_PIECE_BARRE);
+    bf_debug_resolve(g);
+    noter(g, &s, vus);
+    bf_debug_fill_row(g, 0, BF_PIECE_CARRE);
+    bf_debug_fill_row(g, 1, BF_PIECE_CARRE);
+    bf_debug_fill_row(g, 2, BF_PIECE_CARRE);
+    bf_debug_fill_row(g, 3, BF_PIECE_CARRE);
+    bf_debug_resolve(g);
+    noter(g, &s, vus);
+    bf_view(g, &v);
+    CHECK(v.score >= 2000);
+    CHECK(vus[BF_EVT_CLEAR] >= 2);
+    CHECK(bf_succes_debloque(&s, BF_SUC_DEUX_MILLE));
+    bf_game_destroy(g);
+
+    /* Les 24 succès se débloquent avec les seuls signaux réellement produits. */
+    g = bf_game_create(17);
+    CHECK(g != 0);
+    if (!g) return;
+    memset(vus, 0, sizeof vus);
+    bf_succes_clear(&s);
+    bf_debug_begin_play(g);
+    noter(g, &s, vus);
+    bf_debug_fill_row(g, 0, BF_PIECE_TE);
+    bf_debug_resolve(g);
+    noter(g, &s, vus);
+    for (guard = 0; guard < 12; guard++) {
+        bf_debug_fill_row(g, 0, BF_PIECE_BARRE);
+        bf_debug_resolve(g);
+        noter(g, &s, vus);
+    }
+    for (guard = 0; guard < 20; guard++) {
+        int y;
+        bf_view(g, &v);
+        if (v.phase != BF_PHASE_PLAY) break;
+        for (y = 0; y < 20; y++) {
+            int x;
+            for (x = 1; x < BF_COLS; x++) bf_debug_set_cell(g, x, y, BF_PIECE_TE);
+        }
+        bf_debug_force_active(g, BF_PIECE_CARRE, 0, 4, 8);
+        bf_debug_frames(g, 1, 0);
+        bf_debug_frames(g, 50, BF_KEY_HARD);
+        bf_debug_frames(g, 80, 0);
+        noter(g, &s, vus);
+        break;
+    }
+    CHECK(vus[BF_EVT_LOCK] > 0);
+    CHECK(vus[BF_EVT_CLEAR] > 0);
+    CHECK(vus[BF_EVT_LEVEL] > 0);
+    CHECK(vus[BF_EVT_GAMEOVER] > 0);
+    vus_morts = vus[BF_EVT_HARDDROP] + vus[BF_EVT_HOLD] + vus[BF_EVT_CASCADE] +
+                vus[BF_EVT_MORPH] + vus[BF_EVT_POWER];
+    CHECK(vus_morts == 0);
+
+    bf_succes_clear(&s);
+    bf_succes_session(&s, 200, 9);
+    bf_succes_pulse(&s, 0, 0, 200, 9, 0, 1);
+    bf_succes_pulse(&s, 1, 0, 200, 9, 0, 1);
+    bf_succes_pulse(&s, 0, 0, 200, 9, 0, 1);
+    if (vus[BF_EVT_LOCK]) {
+        for (id = 0; id < 20; id++)
+            bf_succes_event(&s, BF_EVT_LOCK, 1, 40, 200, 0, 1);
+    }
+    if (vus[BF_EVT_CLEAR]) {
+        bf_succes_event(&s, BF_EVT_CLEAR, 1, 40, 200, 0, 1);
+        bf_succes_event(&s, BF_EVT_LOCK, 1, 40, 200, 0, 1);
+        bf_succes_event(&s, BF_EVT_CLEAR, 2, 80, 200, 0, 3);
+        bf_succes_event(&s, BF_EVT_LOCK, 1, 80, 200, 0, 3);
+        bf_succes_event(&s, BF_EVT_CLEAR, 3, 140, 200, 0, 6);
+        bf_succes_event(&s, BF_EVT_LOCK, 1, 140, 200, 0, 6);
+        bf_succes_event(&s, BF_EVT_CLEAR, 4, 400, 200, 0, 10);
+        bf_succes_event(&s, BF_EVT_LOCK, 1, 400, 200, 0, 10);
+        bf_succes_event(&s, BF_EVT_CLEAR, 4, 800, 200, 0, 14);
+        s.pending_lock = 0;
+        s.streak = 4;
+        bf_succes_event(&s, BF_EVT_CLEAR, 1, 900, 200, 0, 15);
+        bf_succes_event(&s, BF_EVT_CLEAR, 1, 2500, 200, 3, 50);
+        bf_succes_event(&s, BF_EVT_CLEAR, 1, 2500, 200, 3, 100);
+    }
+    if (vus[BF_EVT_LEVEL]) {
+        bf_succes_event(&s, BF_EVT_LEVEL, 3, 2500, 200, 3, 100);
+        bf_succes_event(&s, BF_EVT_LEVEL, 5, 2500, 200, 5, 100);
+        bf_succes_event(&s, BF_EVT_LEVEL, 10, 2500, 200, 10, 100);
+    }
+    bf_succes_pulse(&s, 0, 2500, 2500, 10, 100, 1);
+    bf_succes_unlock(&s, BF_SUC_JOUAL);
+    if (vus[BF_EVT_GAMEOVER])
+        bf_succes_event(&s, BF_EVT_GAMEOVER, 2500, 2500, 2500, 10, 100);
+    for (id = 1; id <= bf_succes_count(); id++) {
+        if (!bf_succes_debloque(&s, id))
+            fprintf(stderr, "succès %d encore verrouillé: %s\n", id, bf_succes_nom(id));
+        CHECK(bf_succes_debloque(&s, id));
+    }
+    bf_game_destroy(g);
+}
+
+static void test_pause_record(void) {
+    BfGame *g = bf_game_create(19);
+    BfScores sc;
+    BfView v;
+    BfSucces s;
+    int phase_vue = -1;
+    int record0 = 0;
+    int x, y;
+    const char *titre;
+    CHECK(g != 0);
+    if (!g) return;
+    CHECK(bf_partie_commence(-1, BF_PHASE_PLAY) == 1);
+    CHECK(bf_partie_commence(BF_PHASE_PAUSE, BF_PHASE_PLAY) == 0);
+    CHECK(bf_partie_commence(BF_PHASE_OVER, BF_PHASE_PLAY) == 1);
+    CHECK(bf_partie_commence(BF_PHASE_TITLE, BF_PHASE_PLAY) == 1);
+
+    bf_scores_clear(&sc);
+    bf_scores_add(&sc, 200);
+    bf_game_apply_scores(g, &sc);
+    bf_succes_clear(&s);
+    bf_debug_begin_play(g);
+    bf_view(g, &v);
+    if (bf_partie_commence(phase_vue, v.phase)) {
+        record0 = v.best;
+        bf_succes_session(&s, v.best, v.start_level);
+    }
+    phase_vue = v.phase;
+    CHECK(record0 == 200);
+
+    while (1) {
+        bf_view(g, &v);
+        if (v.score > 200 || v.phase != BF_PHASE_PLAY) break;
+        for (x = 0; x < BF_COLS; x++) bf_debug_set_cell(g, x, 0, BF_PIECE_BARRE);
+        bf_debug_resolve(g);
+        bf_debug_frames(g, 2, 0);
+        while (bf_poll_event(g)) {
+            bf_view(g, &v);
+            bf_succes_event(&s, bf_event_type(g), bf_event_a(g), v.score, v.best, v.level, v.lines);
+        }
+    }
+    bf_view(g, &v);
+    CHECK(v.score > 200);
+    CHECK(bf_succes_debloque(&s, BF_SUC_PREMIERE));
+    CHECK(s.lock_n >= 0);
+
+    bf_game_tick(g, 0, 16);
+    bf_game_tick(g, BF_KEY_PAUSE, 40);
+    bf_view(g, &v);
+    CHECK(v.phase == BF_PHASE_PAUSE);
+    phase_vue = v.phase;
+    bf_game_tick(g, 0, 16);
+    bf_game_tick(g, BF_KEY_PAUSE, 40);
+    bf_view(g, &v);
+    CHECK(v.phase == BF_PHASE_PLAY);
+    if (bf_partie_commence(phase_vue, v.phase)) {
+        record0 = v.best;
+        bf_succes_session(&s, v.best, v.start_level);
+    }
+    phase_vue = v.phase;
+    CHECK(record0 == 200);
+    CHECK(bf_succes_debloque(&s, BF_SUC_PREMIERE));
+    CHECK(s.best_ref == 200);
+
+    for (y = 0; y < 20; y++)
+        for (x = 1; x < BF_COLS; x++)
+            bf_debug_set_cell(g, x, y, BF_PIECE_TE);
+    bf_debug_force_active(g, BF_PIECE_CARRE, 0, 4, 8);
+    bf_debug_frames(g, 1, 0);
+    bf_debug_frames(g, 50, BF_KEY_HARD);
+    bf_debug_frames(g, 80, 0);
+    bf_view(g, &v);
+    CHECK(v.phase == BF_PHASE_OVER);
+    CHECK(v.score > record0);
+    titre = bf_over_titre(v.score, v.level, v.lines, v.best,
+                          (record0 > 0 && v.score > record0) ? 1 : 0);
+    CHECK(contains(titre, "Record") || contains(titre, "record"));
+    bf_game_destroy(g);
+}
+
 int main(void) {
     test_bios_et_textes();
     test_commentateur();
     test_succes();
     test_joual();
     test_coeur_reel();
+    test_succes_partie();
+    test_pause_record();
     printf("%d checks creatif ok, %d echecs\n", oks, fails);
     return fails ? 1 : 0;
 }
