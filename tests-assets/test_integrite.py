@@ -49,6 +49,11 @@ def main() -> int:
     check("dropin/megascans" in proc.stdout, "slots dropin audités")
     check("story/00_diff.jpg" in proc.stdout, "textures story contrôlées")
     check("macos/music" in proc.stdout, "lot musique optionnel diagnostiqué")
+    check("assets/audio/sfx" in proc.stdout, "pack SFX WAV diagnostiqué")
+    check("hugo_intro_0.mp3" in proc.stdout, "voix hugo_intro_0 présente")
+    check("helene_over_0.mp3" in proc.stdout, "voix helene_over_0 présente")
+    voices = list((ROOT / "macos" / "voices").glob("*.mp3"))
+    check(len(voices) == 53, f"53 MP3 voix (52 + intro_narration), vu {len(voices)}")
 
     strict = subprocess.run([sys.executable, str(SCRIPT), "--strict"], cwd=ROOT, capture_output=True, text=True)
     music_missing = not (ROOT / "macos" / "music").is_dir()

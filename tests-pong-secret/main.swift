@@ -66,8 +66,8 @@ do {
 }
 // 8. Chemin de l'app embarquée.
 do {
-    let base = URL(fileURLWithPath: "/tmp/x/Bloc Fugeur 3D.app/Contents/Resources")
-    verifie(PongEmbarque.url(resources: base)?.path == "/tmp/x/Bloc Fugeur 3D.app/Contents/Resources/Pong3D/Pong 3D.app", "chemin Pong embarqué")
+    let base = URL(fileURLWithPath: "/tmp/x/Bloc Fugère 3D.app/Contents/Resources")
+    verifie(PongEmbarque.url(resources: base)?.path == "/tmp/x/Bloc Fugère 3D.app/Contents/Resources/Pong3D/Pong 3D.app", "chemin Pong embarqué")
     verifie(PongEmbarque.url(resources: nil) == nil, "pas de Resources → nil")
     verifie(!PongEmbarque.existe(resources: base), "app absente détectée")
     if CommandLine.arguments.count > 1 {   // bundle réel passé en argument (vérification post-build)

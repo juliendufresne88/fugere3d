@@ -1,4 +1,4 @@
-/* Tetris Guiliam — mode caché de Bloc-Fugeur 3D (Crackheads Productions).
+/* Tetris Gilligan — mode caché de Bloc Fugère 3D (Krackhead Productions).
    Jalon A : trou noir qui avale l'écran → bouclier Jell-O → fanfare + pets → grille de l'île. */
 import AVFoundation
 import AppKit
@@ -200,7 +200,7 @@ final class GilliganView: NSView, TgPauseAccroche {
     var firedSmall = false
     var shake: CGFloat = 0
     var revealStart: Double = GilliganView.tReveal
-    /* Sauvegarde du mode caché : record + 10 meilleurs scores Tetris Guiliam, même format que scores.txt
+    /* Sauvegarde du mode caché : record + 10 meilleurs scores Tetris Gilligan, même format que scores.txt
        (bf_scores_*), dans ~/Library/Application Support/Bloc-Fugeur3D-Gilligan/gilligan-scores.txt */
     var bestScore = 0
     var scoreRecorded = false
@@ -710,8 +710,8 @@ final class GilliganView: NSView, TgPauseAccroche {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { tick() }
             }
         }
-        logStage("grille Tetris Guiliam (partie)")
-        say(5, "Capitaine ! On est sur l'île de Tetris Guiliam !", 3.5)
+        logStage("grille Tetris Gilligan (partie)")
+        say(5, "Capitaine ! On est sur l'île de Tetris Gilligan !", 3.5)
     }
 
     /// Démo de vérification : quelques rangées trouées pour montrer le Jell-O.
@@ -941,7 +941,7 @@ final class GilliganView: NSView, TgPauseAccroche {
                 return
             }
         }
-        if k == 53 { /* Échap : retour à Bloc-Fugeur 3D (passe par appliquerAction pour l'accroche pause) */
+        if k == 53 { /* Échap : retour à Bloc Fugère 3D (passe par appliquerAction pour l'accroche pause) */
             tgLog("sortie du mode caché (Échap)")
             appliquerAction(.exitMode)
             return
@@ -1947,8 +1947,8 @@ final class GilliganView: NSView, TgPauseAccroche {
         ctx.setFillColor(tgColor(0.05, 0.2, 0.3, 0.78))
         ctx.addPath(CGPath(roundedRect: panel, cornerWidth: 14, cornerHeight: 14, transform: nil)); ctx.fillPath()
         tgText("TETRIS", CGPoint(x: panel.midX, y: panel.minY + cs * 0.9), size: cs * 1.05, color: NSColor(calibratedRed: 1, green: 0.8, blue: 0.2, alpha: 1))
-        tgText("GUILIAM", CGPoint(x: panel.midX, y: panel.minY + cs * 2.0), size: cs * 0.95, color: NSColor(calibratedRed: 0.3, green: 1, blue: 0.85, alpha: 1))
-        tgText("Crackheads Productions", CGPoint(x: panel.midX, y: panel.minY + cs * 2.9), size: cs * 0.36, color: .white, bold: false)
+        tgText("GILLIGAN", CGPoint(x: panel.midX, y: panel.minY + cs * 2.0), size: cs * 0.95, color: NSColor(calibratedRed: 0.3, green: 1, blue: 0.85, alpha: 1))
+        tgText("Krackhead Productions", CGPoint(x: panel.midX, y: panel.minY + cs * 2.9), size: cs * 0.36, color: .white, bold: false)
         let rows: [(String, String)] = [(GilliganTextes.hudScore, String(format: "%06d", Int(game.score))), (GilliganTextes.hudRecord, String(format: "%06d", max(bestScore, Int(game.score)))), (GilliganTextes.hudNiveau, "\(game.level)"), (GilliganTextes.hudLignes, "\(game.lines)"), (GilliganTextes.hudJello, "\(game.jello_locked) (trous \(game.jello_filled_total))")]
         for (i, r) in rows.enumerated() {
             let y = panel.minY + cs * (4.0 + CGFloat(i) * 1.25)
@@ -1966,7 +1966,7 @@ final class GilliganView: NSView, TgPauseAccroche {
             let r = CGRect(x: np.midX + CGFloat(nc[i * 2]) * cs * 0.8 - cs * 0.4, y: np.minY + cs * 2.2 - CGFloat(nc[i * 2 + 1]) * cs * 0.8, width: cs * 0.8, height: cs * 0.8)
             drawCell(ctx, r, game.next_jello != 0 ? Int(TG_JELLO) : Int(game.next), t: t)
         }
-        let help = ["← → déplacer   ↓ descendre", "X / ↑ tourner   Z anti-horaire", "Espace chute rapide   P pause", "M musique   Échap retour Bloc-Fugeur"]
+        let help = ["← → déplacer   ↓ descendre", "X / ↑ tourner   Z anti-horaire", "Espace chute rapide   P pause", "M musique   Échap retour Bloc Fugère"]
         for (i, h) in help.enumerated() {
             tgText(h, CGPoint(x: rx, y: np.maxY + cs * (0.6 + CGFloat(i) * 0.6)), size: cs * 0.36, color: .white, bold: false, center: false)
         }

@@ -136,7 +136,7 @@ static void mouth(Ink *k, int x, int y, const BfFaceMood *m, uint32_t lip) {
     if (h >= 3) R(k, x + 1, y + 1, w - 2, h - 2, 0x4A2030u, -2);
 }
 
-/* Visage commun Poudy / Fugeur (Hugo, et Owen son père) :
+/* Visage commun Poudy / Fugère (Hugo, et Owen son père) :
  * même structure, yeux bleu-gris, fine moustache, air un peu sonné. */
 static void poudy_face(Ink *k, const BfFaceMood *m) {
     uint32_t skin = 0xE8C0A4u, shade = 0xC99478u, shine = 0xF0D2B8u;
@@ -1019,7 +1019,7 @@ static int emit_blob(BfArtQuad *out, int n, int cap, float cx, float cy, float r
     return emit(out, n, cap, px, py, r, g, b, a);
 }
 
-/* Vomi (vert Jell-O déjà au jeu) et flaque brune (mêmes bruns que la flaque Guiliam),
+/* Vomi (vert Jell-O déjà au jeu) et flaque brune (mêmes bruns que la flaque Gilligan),
    traînée derrière les figurines qui tombent sans fin. */
 static int emit_menu_mess(BfArtQuad *out, int n, int cap, float cx, float cy, float fh, float vox,
                           float t, unsigned e) {

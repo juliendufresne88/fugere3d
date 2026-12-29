@@ -4,20 +4,19 @@
 #include <stdint.h>
 
 /* Atlas Liberation Sans (police approuvée du port Windows). */
-#define BF_WIN_FONT_ATLAS 512
-#define BF_WIN_FONT_CELL 32
-
 int bf_win_font_init(void);
 void bf_win_font_shutdown(void);
 int bf_win_font_ready(void);
-const unsigned char *bf_win_font_pixels(void);
 
-/* Blanc opaque dans le coin de l'atlas, pour les aplats HUD. */
-void bf_win_font_white_uv(float *u, float *v);
+int bf_win_font_atlas_w(void);
+int bf_win_font_atlas_h(void);
+const uint8_t *bf_win_font_atlas_rgba(void);
 
-/* Métriques d'un glyphe à la taille de rastérisation (BF_WIN_FONT_CELL). */
-int bf_win_font_glyph(uint32_t cp, float *u0, float *v0, float *u1, float *v1,
-                      float *advance, float *bearing_x, float *bearing_y,
-                      float *gw, float *gh);
+/* Échelle 1 = 13 px. Renvoie 0 si le glyphe manque. */
+int bf_win_font_glyph(uint32_t cp, float scale,
+                      float *xoff, float *yoff, float *w, float *h,
+                      float *advance, float *u0, float *v0, float *u1, float *v1);
+float bf_win_font_width(const char *utf8, float scale);
+float bf_win_font_ascent(float scale);
 
 #endif

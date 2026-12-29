@@ -1,0 +1,33 @@
+# PKGBUILD utilisateur pour CachyOS / Arch. Ne pas lancer en root.
+pkgname=bloc-fugeur-3d
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Bloc Fugère 3D, Pong 3D, Nibbles 3D et Tetris Gilligan — Krackhead Productions"
+arch=('x86_64')
+license=('custom')
+depends=('sdl2-compat' 'mesa' 'libglvnd')
+makedepends=('gcc' 'make' 'pkgconf')
+options=('!debug')
+source=()
+sha256sums=()
+
+build() {
+    cd "$startdir"
+    ./build-linux.sh
+}
+
+package() {
+    cd "$startdir"
+    install -d "$pkgdir/usr/bin" "$pkgdir/usr/share/krackhead-productions/fonts" \
+        "$pkgdir/usr/share/applications" "$pkgdir/usr/share/icons/hicolor/1024x1024/apps"
+    install -m755 build/bloc-fugeur-3d build/pong-3d build/nibbles-3d build/tetris-gilligan "$pkgdir/usr/bin/"
+    install -m644 fonts/LiberationSans-Regular.ttf fonts/LiberationSans-Bold.ttf fonts/OFL.txt \
+        "$pkgdir/usr/share/krackhead-productions/fonts/"
+    install -m644 icons/icone-blocfugeur-1024.png "$pkgdir/usr/share/icons/hicolor/1024x1024/apps/bloc-fugeur-3d.png"
+    install -m644 icons/icone-pong-1024.png "$pkgdir/usr/share/icons/hicolor/1024x1024/apps/pong-3d.png"
+    install -m644 icons/icone-nibbles-1024.png "$pkgdir/usr/share/icons/hicolor/1024x1024/apps/nibbles-3d.png"
+    install -m644 icons/icone-gilligan-1024.png "$pkgdir/usr/share/icons/hicolor/1024x1024/apps/tetris-gilligan.png"
+    install -m644 desktop/bloc-fugeur-3d.desktop desktop/pong-3d.desktop \
+        desktop/nibbles-3d.desktop desktop/tetris-gilligan.desktop \
+        "$pkgdir/usr/share/applications/"
+}

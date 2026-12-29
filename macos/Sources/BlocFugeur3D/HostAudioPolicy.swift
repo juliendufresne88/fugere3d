@@ -35,7 +35,7 @@ enum VolumeCursor {
     }
 }
 
-/// Volume passé à Tetris Guiliam à l'entrée. Pas de plancher : 0 reste 0.
+/// Volume passé à Tetris Gilligan à l'entrée. Pas de plancher : 0 reste 0.
 enum GilliganEntry {
     static func volume(from host: Float) -> Float { VolumeCursor.clamp(host) }
 }

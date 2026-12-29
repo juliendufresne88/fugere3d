@@ -22,7 +22,7 @@ struct IceShard {
     var transparent: Bool
 }
 
-/// Intro en code : carton « Crackheads Productions », puis titre « Bloc-Fugeur 3D »
+/// Intro en code : carton « Krackhead Productions », puis titre « Bloc Fugère 3D »
 /// en blocs de glace qui tombent, s'assemblent, puis tournent autour de l'axe X
 /// horizontal (gauche-droite). Une seule note de guitare électrique à l'assemblage.
 /// Aucune rotation autour de l'axe vertical Y pour le titre.
@@ -65,8 +65,8 @@ final class IceIntroController {
         elapsed = 0
         active = true
         guitarPlayed = false
-        creditShards = planLines(["Crackheads", "Productions"], worldW: 13.6, worldH: 6.2)
-        titleShards = planLines(["Bloc-Fugeur", "3D"], worldW: 20.8, worldH: 7.4)
+        creditShards = planLines(["Krackhead", "Productions"], worldW: 13.6, worldH: 6.2, credit: true)
+        titleShards = planLines(["Bloc Fugère", "3D"], worldW: 20.8, worldH: 7.4)
         loadGuitar()
     }
 
@@ -160,7 +160,7 @@ final class IceIntroController {
         return out
     }
 
-    private func planLines(_ lines: [String], worldW: Float, worldH: Float) -> [PlannedShard] {
+    private func planLines(_ lines: [String], worldW: Float, worldH: Float, credit: Bool = false) -> [PlannedShard] {
         let pw = 720
         let ph = 240
         var bitmap = [UInt8](repeating: 0, count: pw * ph)
@@ -215,7 +215,12 @@ final class IceIntroController {
         if !ok { return [] }
 
         var planned: [PlannedShard] = []
+        /* Carton crédit : un cube plus petit par échantillon, peu de jitter et
+           de rotation, contraste plus clair — même lisibilité que Windows/Linux. */
         let step = 2
+        let jitter: Float = credit ? 0.035 : 0.16
+        let spin: Float = credit ? 0.18 : 0.7
+        let zJitter: Float = credit ? 0.08 : 0.22
         for y in stride(from: 0, to: ph, by: step) {
             for x in stride(from: 0, to: pw, by: step) {
                 let v = bitmap[y * pw + x]
@@ -223,35 +228,39 @@ final class IceIntroController {
                 let u = (Float(x) / Float(pw - 1) - 0.5) * worldW
                 let w = (0.5 - Float(y) / Float(ph - 1)) * worldH
                 let seed = UInt32(x * 131 + y * 17 + Int(v) * 9 + planned.count * 3)
-                let bits = 2 + Int(hash01(seed) * 1.7)
+                let bits = credit ? 1 : 2 + Int(hash01(seed) * 1.7)
                 for k in 0..<bits {
                     let s2 = seed &+ UInt32(k * 97)
-                    let jx = (hash01(s2) - 0.5) * 0.16
-                    let jy = (hash01(s2 &+ 3) - 0.5) * 0.16
-                    let jz = (hash01(s2 &+ 7) - 0.5) * 0.22
+                    let jx = (hash01(s2) - 0.5) * jitter
+                    let jy = (hash01(s2 &+ 3) - 0.5) * jitter
+                    let jz = (hash01(s2 &+ 7) - 0.5) * zJitter
                     let edge = hash01(s2 &+ 11)
-                    let sz = 0.11 + edge * 0.16
+                    let sz = credit ? (0.048 + edge * 0.028) : (0.11 + edge * 0.16)
                     let icy = SIMD3<Float>(
-                        0.72 + hash01(s2 &+ 13) * 0.26,
-                        0.90 + hash01(s2 &+ 17) * 0.10,
-                        0.98
+                        credit ? 0.90 + hash01(s2 &+ 13) * 0.10 : 0.72 + hash01(s2 &+ 13) * 0.26,
+                        credit ? 0.95 + hash01(s2 &+ 17) * 0.05 : 0.90 + hash01(s2 &+ 17) * 0.10,
+                        credit ? 1.0 : 0.98
                     )
-                    let frost = hash01(s2 &+ 19) < 0.22
+                    let frost = !credit && hash01(s2 &+ 19) < 0.22
                     let rgb: SIMD3<Float> = frost ? SIMD3(0.93, 0.97, 1.0) : icy
                     let trans = hash01(s2 &+ 23) > 0.38
                     let delay = 0.04 * abs(u) / max(worldW, 1) + hash01(s2 &+ 29) * 0.38
+                    let scaleXY: Float = credit ? 0.28 : 0.8
+                    let scaleBase: Float = credit ? 0.82 : 0.7
+                    let scaleZ: Float = credit ? 0.30 : 0.8
+                    let scaleZBase: Float = credit ? 0.70 : 0.7
                     planned.append(PlannedShard(
                         tx: u + jx,
                         ty: w + jy,
                         tz: jz,
                         drop: 7.5 + hash01(s2 &+ 31) * 5.5,
                         delay: delay,
-                        lrx: (hash01(s2 &+ 37) - 0.5) * 0.7,
-                        lry: (hash01(s2 &+ 41) - 0.5) * 0.7,
-                        lrz: (hash01(s2 &+ 43) - 0.5) * 0.7,
-                        sx: sz * (0.7 + hash01(s2 &+ 47) * 0.8),
-                        sy: sz * (0.7 + hash01(s2 &+ 53) * 0.8),
-                        sz: sz * (0.7 + hash01(s2 &+ 59) * 0.8),
+                        lrx: (hash01(s2 &+ 37) - 0.5) * spin,
+                        lry: (hash01(s2 &+ 41) - 0.5) * spin,
+                        lrz: (hash01(s2 &+ 43) - 0.5) * spin,
+                        sx: sz * (scaleBase + hash01(s2 &+ 47) * scaleXY),
+                        sy: sz * (scaleBase + hash01(s2 &+ 53) * scaleXY),
+                        sz: sz * (scaleZBase + hash01(s2 &+ 59) * scaleZ),
                         rgb: rgb,
                         rough: trans ? 0.10 + hash01(s2 &+ 61) * 0.16 : 0.18 + hash01(s2 &+ 61) * 0.22,
                         metal: 0.02 + hash01(s2 &+ 67) * 0.08,

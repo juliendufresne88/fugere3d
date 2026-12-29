@@ -56,6 +56,10 @@ typedef struct BfChantier {
 int bf_chantier_level_count(void);
 const char *bf_chantier_level_name(int level);
 const char *bf_chantier_level_blurb(int level);
+const char *bf_chantier_level_consigne(int level);
+const char *bf_chantier_regles(void);
+const char *bf_chantier_commandes_clavier(void);
+const char *bf_chantier_commandes_manette(void);
 int bf_chantier_level_objective(int level);
 int bf_chantier_level_goal(int level);
 int bf_chantier_level_start(int level);

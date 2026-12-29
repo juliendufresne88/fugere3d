@@ -202,6 +202,7 @@ final class GameView: MTKView {
     var renderer: MetalRenderer!
     var audio: SpeakerAudio!
     var speech: FrenchSpeech!
+    var sfx: BfSfxPlayer!
     var music = MusicBus()
     var introHold = false
     var iceIntro: IceIntroController?
@@ -242,7 +243,7 @@ final class GameView: MTKView {
     var lastUI = InterfaceModel()
     let chantier = ChantierHost()
     private var voiceWasOn = true
-    /* Tetris Guiliam : code secret (6 × musique) et vue du mode caché */
+    /* Tetris Gilligan : code secret (6 × musique) et vue du mode caché */
     var secret = TgSecret()
     /* Secret caché : 5 clics souris consécutifs sur VOIX (fenêtre 0,8 s) lancent Pong 3D embarqué. */
     var pongVoice = PongVoiceSecret()
@@ -273,6 +274,7 @@ final class GameView: MTKView {
         fileMusic?.update(game: game, gainTrim: music.audibleTrim)
         audio = SpeakerAudio(game: game, music: music)
         speech = FrenchSpeech()
+        sfx = BfSfxPlayer()
         lastTime = CACurrentMediaTime()
         loadBfOptions()
         chantier.bind(optionsPath: bfOptionsPath())
@@ -678,7 +680,7 @@ final class GameView: MTKView {
     }
 
     func handlePointer(_ event: NSEvent, moving: Bool) {
-        if gilligan != nil { return } /* Guiliam gère sa propre souris (survol, curseur) */
+        if gilligan != nil { return } /* Gilligan gère sa propre souris (survol, curseur) */
         guard let p = pixel(event) else { return }
         applyPointer(p, moving: moving)
     }
@@ -914,6 +916,8 @@ final class GameView: MTKView {
     func fire(_ id: String) {
         if chantier.handleFire(id, game: game) { return }
         if id != "voice" { pongVoice.casser() }
+        let confirm = id == "play" || id == "options" || id == "music" || id.hasPrefix("style-")
+        sfx?.noteMenu(volume: min(1, max(0, settings.volume)), confirm: confirm)
         if id.hasPrefix("lvl-"), let n = Int(id.dropFirst(4)) {
             settings.startLevel = n
             levels.apply(startLevel: n, game: game)
@@ -1025,7 +1029,7 @@ final class GameView: MTKView {
         if gilligan == nil { pollerManetteMusique() }
         else { padHeld = 0 }
         if gilligan != nil {
-            /* Tetris Guiliam couvre tout l'écran : on ne fait plus tourner le jeu hôte derrière. */
+            /* Tetris Gilligan couvre tout l'écran : on ne fait plus tourner le jeu hôte derrière. */
             if hostAudioHold != .gilligan { suspendHostAudio(for: .gilligan) }
             else { keepHostAudioSilent() }
             captureHostSnapshotIfNeeded()
@@ -1072,9 +1076,10 @@ final class GameView: MTKView {
             fpsStamp = now
         }
         let phaseBefore = lastPhase
+        var tickKeys: UInt32 = 0
         if !chantier.frozen {
-            let keys = chantier.selectOpen ? 0 : mask()
-            bf_game_tick(game, keys, Int32(dt * 1000))
+            tickKeys = chantier.selectOpen ? 0 : mask()
+            bf_game_tick(game, tickKeys, Int32(dt * 1000))
         }
         pulse = 0
         if bf_game_wants_quit(game) != 0 {
@@ -1088,10 +1093,19 @@ final class GameView: MTKView {
         if snap.phase == BF_PHASE_TITLE, Int(snap.startLevel) != settings.startLevel {
             settings.startLevel = Int(snap.startLevel)
         }
+        let sfxGain = min(1, max(0, settings.volume))
+        let sfxMuted = iceIntro?.active == true || hostAudioHold != .none || snap.phase == BF_PHASE_PAUSE
+        if !sfxMuted {
+            sfx.noteKeys(phase: snap.phase, keys: tickKeys, volume: sfxGain)
+        }
+        sfx.notePhase(snap.phase, volume: sfxGain)
         while bf_poll_event(game) != 0 {
             let type = bf_event_type(game)
             faces.note(type: type, a: bf_event_a(game), now: snap.time)
             creatifEvenement(game: game, type: type)
+            if !sfxMuted {
+                sfx.handleEvent(game: game, volume: sfxGain)
+            }
             if type == BF_EVT_CLEAR {
                 let n = Int(bf_event_cell_count(game))
                 for i in 0..<n {
@@ -1240,7 +1254,7 @@ final class GameView: MTKView {
         cursor()
     }
 
-    /* ---------- Tetris Guiliam : code secret et entrée dans le mode caché ---------- */
+    /* ---------- Tetris Gilligan : code secret et entrée dans le mode caché ---------- */
 
     func toggleMusicOnly() {
         settings.musicOn.toggle()
@@ -1249,7 +1263,7 @@ final class GameView: MTKView {
     }
 
     /// △/Y sur le jeu principal : même chemin que la touche M (bascule + secret 6×MUSIQUE).
-    /// Le reste de la manette ne fait que la navigation de Bloc-Fugeur ; Gilligan
+    /// Le reste de la manette ne fait que la navigation de Bloc Fugère ; Gilligan
     /// garde son propre poller tant que sa vue est à l'écran.
     func pollerManetteMusique() {
         MacManetteBlocHote.preparerDecouverte()
@@ -1316,6 +1330,8 @@ final class GameView: MTKView {
             MacManetteBlocRuntime.etat.relacher()
             return
         }
+
+        if pollerManetteChantier(pad) { return }
 
         let snapPad = MacManetteBlocHote.lire(pad)
         let phase = lastPhase
@@ -1468,12 +1484,12 @@ final class GameView: MTKView {
     /// Déclenché sur le 6e appui consécutif, dans le même événement d'entrée.
     func enterGilligan(source: Int32) {
         guard gilligan == nil else { return }
-        tgLog("DÉCLENCHEMENT Tetris Guiliam (6e appui \(source == Int32(TG_SRC_KEY) ? "clavier" : "souris"))")
+        tgLog("DÉCLENCHEMENT Tetris Gilligan (6e appui \(source == Int32(TG_SRC_KEY) ? "clavier" : "souris"))")
         if lastPhase == BF_PHASE_PLAY { bf_game_click(game, Int32(BF_HIT_PAUSE)) }
         held.removeAll()
         pulses.removeAll()
         speech.stop()
-        /* Avant les sons de Guiliam : la musique hôte s'arrête dans cet appel, pas à l'image suivante. */
+        /* Avant les sons de Gilligan : la musique hôte s'arrête dans cet appel, pas à l'image suivante. */
         suspendHostAudio(for: .gilligan)
         let gv = GilliganView(frame: bounds)
         gv.autoresizingMask = [.width, .height]
@@ -1570,7 +1586,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
             backing: .buffered,
             defer: false
         )
-        window.title = stagingCapture ? "Bloc Fugeur 3D Staging" : "Bloc Fugeur 3D - Guiliam"
+        window.title = stagingCapture ? "Bloc Fugère 3D Staging" : "Bloc Fugère 3D - Gilligan"
         window.contentView = view
         window.minSize = NSSize(width: 960, height: 640)
         window.collectionBehavior = stagingCapture ? [.ignoresCycle, .stationary, .transient] : [.canJoinAllSpaces, .fullScreenNone]
@@ -1603,11 +1619,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
             installLanceurObserver()
             let startMode = ProcessInfo.processInfo.environment["TG_START"]?.lowercased()
             if startMode == "guiliam" || startMode == "gilligan" {
-                /* Entrée directe dans Tetris Guiliam, sans simuler 6 appuis M :
+                /* Entrée directe dans Tetris Gilligan, sans simuler 6 appuis M :
                    la simulation peut être cassée par un clic (ex. VOIX) et ouvrir Pong 3D à la place, ce qui saute l'intro. */
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
                     guard let view = self?.view, view.gilligan == nil else { return }
-                    tgLog("lancement direct Tetris Guiliam (TG_START=\(startMode ?? ""))")
+                    tgLog("lancement direct Tetris Gilligan (TG_START=\(startMode ?? ""))")
                     view.enterGilligan(source: Int32(TG_SRC_KEY))
                 }
             } else if let mode = ProcessInfo.processInfo.environment["TG_AUTOTEST"], !mode.isEmpty {
@@ -1729,6 +1745,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
         let ice = IceIntroController()
         view.iceIntro = ice
         view.renderer.iceIntro = ice
+        view.sfx?.play("commun/intro_cinematique_impact", volume: min(1, max(0, view.settings.volume)))
         ice.start { [weak self] in
             guard let self else { return }
             self.view.iceIntro = nil
@@ -1893,7 +1910,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
     func presentMetalError() {
         let alert = NSAlert()
         alert.messageText = "Metal indisponible"
-        alert.informativeText = "Bloc Fugeur 3D dessine avec Metal. Cette machine n'a pas de périphérique Metal."
+        alert.informativeText = "Bloc Fugère 3D dessine avec Metal. Cette machine n'a pas de périphérique Metal."
         alert.runModal()
         NSApp.terminate(nil)
     }
@@ -1956,7 +1973,7 @@ enum BlocFugeurMain {
         let appItem = NSMenuItem()
         menu.addItem(appItem)
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "Quitter Bloc Fugeur 3D", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Quitter Bloc Fugère 3D", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
         app.mainMenu = menu
         app.setActivationPolicy(.regular)

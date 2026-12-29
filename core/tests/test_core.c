@@ -78,7 +78,7 @@ static void test_strings(void) {
     CHECK(bf_quip_count(BF_CHAR_SAM) == 6);
     CHECK(bf_face_count(BF_CHAR_HUGO) == 4);
     CHECK(bf_face_count(BF_CHAR_SAM) == 4);
-    CHECK(contains(bf_ui(BF_UI_TITLE), "Bloc-Fugeur 3D"));
+    CHECK(contains(bf_ui(BF_UI_TITLE), "Bloc Fugère 3D"));
     CHECK(strcmp(bf_mode_name(BF_MODE_MORPHOMANIE), bf_mode_name(BF_MODE_TEMPETE)) != 0);
     for (i = 0; i < n; i++) {
         const char *s = bf_script_line(i);
@@ -954,8 +954,8 @@ static void test_title_art(void) {
     }
     CHECK(bf_title_art(1.0f, NULL, 50) == 0);
     CHECK(bf_title_art(1.0f, a, 0) == 0);
-    /* Le titre officiel s'écrit Fugeur, sans accent. */
-    CHECK(contains(bf_ui(BF_UI_TITLE), "Bloc-Fugeur 3D"));
+    /* Le titre officiel s'écrit Fugère, avec l'accent grave. */
+    CHECK(contains(bf_ui(BF_UI_TITLE), "Bloc Fugère 3D"));
 }
 
 static void test_portraits(void) {
@@ -996,7 +996,7 @@ static void test_portraits(void) {
             const BfCharBio *bio = bf_char_bio(BF_CHAR_HUGO);
             CHECK(bio != 0);
             CHECK(contains(bio->full_name, "Hugo Poudy"));
-            CHECK(!contains(bio->full_name, "Fugeur"));
+            CHECK(!contains(bio->full_name, "Fugère"));
             CHECK(contains(bio->name_big, "POUDY"));
             CHECK(bio->title == 0 || bio->title[0] == 0);
             CHECK(bio->line_n == 4);
@@ -1011,18 +1011,18 @@ static void test_portraits(void) {
             CHECK(contains(bf_speech_line(BF_CHAR_HUGO, BF_SPEECH_INTRO, 0), "Vanier"));
             CHECK(contains(bf_speech_line(BF_CHAR_HUGO, BF_SPEECH_INTRO, 2), "portrait"));
             CHECK(!contains(bf_speech_line(BF_CHAR_HUGO, BF_SPEECH_INTRO, 2), "le Port"));
-            CHECK(!contains(bf_speech_line(BF_CHAR_HUGO, BF_SPEECH_INTRO, 0), "Poudy Fugeur"));
+            CHECK(!contains(bf_speech_line(BF_CHAR_HUGO, BF_SPEECH_INTRO, 0), "Poudy Fugère"));
             bio = bf_char_bio(BF_CHAR_SAM);
             CHECK(bio != 0);
-            CHECK(strcmp(bio->full_name, "Sam le Toucan Fugeur, alias Julien") == 0);
-            CHECK(strcmp(bio->name_big, "Sam le Toucan Fugeur, alias Julien") == 0);
+            CHECK(strcmp(bio->full_name, "Sam le Toucan Fugère, alias Julien") == 0);
+            CHECK(strcmp(bio->name_big, "Sam le Toucan Fugère, alias Julien") == 0);
             CHECK(bio->title == 0 || bio->title[0] == 0);
             CHECK(bio->line_n == 3);
             CHECK(contains(bio->lines[0], "Vanier") && contains(bio->lines[1], "gaz") && contains(bio->lines[2], "toucan"));
             CHECK(!contains(bio->lines[0], "pompiste") && !contains(bio->lines[1], "vélos") && !contains(bio->lines[2], "garage"));
-            CHECK(strcmp(bf_character_name(BF_CHAR_SAM), "Sam le Toucan Fugeur, alias Julien") == 0);
-            CHECK(strcmp(bf_character_name(BF_CHAR_MAXIME), "Maxime Fugeur") == 0);
-            CHECK(strcmp(bf_char_bio(BF_CHAR_MAXIME)->full_name, "Maxime Fugeur") == 0);
+            CHECK(strcmp(bf_character_name(BF_CHAR_SAM), "Sam le Toucan Fugère, alias Julien") == 0);
+            CHECK(strcmp(bf_character_name(BF_CHAR_MAXIME), "Maxime Fugère") == 0);
+            CHECK(strcmp(bf_char_bio(BF_CHAR_MAXIME)->full_name, "Maxime Fugère") == 0);
             CHECK(bf_char_bio(BF_CHAR_MAXIME)->line_n == 3);
             CHECK(contains(bf_char_bio(BF_CHAR_MAXIME)->lines[0], "Honda Prelude"));
             CHECK(strcmp(bf_character_name(BF_CHAR_HELENE), "Hélène Latra") == 0);

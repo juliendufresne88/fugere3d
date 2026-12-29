@@ -1,5 +1,5 @@
 /*
- * Bloc Fugeur 3D — cœur portable.
+ * Bloc Fugère 3D — cœur portable.
  * Même règles, mêmes textes, même musique, mêmes maillages pour
  * la version macOS (Swift + Metal) et la version Windows (D3D11 + CUDA).
  *

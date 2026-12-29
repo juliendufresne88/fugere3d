@@ -14,7 +14,7 @@
       "sous_titre": [
         "Avec le Jell-O anti-trou noir",
         "Naufragés sur l'île des blocs",
-        "Un mode caché de Bloc-Fugeur 3D"
+        "Un mode caché de Bloc Fugère 3D"
       ],
       "recommandation": "slogan[0] + sous_titre[0]"
     }
@@ -88,6 +88,6 @@
     "Espace : chute rapide.",
     "X ou ↑ tourne, Z à l'envers.",
     "P : pause. M : musique.",
-    "Échap : retour à Bloc-Fugeur 3D."
+    "Échap : retour à Bloc Fugère 3D."
   ]
 }

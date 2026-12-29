@@ -2,14 +2,14 @@
   "version": 1,
   "langue": "fr-CA",
   "max_caracteres": 32,
-  "note": "Fusion des crédits de repliques.json (Monsieur Bonheur) et de TgInterfaceTypes.swift (Priorités du jour). Rôles tirés des fichiers du projet ; aucune autre vraie personne. « Crackheads Productions » repris tel quel (décision de Julien).",
+  "note": "Fusion des crédits de repliques.json (Monsieur Bonheur) et de TgInterfaceTypes.swift (Priorités du jour). Rôles tirés des fichiers du projet ; aucune autre vraie personne. « Krackhead Productions » repris tel quel (décision de Julien).",
   "sections": [
     {
       "titre": "Titre",
       "lignes": [
-        "TETRIS GUILIAM 3D",
-        "Un mode caché de Bloc-Fugeur 3D",
-        "Crackheads Productions"
+        "TETRIS GILLIGAN 3D",
+        "Un mode caché de Bloc Fugère 3D",
+        "Krackhead Productions"
       ],
       "source": "GilliganMode.swift (HUD), TgInterfaceTypes.swift (Jeu, Studio)"
     },
@@ -228,9 +228,9 @@
     }
   ],
   "lignes": [
-    "TETRIS GUILIAM 3D",
-    "Un mode caché de Bloc-Fugeur 3D",
-    "Crackheads Productions",
+    "TETRIS GILLIGAN 3D",
+    "Un mode caché de Bloc Fugère 3D",
+    "Krackhead Productions",
     "",
     "Général en chef — Maître de tout",
     "Idée originale : Julien Dufresne",

@@ -1,0 +1,19 @@
+Pong 3D — client Linux natif
+===========================
+
+Krackhead Productions.
+
+Ce dossier compile un Pong 3D autonome pour Linux x86_64 (CachyOS, Arch, Wayland ou X11).
+Le cœur C vient de juliendufresne88/pong3d. Le client est SDL2 + OpenGL 3.3, sans cmake.
+
+Compiler :
+  make -C linux/pong3d
+
+Lancer :
+  linux/pong3d/build/pong-3d
+
+Paquets Arch / CachyOS :
+  gcc make pkgconf sdl2-compat mesa libglvnd wayland
+
+Contrôles : menu du jeu (ZQSD / WASD, flèches, Entrée, Échap, P).
+F2 qualité, F3 FPS, F11 plein écran, T tournoi au menu.

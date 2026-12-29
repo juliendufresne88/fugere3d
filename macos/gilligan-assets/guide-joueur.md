@@ -1,12 +1,12 @@
-# Tetris Guiliam 3D — Le guide du naufragé
+# Tetris Gilligan 3D — Le guide du naufragé
 
 *Par Monsieur Bonheur, pour Julien pis toute la gang de l'île.*
 
-Bienvenue à bord, matelot ! Tetris Guiliam 3D, c'est le mode caché de **Bloc-Fugeur 3D**. Une petite croisière de trois heures qui finit, comme de raison, sur une île pleine de blocs.
+Bienvenue à bord, matelot ! Tetris Gilligan 3D, c'est le mode caché de **Bloc Fugère 3D**. Une petite croisière de trois heures qui finit, comme de raison, sur une île pleine de blocs.
 
 ## Comment trouver le mode caché
 
-Le secret, c'est la **musique**. Appuie **6 fois de suite** sur MUSIQUE dans Bloc-Fugeur 3D :
+Le secret, c'est la **musique**. Appuie **6 fois de suite** sur MUSIQUE dans Bloc Fugère 3D :
 
 - avec la **touche M**, quand aucun panneau n'est ouvert ou dans les Options ;
 - ou en **cliquant sur le bouton Musique** ;
@@ -19,7 +19,7 @@ Les règles du secret, tirées du code :
 - N'importe quelle autre touche ou un autre clic casse la série.
 - Garder M enfoncé ne compte pas : il faut 6 vrais appuis.
 - Chaque appui allume ou éteint la musique. Après 6 appuis, elle revient comme avant. C'est normal, c'est le code qui se tape !
-- Si une partie de Bloc-Fugeur roulait, elle est mise en pause avant le départ pour l'île.
+- Si une partie de Bloc Fugère roulait, elle est mise en pause avant le départ pour l'île.
 
 Au 6ᵉ appui : trou noir, bouclier de Jell-O, quelques… bruits de bedaine, puis un fondu en blocs. Après, le globe, l'arrivée sur l'île et l'histoire de Sam. Tu veux sauter l'intro ? **Entrée**, ou un clic.
 
@@ -35,7 +35,7 @@ Au 6ᵉ appui : trou noir, bouclier de Jell-O, quelques… bruits de bedaine, pu
 | P | Pause et reprise |
 | M | Musique (ouvert ou fermé) |
 | Entrée ou Espace | Rejouer après un naufrage |
-| Échap | Retour à Bloc-Fugeur 3D |
+| Échap | Retour à Bloc Fugère 3D |
 | ⌘Q | Quitter (ton score est sauvegardé) |
 
 ## Le but

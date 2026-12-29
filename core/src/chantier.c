@@ -85,6 +85,17 @@ static const char *const kBlurb[BF_CHANTIER_LEVELS] = {
     "Huit lignes, puis on plie boutique.",
 };
 
+static const char *const kConsigne[BF_CHANTIER_LEVELS] = {
+    "Objectif : nettoyer les 4 débris marqués en orange.",
+    "Objectif : compléter 2 lignes.",
+    "Objectif : poser 8 pièces sans faire déborder le puits.",
+    "Objectif : nettoyer les 8 débris marqués en orange.",
+    "Objectif : compléter 4 lignes entre les montants.",
+    "Objectif : poser 14 pièces sans faire déborder le puits.",
+    "Objectif : nettoyer les 12 débris marqués en orange.",
+    "Objectif : compléter 8 lignes, puis on plie boutique.",
+};
+
 static const int kObj[BF_CHANTIER_LEVELS] = {
     BF_CHANTIER_OBJ_DEBRIS,
     BF_CHANTIER_OBJ_LINES,
@@ -115,6 +126,24 @@ const char *bf_chantier_level_name(int level) {
 const char *bf_chantier_level_blurb(int level) {
     if (level < 0 || level >= BF_CHANTIER_LEVELS) return "";
     return kBlurb[level];
+}
+
+const char *bf_chantier_level_consigne(int level) {
+    if (level < 0 || level >= BF_CHANTIER_LEVELS) return "";
+    return kConsigne[level];
+}
+
+const char *bf_chantier_regles(void) {
+    return "Les débris orange partent seulement avec une ligne complète. "
+           "L'échafaudage gris bloque les pièces, sans remplir une rangée tout seul.";
+}
+
+const char *bf_chantier_commandes_clavier(void) {
+    return "Clavier : flèches pour bouger, X ou haut pour tourner, Z antihoraire, Espace chute, P pause.";
+}
+
+const char *bf_chantier_commandes_manette(void) {
+    return "Manette : D-pad ou stick pour bouger, A horaire, B antihoraire, Haut / R1 / RT chute, Menu pause.";
 }
 
 int bf_chantier_level_objective(int level) {

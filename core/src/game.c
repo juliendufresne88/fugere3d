@@ -8,9 +8,10 @@ _Static_assert(BF_DD_VISIBLE >= 2 && BF_DD_VISIBLE <= BF_DD_COUNT, "fenetre de l
 #include <stdlib.h>
 #include <string.h>
 
-#define BF_FIELD 20
+#define BF_FIELD BF_VISIBLE
 
-/* Rotation Nintendo : états fixes, aucun kick. y vers le haut, 0 = bas. */
+/* Rotation avec wall-kicks et ceiling-kicks. y vers le haut, 0 = bas.
+   Les rangées BF_VISIBLE .. BF_ROWS-1 sont la zone d'apparition. */
 static const int8_t SHAPE[8][4][4][2] = {
     {{{0}}},
     {/* I */
@@ -146,7 +147,7 @@ int bf_stack_high(const BfGame *g) {
     if (!g) return 0;
     for (x = 0; x < BF_COLS; x++) {
         h = 0;
-        for (y = 0; y < BF_FIELD; y++)
+        for (y = 0; y < BF_ROWS; y++)
             if (g->board[y][x]) h = y + 1;
         if (h >= 15) return 1;
     }
@@ -180,7 +181,7 @@ void bf_piece_rgb(int piece, int power, float rgb[3]) {
 
 const char *bf_build_id(void) { return "bloc-fugeur-3d-nes"; }
 
-static int in_field(int x, int y) { return x >= 0 && x < BF_COLS && y >= 0 && y < BF_FIELD; }
+static int in_field(int x, int y) { return x >= 0 && x < BF_COLS && y >= 0 && y < BF_ROWS; }
 
 int bf_piece_cells(int piece, int rot, int *xs, int *ys) {
     int i;
@@ -357,9 +358,9 @@ static int row_full(const BfGame *g, int y) {
 
 static void shift_down_from(BfGame *g, int y) {
     int r, x;
-    for (r = y; r < BF_FIELD - 1; r++)
+    for (r = y; r < BF_ROWS - 1; r++)
         for (x = 0; x < BF_COLS; x++) g->board[r][x] = g->board[r + 1][x];
-    for (x = 0; x < BF_COLS; x++) g->board[BF_FIELD - 1][x] = 0;
+    for (x = 0; x < BF_COLS; x++) g->board[BF_ROWS - 1][x] = 0;
 }
 
 static int pool_for(int lines, int *out) {
@@ -419,7 +420,7 @@ static void clear_naive(BfGame *g) {
     int y, x, n = 0, i, highest = 0;
     int rows[8];
     BfEvent ev;
-    for (y = 0; y < BF_FIELD; y++)
+    for (y = 0; y < BF_ROWS; y++)
         if (row_full(g, y)) {
             if (n < 8) rows[n] = y;
             n++;
@@ -446,7 +447,7 @@ static void clear_naive(BfGame *g) {
     if (g->shake < 0.25f + 0.2f * (float)n) g->shake = 0.25f + 0.2f * (float)n;
     if (g->flash < 0.2f * (float)n) g->flash = 0.2f * (float)n;
     y = 0;
-    while (y < BF_FIELD) {
+    while (y < BF_ROWS) {
         if (row_full(g, y)) shift_down_from(g, y);
         else y++;
     }
@@ -465,7 +466,8 @@ static void lock_piece(BfGame *g) {
     if (!g->active_on) return;
     abs_cells(g->active_piece, g->active_rot, g->active_x, g->active_y, xs, ys);
     for (i = 0; i < 4; i++) {
-        if (in_field(xs[i], ys[i])) g->board[ys[i]][xs[i]] = (uint8_t)g->active_piece;
+        if (xs[i] >= 0 && xs[i] < BF_COLS && ys[i] >= 0 && ys[i] < BF_ROWS)
+            g->board[ys[i]][xs[i]] = (uint8_t)g->active_piece;
         if (ys[i] > hi) hi = ys[i];
     }
     emit_simple(g, BF_EVT_LOCK, g->active_piece, g->active_x, g->active_y);
@@ -601,12 +603,13 @@ static int try_shift(BfGame *g, int dx) {
 }
 
 static int try_rotate(BfGame *g, int dir) {
-    static const int kx[8] = {0, -1, 1, 0, -1, 1, -2, 2};
-    static const int ky[8] = {0, 0, 0, 1, 1, 1, 0, 0};
+    /* 0 : sur place. Puis murs, sol, et plafond (apparition en haut de grille). */
+    static const int kx[14] = {0, -1, 1, 0, -1, 1, -2, 2, 0, -1, 1, 0, -1, 1};
+    static const int ky[14] = {0, 0, 0, 1, 1, 1, 0, 0, -1, -1, -1, -2, -2, -2};
     int rot, i, nx, ny;
     if (!g->active_on) return 0;
     rot = (g->active_rot + dir + 4) & 3;
-    for (i = 0; i < 8; i++) {
+    for (i = 0; i < 14; i++) {
         nx = g->active_x + kx[i];
         ny = g->active_y + ky[i];
         if (fits_at(g, g->active_piece, rot, nx, ny)) {
@@ -1607,7 +1610,7 @@ void bf_debug_set_cell(BfGame *g, int x, int y, int piece) {
 }
 void bf_debug_fill_row(BfGame *g, int y, int piece) {
     int x;
-    if (!g || y < 0 || y >= BF_FIELD) return;
+    if (!g || y < 0 || y >= BF_ROWS) return;
     if (piece < 1 || piece > 7) piece = 1;
     for (x = 0; x < BF_COLS; x++) g->board[y][x] = (uint8_t)piece;
 }
@@ -1656,7 +1659,7 @@ void bf_debug_set_shake(BfGame *g, float shake) {
 int bf_debug_count_cells(const BfGame *g) {
     int x, y, n = 0;
     if (!g) return 0;
-    for (y = 0; y < BF_FIELD; y++)
+    for (y = 0; y < BF_ROWS; y++)
         for (x = 0; x < BF_COLS; x++)
             if (g->board[y][x]) n++;
     return n;
@@ -1703,7 +1706,7 @@ void bf_title_chrome(float W, float H, BfTitleChrome *o) {
     bf_title_art_size(&aw, &ah);
     if (aw < 1) aw = 256.0f;
     if (ah < 1) ah = 72.0f;
-    /* Échelle d'origine (256 de large) : le « 3D » reste à la même taille ; BLOC-Fugeur, déjà 2× dans l'art, apparaît 2× à l'écran. */
+    /* Échelle d'origine (256 de large) : le « 3D » reste à la même taille ; BLOC Fugère, déjà 2× dans l'art, apparaît 2× à l'écran. */
     refW = BF_TITLE_ART_REF_W;
     if (refW < 1) refW = 256.0f;
     titleH = gridW * (ah / refW);
@@ -2159,11 +2162,12 @@ void bf_intro_chrome(float W, float H, BfIntroChrome *o)
     margin = 12.0f * u;
     btn_w = 92.0f * u;
     btn_h = 40.0f * u;
+    /* Assez large pour « STYLE :  Black metal » sans toucher PAUSE. */
     o->style.x = margin;
     o->style.y = margin;
-    o->style.w = btn_w;
+    o->style.w = 220.0f * u;
     o->style.h = btn_h;
-    o->pause.x = margin + btn_w + 8.0f * u;
+    o->pause.x = o->style.x + o->style.w + 8.0f * u;
     o->pause.y = margin;
     o->pause.w = btn_w;
     o->pause.h = btn_h;

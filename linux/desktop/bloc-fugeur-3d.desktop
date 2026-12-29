@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Bloc Fugère 3D
+Comment=Bloc Fugère 3D — Krackhead Productions
+Exec=bloc-fugeur-3d
+Icon=bloc-fugeur-3d
+Terminal=false
+Categories=Game;
+StartupNotify=true

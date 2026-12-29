@@ -27,13 +27,14 @@ SRCS = src/game.c src/font.c src/mesh.c src/math3d.c src/music.c src/characters.
 HDRS = include/blocfugeur.h include/portraits_api.h include/gilligan.h
 HDRS_CREATIF = include/bf_commentateur.h include/bf_succes.h include/bf_creatif.h
 
-.PHONY: test test-gilligan test-creatif test-chantier test-shared shared clean
+.PHONY: test test-gilligan test-creatif test-chantier test-spawn-rotate test-shared shared clean
 
-test: build/test_core build/test_gilligan build/test_creatif build/test_chantier test-shared
+test: build/test_core build/test_gilligan build/test_creatif build/test_chantier build/test_spawn_rotate test-shared
 	./build/test_core
 	./build/test_gilligan
 	./build/test_creatif
 	./build/test_chantier
+	./build/test_spawn_rotate
 
 test-gilligan: build/test_gilligan
 	./build/test_gilligan
@@ -72,6 +73,13 @@ build/test_creatif: tests/test_creatif.c $(SRCS) include/blocfugeur.h $(HDRS_CRE
 build/test_chantier: tests/test_chantier.c $(SRCS) include/blocfugeur.h include/chantier.h
 	mkdir -p build
 	$(CC) $(CFLAGS) -o $@ tests/test_chantier.c $(SRCS) $(LDFLAGS)
+
+test-spawn-rotate: build/test_spawn_rotate
+	./build/test_spawn_rotate
+
+build/test_spawn_rotate: tests/test_spawn_rotate.c $(SRCS) $(HDRS) $(HDRS_CREATIF) include/chantier.h
+	mkdir -p build
+	$(CC) $(CFLAGS) -o $@ tests/test_spawn_rotate.c $(SRCS) $(LDFLAGS)
 
 build/test_shared: tests/test_shared.c $(SHARED_LIB) $(HDRS)
 	mkdir -p build

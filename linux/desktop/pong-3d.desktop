@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Pong 3D
+Comment=Pong 3D — Krackhead Productions
+Exec=pong-3d
+Icon=pong-3d
+Terminal=false
+Categories=Game;
+StartupNotify=true

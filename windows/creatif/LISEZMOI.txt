@@ -1,0 +1,22 @@
+Modules et textes de la PR #11 (cursor/creatif-qc-commentateur-3502)
+
+Copies non modifiées des modules autonomes :
+  bf_commentateur.*  bf_succes.*  bf_creatif.*
+
+textes_qc.c / textes_qc.h : copie des bios, répliques, slogans,
+ambiances et fins de partie de core/src/strings.c de la PR #11.
+Les symboles sont préfixés bf_win_qc_ pour ne pas entrer en collision
+avec blocfugeur.dll. core/ et macos/ ne sont pas modifiés.
+
+Le client Windows affiche :
+- fiche bio (4 lignes Owen / Hélène comprises) au titre et à l'intro
+- répliques QC dans la bulle et l'intro
+- slogan et ambiance tournants sous le menu
+- titre et sous-titre de fin dynamiques
+
+Le cœur de cette pile choisit encore les index de réplique avec les
+anciens compteurs. Les nouvelles lignes QC sont dans textes_qc.c et
+s'affichent dès que le cœur (après fusion de la PR #11) émet ces index.
+
+Combinaison : fusionner la PR #11 dans le cœur, reconstruire la DLL,
+puis retirer les copies windows/creatif/ au profit des symboles DLL.

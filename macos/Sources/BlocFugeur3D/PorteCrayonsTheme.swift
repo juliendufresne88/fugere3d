@@ -37,6 +37,8 @@ enum PorteCrayonsTheme {
     static let debris = rgbHex(0xFF6A1A)
     static let scaffold = rgbHex(0xB7C2D0)
     static let spark = SIMD3<Float>(1.0, 0.86, 0.22)
+    /// Accent des consignes : même jaune crayon que le reste du thème.
+    static let consigne = rgbHex(0xFFE14A)
 }
 
 /// Drapeau lu par la palette et le rendu. Le choix est sauvé avec le chantier.

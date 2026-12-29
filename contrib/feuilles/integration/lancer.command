@@ -6,12 +6,12 @@ LOG="$HOME/TetrisGilligan/contrib/feuilles/logs/lancer-$STAMP.log"
 exec > >(tee "$LOG") 2>&1
 echo "== selftest-v3 (contrib/personnages/v3, build dans logs-gilligan/persov3-build)"
 (cd contrib/personnages/v3 && swift run -c release --scratch-path "$HOME/TetrisGilligan/logs-gilligan/persov3-build" selftest-v3 2>&1 | tail -6)
-echo "== Lancement unique de « Bloc Fugeur 3D - Gilligan.app » (TG_AUTOTEST=key, TG_STORY_SEEK=21 → plage des naufragés)"
+echo "== Lancement unique de « Bloc Fugère 3D - Tetris Gilligan.app » (TG_AUTOTEST=key, TG_STORY_SEEK=21 → plage des naufragés)"
 OUT="captures-gilligan/feuilles-integrees"; mkdir -p "$OUT/serie"
-pgrep -fl Bloc-Fugeur-3D-Gilligan && echo "(déjà ouverte : pas de relance)" && exit 0
+pgrep -fl BlocFugere3D && echo "(déjà ouverte : pas de relance)" && exit 0
 rm -f /tmp/tg-gilligan.log
-(TG_AUTOTEST=key TG_STORY_SEEK=21 nohup "./Bloc Fugeur 3D - Gilligan.app/Contents/MacOS/Bloc-Fugeur-3D-Gilligan" > "logs-gilligan/run-feuilles.log" 2>&1 &)
-sleep 1; PID=$(pgrep -f "Contents/MacOS/Bloc-Fugeur-3D-Gilligan" | head -1); echo "PID=$PID"
+(TG_AUTOTEST=key TG_STORY_SEEK=21 nohup "./Bloc Fugère 3D - Tetris Gilligan.app/Contents/MacOS/BlocFugere3D" > "logs-gilligan/run-feuilles.log" 2>&1 &)
+sleep 1; PID=$(pgrep -f "Contents/MacOS/BlocFugere3D" | head -1); echo "PID=$PID"
 for i in $(seq 1 300); do grep -q "DÉCLENCHEMENT" /tmp/tg-gilligan.log 2>/dev/null && break; sleep 0.05; done
 echo "déclenchement : $(grep -c DÉCLENCHEMENT /tmp/tg-gilligan.log 2>/dev/null)"
 for k in $(seq 0 23); do sleep 1.5; T=$(printf "%04.1f" $(( 1.5 * (k + 1) ))); screencapture -x "$OUT/serie/t+${T}s.png"; done

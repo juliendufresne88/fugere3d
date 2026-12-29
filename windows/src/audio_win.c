@@ -2,6 +2,8 @@
    La synthèse reste celle du cœur (musique puce, tocs de menu, stingers).
    XAudio2 est chargé à l'exécution : pas de DLL tierce, repli silencieux. */
 #include "audio_win.h"
+#include "audio_dev_win.h"
+#include "sfx_win.h"
 
 #define WIN32_LEAN_AND_MEAN
 #define COBJMACROS
@@ -75,6 +77,19 @@ static int submit_frames(BfGame *game, int silent) {
         fill_core(game);
         bf_audio_read(game, buf, BF_AUD_FRAMES);
     }
+    /* WAV SFX par-dessus la synthèse du cœur. Fichier manquant : le mix n'ajoute rien. */
+    {
+        float gain = 1.0f;
+        BfView view;
+        if (game) {
+            memset(&view, 0, sizeof(view));
+            bf_view(game, &view);
+            gain = (float)view.volume / 10.0f;
+            if (gain < 0.0f) gain = 0.0f;
+            if (gain > 1.0f) gain = 1.0f;
+        }
+        bf_win_sfx_mix(buf, BF_AUD_FRAMES, BF_AUD_RATE, silent && gain <= 0.0f ? 0.0f : gain);
+    }
     memset(&xb, 0, sizeof(xb));
     xb.AudioBytes = (UINT32)(BF_AUD_FRAMES * 2 * (int)sizeof(float));
     xb.pAudioData = (const BYTE *)buf;
@@ -108,12 +123,17 @@ int bf_win_audio_start(BfGame *game) {
     bf_win_audio_stop();
     g_game = game;
     g_was_pause = 0;
+    bf_win_sfx_start();
     if (!game) return 0;
 
     hr = CoInitializeEx(NULL, COINIT_MULTITHREADED);
     if (SUCCEEDED(hr) || hr == S_FALSE) g_com = 1;
     else if (hr == RPC_E_CHANGED_MODE) g_com = 0;
     else g_com = 0;
+
+    /* PR #12 : repli si XAudio2 manque ou si CreateMasteringVoice échoue.
+       Sans périphérique, Wine 9 plante au lieu de renvoyer un HRESULT. */
+    if (!bf_win_audio_output_present()) return 0;
 
     g_dll = load_xaudio2();
     if (!g_dll) return 0;
@@ -200,6 +220,7 @@ void bf_win_audio_pump(BfGame *game) {
 }
 
 void bf_win_audio_stop(void) {
+    bf_win_sfx_stop();
     g_ok = 0;
     if (g_source) {
         IXAudio2SourceVoice_Stop(g_source, 0, XAUDIO2_COMMIT_NOW);

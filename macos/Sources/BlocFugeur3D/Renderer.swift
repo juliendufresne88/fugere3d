@@ -2629,6 +2629,16 @@ final class MetalRenderer {
                 push(&trans, trs(x, y, z, 0, 0, 0, s * 1.35, s * 1.7, 0.2), SIMD3<Float>(1, 1, 1), 0.9, 0, 11, -1, 0.55)
             }
         }
+        if thrust > 0.22 {
+            for i in 0..<48 {
+                let h = aptHash(i &* 31 + 11)
+                let x = (h - 0.5) * 24
+                let y = (aptHash(i &* 7 + 3) - 0.5) * 14
+                let z = -2.2 - aptHash(i &* 13) * 5
+                let s: Float = 0.05 + h * 0.08
+                push(&trans, trs(x, y + sin(t * 5 + h * 9) * 0.35, z, 0, 0, 0, s, s, s), SIMD3<Float>(0.82, 0.92, 1.0), 0.2, 0, 1, -1, 0.55 + thrust * 0.4)
+            }
+        }
         if thrust > 0.45 {
             for i in 0..<8 {
                 let h = aptHash(i &* 29 + 7)

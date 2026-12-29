@@ -24,7 +24,7 @@ public struct TgSuccesTextes: Equatable, Sendable {
         verrouille: "Verrouillé",
         debloque: "Débloqué",
         progression: "débloqués",
-        aide: "Échap : retour à Bloc-Fugeur 3D.",
+        aide: "Échap : retour à Bloc Fugère 3D.",
         vide: "Aucun succès listé."
     )
 

@@ -3,7 +3,7 @@
 import AppKit
 
 let home = FileManager.default.homeDirectoryForCurrentUser.path
-let jeuPath = home + "/BlocFugeur3D-complet-20261130/macos/staging-complet/Bloc Fugeur 3D.app"
+let jeuPath = home + "/BlocFugeur3D-complet-20261130/macos/staging-complet/Bloc Fugère 3D.app"
 let pongPath = jeuPath + "/Contents/Resources/Pong3D/Pong 3D.app"
 let jeuID = "ca.blocfugeur.jeu"
 let mode = (Bundle.main.object(forInfoDictionaryKey: "BFLanceurMode") as? String) ?? "jeu"
@@ -28,7 +28,7 @@ func alerte(_ texte: String) {
 
 let app = NSApplication.shared
 let cible = mode == "pong" ? pongPath : jeuPath
-let exe = mode == "pong" ? "/Contents/MacOS/Pong-3D" : "/Contents/MacOS/Bloc-Fugeur-3D"
+let exe = mode == "pong" ? "/Contents/MacOS/Pong-3D" : "/Contents/MacOS/Bloc-Fugere-3D"
 guard FileManager.default.isExecutableFile(atPath: cible + exe) else {
     log("introuvable : \(cible) (compilation en cours ?)")
     alerte("Le jeu n'est pas trouvé à :\n\(cible)\n\nUne compilation est peut-être en cours. Réessaie dans une minute.")
@@ -54,16 +54,16 @@ let forcerNouvelle = env["BF_LANCEUR_NOUVELLE_INSTANCE"] == "1"
 
 if mode == "gilligan" {
     if jeuDejaOuvert && !forcerNouvelle {
-        // L'instance déjà ouverte bascule dans Tetris Guiliam (l'environnement
+        // L'instance déjà ouverte bascule dans Tetris Gilligan (l'environnement
         // d'un openApplication n'est pas livré à un processus existant).
         signalerJeu("gilligan")
-        log("jeu déjà ouvert : bascule Tetris Guiliam")
+        log("jeu déjà ouvert : bascule Tetris Gilligan")
     } else {
-        // Entrée directe dans Tetris Guiliam (intro comprise), sans simuler 6 appuis M
+        // Entrée directe dans Tetris Gilligan (intro comprise), sans simuler 6 appuis M
         // (cette simulation pouvait être cassée par un clic VOIX et ouvrir Pong 3D).
         cfg.environment = ["TG_START": "guiliam"]
         if jeuDejaOuvert { cfg.createsNewApplicationInstance = true }
-        log("ouverture du jeu complet avec TG_START=guiliam (entrée Tetris Guiliam + intro)")
+        log("ouverture du jeu complet avec TG_START=guiliam (entrée Tetris Gilligan + intro)")
     }
 } else if mode == "pong" {
     if jeuDejaOuvert && !forcerNouvelle {

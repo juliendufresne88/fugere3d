@@ -39,7 +39,7 @@ struct MacManetteBlocPad: Equatable {
     var stickY: Float = 0
 }
 
-/// Commandes d'une image pour le jeu principal Bloc-Fugeur 3D.
+/// Commandes d'une image pour le jeu principal Bloc Fugère 3D.
 struct MacManetteBlocCadre: Equatable {
     /// Bits tenus (DAS gauche/droite, descente lente, directions de menu).
     var tenu: UInt32 = 0

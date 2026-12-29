@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vérifie l'intégrité des assets audio-visuels versionnés de Bloc-Fugeur 3D.
+"""Vérifie l'intégrité des assets audio-visuels versionnés de Bloc Fugère 3D.
 
 Contrôle : voix MP3, WAV, textures story/, VFX CC0, manifeste dropin/.
 Les lots macos/music, macos/music-v4 et Pong 3D.app sont optionnels (gitignore) :
@@ -18,13 +18,38 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 VOICE_STEMS = {
-    "hugo": {"intro": 3, "quip": 4},
+    "hugo": {"intro": 3, "quip": 6},
     "maxime": {"intro": 2, "quip": 5},
     "sam": {"intro": 2, "quip": 6},
-    "milou": {"intro": 2, "quip": 4},
-    "owen": {"intro": 2, "quip": 3},
-    "helene": {"intro": 2, "quip": 4},
+    "milou": {"intro": 2, "quip": 6},
+    "owen": {"intro": 3, "quip": 6},
+    "helene": {"intro": 3, "quip": 7, "over": 1},
 }
+
+SFX_WAVS = [
+    "assets/audio/sfx/commun/game_over.wav",
+    "assets/audio/sfx/commun/intro_cinematique_impact.wav",
+    "assets/audio/sfx/commun/menu_clic.wav",
+    "assets/audio/sfx/commun/menu_selection.wav",
+    "assets/audio/sfx/commun/pause.wav",
+    "assets/audio/sfx/commun/record_nouveau.wav",
+    "assets/audio/sfx/commun/victoire.wav",
+    "assets/audio/sfx/blocs/chute_hard_drop.wav",
+    "assets/audio/sfx/blocs/combo_cascade.wav",
+    "assets/audio/sfx/blocs/deplacement_bloc.wav",
+    "assets/audio/sfx/blocs/effacement_ligne.wav",
+    "assets/audio/sfx/blocs/fievre_combo.wav",
+    "assets/audio/sfx/blocs/hold_reserve.wav",
+    "assets/audio/sfx/blocs/montee_niveau.wav",
+    "assets/audio/sfx/blocs/morph_piece.wav",
+    "assets/audio/sfx/blocs/pouvoir_arc_en_ciel.wav",
+    "assets/audio/sfx/blocs/pouvoir_bombe.wav",
+    "assets/audio/sfx/blocs/pouvoir_perceuse.wav",
+    "assets/audio/sfx/blocs/pouvoir_secousse.wav",
+    "assets/audio/sfx/blocs/rotation_bloc.wav",
+    "assets/audio/sfx/blocs/tetris_quatre_lignes.wav",
+    "assets/audio/sfx/blocs/verrouillage_bloc.wav",
+]
 
 WAVS = [
     "macos/sounds/intro-guitar-note.wav",
@@ -157,6 +182,19 @@ def check_voices(rep: Report, root: Path) -> None:
             rep.good(f"voix supplémentaire {name}")
         else:
             rep.error(f"voix supplémentaire illisible {name}")
+    manifest = folder / "manifest_voix_fugere3d.json"
+    if not manifest.is_file():
+        rep.error("macos/voices/manifest_voix_fugere3d.json absent")
+    else:
+        try:
+            meta = json.loads(manifest.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            rep.error(f"manifest_voix_fugere3d.json illisible ({exc})")
+        else:
+            if int(meta.get("total_attendu", 0)) != 52:
+                rep.error("manifeste voix : total_attendu != 52")
+            else:
+                rep.good("manifest_voix_fugere3d.json (52 clips)")
 
 
 def check_wavs(rep: Report, root: Path) -> None:
@@ -177,6 +215,46 @@ def check_wavs(rep: Report, root: Path) -> None:
             continue
         if frames <= 0 or rate <= 0 or ch <= 0 or width <= 0:
             rep.error(f"{rel} en-tête WAV vide")
+        else:
+            rep.good(f"{rel} {ch}ch {rate} Hz {frames} frames")
+
+
+def check_sfx(rep: Report, root: Path) -> None:
+    print("=== SFX WAV PCM (assets/audio/sfx) ===")
+    manifest_path = root / "assets" / "audio" / "sfx" / "manifest_sfx.json"
+    if not manifest_path.is_file():
+        rep.error("assets/audio/sfx/manifest_sfx.json absent")
+    else:
+        try:
+            meta = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            rep.error(f"manifest_sfx.json illisible ({exc})")
+        else:
+            n = len(meta.get("effets", []))
+            if n != len(SFX_WAVS):
+                rep.error(f"manifest_sfx.json : {n} effets (attendu {len(SFX_WAVS)})")
+            else:
+                studio = meta.get("studio", "")
+                if studio and studio != "Krackhead Productions":
+                    rep.error(f"manifest_sfx.json studio={studio}")
+                else:
+                    rep.good(f"manifest_sfx.json ({n} effets)")
+    for rel in SFX_WAVS:
+        path = root / rel
+        if not path.is_file():
+            rep.error(f"SFX absent : {rel}")
+            continue
+        try:
+            with wave.open(str(path), "rb") as wav:
+                frames = wav.getnframes()
+                rate = wav.getframerate()
+                ch = wav.getnchannels()
+                width = wav.getsampwidth()
+        except Exception as exc:  # noqa: BLE001 — diagnostic d'intégrité
+            rep.error(f"{rel} illisible ({exc})")
+            continue
+        if width != 2 or rate != 44100 or ch != 2 or frames <= 0:
+            rep.error(f"{rel} : {ch}ch {rate} Hz width={width} frames={frames} (attendu PCM 16 bits 44,1 kHz stéréo)")
         else:
             rep.good(f"{rel} {ch}ch {rate} Hz {frames} frames")
 
@@ -304,7 +382,7 @@ def check_optional(rep: Report, root: Path, strict: bool) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Vérifie l'intégrité des assets Bloc-Fugeur 3D.")
+    parser = argparse.ArgumentParser(description="Vérifie l'intégrité des assets Bloc Fugère 3D.")
     parser.add_argument("--strict", action="store_true", help="échoue aussi si musique ou Pong 3D manquent")
     parser.add_argument("--root", default=str(ROOT), help="racine du dépôt")
     args = parser.parse_args(argv)
@@ -315,6 +393,7 @@ def main(argv: list[str] | None = None) -> int:
     rep = Report()
     check_voices(rep, root)
     check_wavs(rep, root)
+    check_sfx(rep, root)
     check_story(rep, root)
     check_vfx(rep, root)
     check_optional(rep, root, args.strict)

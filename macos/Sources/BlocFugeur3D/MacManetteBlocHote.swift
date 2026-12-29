@@ -1,7 +1,7 @@
 import Foundation
 import GameController
 
-/// Découverte sans fil pour le jeu principal. Tetris Guiliam garde son propre branchement.
+/// Découverte sans fil pour le jeu principal. Tetris Gilligan garde son propre branchement.
 @MainActor
 enum MacManetteBlocHote {
     private static var dejaLance = false
