@@ -11,6 +11,9 @@
 #include <stdio.h>
 #include <string.h>
 
+/* Présent seulement après le lot de textes 2 : toast d'easter egg. */
+const char *bf_joual_surprise(const BfJoualSecret *s) __attribute__((weak));
+
 static BfCommentateur g_com;
 static BfSucces g_suc;
 static BfJoualSecret g_secret;
@@ -156,7 +159,7 @@ void bf_linux_creatif_letter(int letter, double now_ms) {
         prendre_toast();
         sauver_si_besoin();
     } else if (hit == 2) {
-        const char *surprise = bf_joual_surprise(&g_secret);
+        const char *surprise = bf_joual_surprise ? bf_joual_surprise(&g_secret) : "";
         if (surprise && surprise[0]) {
             snprintf(g_toast, sizeof(g_toast), "%s", surprise);
             g_toast_vie = 3.2f;
