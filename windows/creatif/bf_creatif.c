@@ -1,4 +1,5 @@
 #include "bf_creatif.h"
+#include "blocfugeur.h"
 
 #include <string.h>
 
@@ -80,6 +81,10 @@ void bf_joual_set(BfJoualSecret *s, int on) {
 const char *bf_joual_annonce(int actif) {
     return actif ? "Joual en feu: commentateur de chantier."
                  : "Commentateur de chantier: ton de shop.";
+}
+
+int bf_partie_commence(int phase_avant, int phase) {
+    return phase == BF_PHASE_PLAY && phase_avant != BF_PHASE_PLAY && phase_avant != BF_PHASE_PAUSE;
 }
 
 const char *bf_joual_code_fugeur(void) { return "FUGERE"; }

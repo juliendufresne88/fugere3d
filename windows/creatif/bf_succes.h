@@ -33,10 +33,10 @@ enum {
     BF_SUC_MILLE = 18,
     BF_SUC_DEUX_QUAD = 19,
     BF_SUC_SERIE5 = 20,
-    BF_SUC_CHUTE = 21,
+    BF_SUC_VINGT = 21,
     BF_SUC_PALIER3 = 22,
     BF_SUC_DIX_LIGNES = 23,
-    BF_SUC_HOLD = 24,
+    BF_SUC_DEUX_MILLE = 24,
     BF_SUC_COUNT = 24
 };
 
@@ -54,8 +54,7 @@ typedef struct BfSucces {
     int toast_n;
     int dirty;
     int quad_n;
-    int hard_n;
-    int hold_n;
+    int lock_n;
 } BfSucces;
 
 void bf_succes_clear(BfSucces *s);

@@ -43,6 +43,10 @@ const char *bf_ambiance(int index);
 const char *bf_over_titre(int score, int level, int lines, int best, int record_battu);
 const char *bf_over_sous_titre(int score, int level, int lines, int record_battu);
 
+/* 1 seulement au vrai début d'une partie. Le retour de PAUSE renvoie 0 :
+   le record de départ et la session de succès restent ceux du début. */
+int bf_partie_commence(int phase_avant, int phase);
+
 #ifdef __cplusplus
 }
 #endif
