@@ -192,7 +192,7 @@ void bf_linux_creatif_tick(BfGame *game, float dt_sec, int phase) {
     if (!g_ready || !game) return;
     memset(&v, 0, sizeof(v));
     bf_view(game, &v);
-    if (phase == BF_PHASE_PLAY && g_phase != BF_PHASE_PLAY) {
+    if (bf_partie_commence(g_phase, phase)) {
         g_record0 = v.best;
         bf_com_session(&g_com, v.best);
         bf_succes_session(&g_suc, v.best, v.start_level);
@@ -285,7 +285,10 @@ int bf_linux_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, 
     }
     if (g_toast_vie > 0.0f && g_toast[0]) {
         float toast_y = H - 64.0f * u;
-        if (view->phase == BF_PHASE_TITLE)
+        /* En fin de partie, le bas porte la réplique d'Hélène : même haut que les easter eggs. */
+        if (view->phase == BF_PHASE_OVER)
+            toast_y = 16.0f * u;
+        else if (view->phase == BF_PHASE_TITLE)
             toast_y = H - 16.0f * u - 22.0f * u - 8.0f * u - 22.0f * u - 10.0f * u - 26.0f * u;
         quad(out, cap, &nv, W * 0.18f, toast_y, W * 0.64f, 26.0f * u, 0.42f, 0.12f, 0.08f, 0.82f);
         text(out, cap, &nv, W * 0.18f, toast_y + 4.0f * u, 1.1f, g_toast, 1.0f, 0.95f, 0.88f, W * 0.64f, 1);

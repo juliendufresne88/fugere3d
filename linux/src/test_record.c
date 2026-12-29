@@ -156,6 +156,29 @@ int main(void) {
     check(dans_pool_titre(titre_sans, 0), "titre non battu reste dans son jeu");
     check(dans_pool_sous(sous_sans, 0), "sous-titre non battu reste dans son jeu");
 
+    /* Record 200, score au-dessus, pause, reprise, fin : le titre de record reste. */
+    {
+        int depart_avant = bf_linux_creatif_record_depart();
+        const char *titre_pause;
+        check(depart_avant == 200, "record de depart encore 200 avant la pause");
+        check(v.score > 200, "score au-dessus de 200 avant la pause");
+        bf_game_tick(g, 0, 16);
+        bf_game_tick(g, BF_KEY_PAUSE, 40);
+        bf_view(g, &v);
+        check(v.phase == BF_PHASE_PAUSE, "pause apres le record");
+        bf_linux_creatif_tick(g, 0.016f, BF_PHASE_PAUSE);
+        bf_game_tick(g, 0, 16);
+        bf_game_tick(g, BF_KEY_PAUSE, 40);
+        bf_view(g, &v);
+        check(v.phase == BF_PHASE_PLAY, "reprise apres la pause");
+        bf_linux_creatif_tick(g, 0.016f, BF_PHASE_PLAY);
+        check(bf_linux_creatif_record_depart() == 200, "pause : record de depart inchange");
+        check(bf_linux_creatif_record_battu(v.score) == 1, "pause : record toujours battu");
+        titre_pause = bf_over_titre(v.score, v.level, v.lines, v.best,
+                                    bf_linux_creatif_record_battu(v.score));
+        check(dans_pool_titre(titre_pause, 1), "pause : titre de record conserve");
+    }
+
     /* Écran de fin : même enchaînement que renderer_gl.c (HUD, puis overlay).
        Le titre et le sous-titre ne doivent être demandés qu'une fois. */
     {
@@ -182,6 +205,30 @@ int main(void) {
             fprintf(stderr, "sous-titre de fin emis %d fois\n", g_sous_emis);
         check(g_titre_emis == 1, "titre de fin dessine une seule fois");
         check(g_sous_emis == 1, "sous-titre de fin dessine une seule fois");
+        check(bf_linux_creatif_record_depart() == 200, "fin apres pause : record de depart 200");
+        check(dans_pool_titre(bf_over_titre(v.score, v.level, v.lines, v.best,
+                                            bf_linux_creatif_record_battu(v.score)), 1),
+              "fin apres pause : titre de record");
+    }
+
+    /* Toast de succès en fin de partie : en haut, pas sur la réplique d'Hélène. */
+    {
+        static BfHudVert hud[4096];
+        int nv, i, bande = 0;
+        float y_bande = -1.0f;
+        bf_linux_creatif_event(g, BF_EVT_GAMEOVER);
+        nv = bf_linux_creatif_draw(&v, 1280.0f, 720.0f, hud, 4096, 0);
+        for (i = 0; i + 5 < nv; i += 6) {
+            if (hud[i].u < 0.0f && hud[i].r > 0.40f && hud[i].r < 0.44f &&
+                hud[i].g > 0.10f && hud[i].g < 0.14f) {
+                bande++;
+                y_bande = hud[i].y;
+            }
+        }
+        check(bande >= 1, "toast de succes dessine en fin de partie");
+        if (y_bande >= 0.0f && y_bande > 40.0f)
+            fprintf(stderr, "toast de fin a y=%.1f\n", y_bande);
+        check(y_bande >= 0.0f && y_bande <= 40.0f, "toast de succes en haut de l'ecran de fin");
     }
 
     /* MILOU / TOURTE : easter egg (retour 2), joual reste eteint, une lettre = un feed. */
