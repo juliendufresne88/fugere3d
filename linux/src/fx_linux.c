@@ -590,8 +590,7 @@ void bf_fx_draw_title_3d(BfLinuxFx *fx, BfLinuxRenderer *r, const BfView *view) 
     visW = visH * aspect;
     sx = (visW * 0.90f) / span;
     if (ah * sx > visH * 0.72f) sx = (visH * 0.72f) / ah;
-    /* Même broche que Mac / Windows : inclinaison de repos, puis rotation continue sur X. */
-    rotateX = 0.62f + view->time_sec * 0.45f;
+    rotateX = 0.16f + 0.05f * sinf(view->time_sec * 0.7f);
     c = cosf(rotateX);
     s = sinf(rotateX);
     floatY = sinf(view->time_sec * 0.9f) * 0.06f;
@@ -649,15 +648,6 @@ void bf_fx_draw_title_3d(BfLinuxFx *fx, BfLinuxRenderer *r, const BfView *view) 
         luma = rgb[0] < rgb[1] ? rgb[0] : rgb[1];
         if (rgb[2] < luma) luma = rgb[2];
         chroma -= luma;
-        if (chroma >= 0.18f) {
-            float mid = rgb[0] * 0.30f + rgb[1] * 0.59f + rgb[2] * 0.11f;
-            int k;
-            for (k = 0; k < 3; k++) {
-                rgb[k] = mid + (rgb[k] - mid) * 1.28f;
-                if (rgb[k] < 0.0f) rgb[k] = 0.0f;
-                if (rgb[k] > 1.0f) rgb[k] = 1.0f;
-            }
-        }
         if (brick) {
             float seg = bh * 2.0f;
             int nb, k, rowOdd;
