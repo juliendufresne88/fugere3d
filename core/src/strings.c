@@ -384,30 +384,79 @@ const char *bf_script_line(int index) {
     return 0;
 }
 
+static int over_pick(int score, int level, int lines, int n) {
+    int i;
+    if (n <= 0) return 0;
+    i = score + level * 3 + lines * 5;
+    if (i < 0) i = -i;
+    return i % n;
+}
+
 const char *bf_over_titre(int score, int level, int lines, int best, int record_battu) {
+    static const char *record[] = {
+        "Record de la shop. Les assurances paient encore pas.",
+        "Record battu au chantier. Owen sort le crayon fier.",
+        "Nouveau record. Victoire de shop, dessert mérité."
+    };
+    static const char *vide[] = {
+        "Même pas une ligne. Marcotte a gagné cette ronde.",
+        "Zéro ligne. Marcotte creuse, nous on a trop jasé."
+    };
+    static const char *legende[] = {
+        "Chantier légendaire. Le puits a plié, pas toi tout de suite.",
+        "Victoire haute. Le puits a plié le genou, pas longtemps."
+    };
+    static const char *belle[] = {
+        "Belle run. La pile a fini par gagner, le moral reste.",
+        "Belle job. La pile a gagné tard, le sourire reste."
+    };
+    static const char *coffrage[] = {
+        "Pas mal de coffrage. On ramasse, on recommence.",
+        "Vingt lignes et plus. Le chantier te salue du casque."
+    };
+    static const char *defaite[] = {
+        "Les blocs ont eu le dernier mot. Hélène sort la tourtière.",
+        "Défaite correcte. On ramasse les blocs, pis on rit un peu.",
+        "La pile a gagné. Toi, t'as encore le droit au dessert."
+    };
     if (record_battu || (best > 0 && score > best))
-        return "Record de la shop. Les assurances paient encore pas.";
+        return record[over_pick(score, level, lines, 3)];
     if (lines <= 0 && score < 40)
-        return "Même pas une ligne. Marcotte a gagné cette ronde.";
+        return vide[over_pick(score, level, lines, 2)];
     if (level >= 10 || score >= 8000)
-        return "Chantier légendaire. Le puits a plié, pas toi tout de suite.";
+        return legende[over_pick(score, level, lines, 2)];
     if (level >= 5 || score >= 2000)
-        return "Belle run. La pile a fini par gagner, le moral reste.";
+        return belle[over_pick(score, level, lines, 2)];
     if (lines >= 20)
-        return "Pas mal de coffrage. On ramasse, on recommence.";
-    return "Les blocs ont eu le dernier mot. Hélène sort la tourtière.";
+        return coffrage[over_pick(score, level, lines, 2)];
+    return defaite[over_pick(score, level, lines, 3)];
 }
 
 const char *bf_over_sous_titre(int score, int level, int lines, int record_battu) {
-    (void)score;
-    if (record_battu) return "Owen va le noter. Hélène sort quand même le dessert.";
-    if (level >= 8) return "T'as tenu haut. Mange un peu, on reprend le chantier.";
-    if (lines >= 40) return "Quarante lignes et plus. Le suivi est à jour.";
-    return "C'est correct. Les p'tits plats sont chauds.";
+    static const char *record[] = {
+        "Owen va le noter. Hélène sort quand même le dessert.",
+        "Victoire notée. Hélène sort le dessert de champion."
+    };
+    static const char *haut[] = {
+        "T'as tenu haut. Mange un peu, on reprend le chantier.",
+        "Haut dans le puits. Le café est encore chaud, reviens."
+    };
+    static const char *lignes[] = {
+        "Quarante lignes et plus. Le suivi est à jour.",
+        "Quarante rangées. Owen ferme le dossier en souriant."
+    };
+    static const char *doux[] = {
+        "C'est correct. Les p'tits plats sont chauds.",
+        "C'est une défaite, pas une fin de monde. Mange un peu."
+    };
+    if (record_battu) return record[over_pick(score, level, lines, 2)];
+    if (level >= 8) return haut[over_pick(score, level, lines, 2)];
+    if (lines >= 40) return lignes[over_pick(score, level, lines, 2)];
+    return doux[over_pick(score, level, lines, 2)];
 }
 
 int bf_slogan_count(void) {
-    return 6;
+    return 16;
 }
 
 const char *bf_slogan(int index) {
@@ -417,14 +466,24 @@ const char *bf_slogan(int index) {
         "Bloc Fugère 3D: le puits, la gang, pis la tourtière.",
         "Vanier, le casque, pis des lignes à faire partir.",
         "Ici on empile pas pour le plaisir: on tient le fort.",
-        "Owen fait le suivi. Hélène fait le manger. Toi, tu joues."
+        "Owen fait le suivi. Hélène fait le manger. Toi, tu joues.",
+        "Le puits a faim. Toi, t'as le casque pis la patience.",
+        "Krackhead Productions: des blocs, du monde, du fun.",
+        "Gilligan attend dans le fond. Ici, on empile pour vrai.",
+        "Marcotte creuse. Nous, on range avant le débord.",
+        "Une Prelude noire passe. Les blocs, eux, restent.",
+        "Vanier salue le chantier. Le toucan aussi, de loin.",
+        "Casque droit, café chaud, ligne propre. C'est ça.",
+        "Les assurances ont fermé. Le chantier est ouvert.",
+        "Bloc Fugère 3D: niaiseux juste assez pour être vrai.",
+        "Owen signe le suivi. Hélène garde le dessert chaud."
     };
-    if (index < 0 || index >= 6) return "";
+    if (index < 0 || index >= 16) return "";
     return tab[index];
 }
 
 int bf_ambiance_count(void) {
-    return 6;
+    return 16;
 }
 
 const char *bf_ambiance(int index) {
@@ -434,8 +493,18 @@ const char *bf_ambiance(int index) {
         "Casque attaché, la gravité a pas d'ami.",
         "Une pièce à la fois, comme une journée de shop.",
         "Si ça monte trop, c'est Marcotte qui a creusé trop creux.",
-        "Record ou pas, le chantier continue demain."
+        "Record ou pas, le chantier continue demain.",
+        "Milou a entendu une ligne. Il attend la quatrième.",
+        "Le café de shop refroidit, les blocs non.",
+        "Quelqu'un a oublié une pelle. C'est pas grave.",
+        "La gravité fait sa job, sans demander ton avis.",
+        "Hugo compile. Toi, tu places. Chacun son chantier.",
+        "Maxime pense à sa Prelude. La pièce, elle, tombe.",
+        "Sam a le toucan dans la tête. Les blocs ont le puits.",
+        "Une tourtière refroidit quelque part. Pas ici.",
+        "Le contremaître a dit: une pièce à la fois.",
+        "Si le plafond approche, c'est le temps d'une coupe."
     };
-    if (index < 0 || index >= 6) return "";
+    if (index < 0 || index >= 16) return "";
     return tab[index];
 }

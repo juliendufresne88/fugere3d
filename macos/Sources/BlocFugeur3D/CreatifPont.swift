@@ -41,7 +41,8 @@ final class CreatifPont {
         let v = ch.value
         guard (v >= 65 && v <= 90) || (v >= 97 && v <= 122) else { return }
         let maintenant = CACurrentMediaTime() * 1000.0
-        if bf_joual_feed(&secret, Int32(v), maintenant) != 0 {
+        let hit = bf_joual_feed(&secret, Int32(v), maintenant)
+        if hit == 1 {
             let actif = bf_joual_actif(&secret)
             bf_com_set_joual(&commentateur, actif)
             _ = bf_com_annonce_joual(&commentateur)
@@ -50,6 +51,12 @@ final class CreatifPont {
             }
             prendreToast()
             sauverSiBesoin()
+        } else if hit == 2 {
+            let surprise = String(cString: bf_joual_surprise(&secret))
+            if !surprise.isEmpty {
+                toast = surprise
+                toastVie = 3.2
+            }
         }
     }
 

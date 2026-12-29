@@ -21,16 +21,18 @@ typedef struct BfJoualSecret {
     double last_ms;
     int joual;
     int toggles;
+    int surprise;
 } BfJoualSecret;
 
 void bf_joual_reset(BfJoualSecret *s);
-/* Lettre A-Z ou a-z. Renvoie 1 si le mode vient de basculer. */
+/* Lettre A-Z ou a-z. Renvoie 1 si le joual bascule, 2 si un easter egg parle. */
 int bf_joual_feed(BfJoualSecret *s, int letter, double now_ms);
 int bf_joual_actif(const BfJoualSecret *s);
 void bf_joual_set(BfJoualSecret *s, int on);
 const char *bf_joual_annonce(int actif);
 const char *bf_joual_code_fugeur(void);
 const char *bf_joual_code_joual(void);
+const char *bf_joual_surprise(const BfJoualSecret *s);
 
 int bf_slogan_count(void);
 const char *bf_slogan(int index);
