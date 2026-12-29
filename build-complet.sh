@@ -195,12 +195,15 @@ build() {
         mkdir -p "$APP/Contents/Resources/sfx"
         cp -R assets/audio/sfx/. "$APP/Contents/Resources/sfx/"
     fi
-    if [ -f intro-blocfugere-20s.mp4 ]; then
-        cp -f intro-blocfugere-20s.mp4 "$APP/Contents/Resources/intro.mp4"
-        cp -f intro-blocfugere-20s.mp4 "$APP/Contents/Resources/intro-blocfugere-20s.mp4"
-    elif [ -f intro-blocfugeur-20s.mp4 ]; then
-        cp -f intro-blocfugeur-20s.mp4 "$APP/Contents/Resources/intro.mp4"
-        cp -f intro-blocfugeur-20s.mp4 "$APP/Contents/Resources/intro-blocfugere-20s.mp4"
+    INTRO=""
+    if [ -f intro-blocfugere-20s.mp4 ]; then INTRO="intro-blocfugere-20s.mp4"
+    elif [ -f macos/intro-blocfugere-20s.mp4 ]; then INTRO="macos/intro-blocfugere-20s.mp4"
+    elif [ -f intro-blocfugeur-20s.mp4 ]; then INTRO="intro-blocfugeur-20s.mp4"
+    elif [ -f macos/intro-blocfugeur-20s.mp4 ]; then INTRO="macos/intro-blocfugeur-20s.mp4"
+    fi
+    if [ -n "$INTRO" ]; then
+        cp -f "$INTRO" "$APP/Contents/Resources/intro.mp4"
+        cp -f "$INTRO" "$APP/Contents/Resources/intro-blocfugere-20s.mp4"
     fi
     cp -f macos/sounds/intro-guitar-note.wav "$APP/Contents/Resources/intro-guitar-note.wav" 2>/dev/null || true
     cp -f macos/gilligan-assets/*.wav "$APP/Contents/Resources/gilligan/"

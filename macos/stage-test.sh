@@ -24,7 +24,7 @@ cp -c -R macos/music macos/music-v4 "$APP/Contents/Resources/"  # clone APFS, pa
 mkdir -p "$APP/Contents/Resources/voices"; cp -f macos/voices/*.mp3 "$APP/Contents/Resources/voices/"
 if [ -d assets/audio/sfx ]; then mkdir -p "$APP/Contents/Resources/sfx"; cp -R assets/audio/sfx/. "$APP/Contents/Resources/sfx/"; fi
 cp -f "$INTRO" "$APP/Contents/Resources/intro.mp4"
-cp -f "$INTRO" "$APP/Contents/Resources/intro-blocfugeur-20s.mp4"
+cp -f "$INTRO" "$APP/Contents/Resources/intro-blocfugere-20s.mp4"
 if [ -d macos/vfx-assets ]; then mkdir -p "$APP/Contents/Resources/vfx"; cp -R macos/vfx-assets/. "$APP/Contents/Resources/vfx/"; fi
 CAP="$PWD/$DIR/captures"
 rm -rf "$CAP"; mkdir -p "$CAP"
