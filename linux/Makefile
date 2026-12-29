@@ -49,10 +49,10 @@ test: $(BUILD)/test-secret $(BUILD)/test-record
 $(BUILD)/test-secret: src/test_secret.c src/secret.c src/secret.h | $(BUILD)
 	$(CC) $(CFLAGS) -I$(ROOT)/core/include -Isrc -o $@ src/test_secret.c src/secret.c
 
-$(BUILD)/test-record: src/test_record.c src/creatif_linux.c src/creatif_linux.h src/hud.h \
+$(BUILD)/test-record: src/test_record.c src/creatif_linux.c src/creatif_linux.h src/hud.c src/hud.h \
 		src/font_linux.c src/paths_linux.c $(BF_CORE) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(ROOT)/core/include -Isrc -o $@ src/test_record.c src/creatif_linux.c \
-		src/font_linux.c src/paths_linux.c $(BF_CORE) -lm
+		src/hud.c src/font_linux.c src/paths_linux.c $(BF_CORE) -lm
 
 pong:
 	$(MAKE) -C pong3d

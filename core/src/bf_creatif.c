@@ -51,8 +51,19 @@ int bf_joual_feed(BfJoualSecret *s, int letter, double now_ms) {
     if (buf_eq(s, "FUGERE") || buf_eq(s, "FUGEUR") || buf_eq(s, "JOUAL")) {
         s->joual = s->joual ? 0 : 1;
         s->toggles++;
+        s->surprise = 0;
         s->n = 0;
         return 1;
+    }
+    if (buf_eq(s, "MILOU")) {
+        s->surprise = 1;
+        s->n = 0;
+        return 2;
+    }
+    if (buf_eq(s, "TOURTE")) {
+        s->surprise = 2;
+        s->n = 0;
+        return 2;
     }
     return 0;
 }
@@ -73,3 +84,12 @@ const char *bf_joual_annonce(int actif) {
 
 const char *bf_joual_code_fugeur(void) { return "FUGERE"; }
 const char *bf_joual_code_joual(void) { return "JOUAL"; }
+
+const char *bf_joual_surprise(const BfJoualSecret *s) {
+    if (!s) return "";
+    if (s->surprise == 1)
+        return "Milou a entendu le code. Il hurle de joie, sans même une ligne.";
+    if (s->surprise == 2)
+        return "Code tourtière. Hélène dit: mange un peu, le chantier attend.";
+    return "";
+}

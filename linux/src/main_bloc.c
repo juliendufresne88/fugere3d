@@ -14,6 +14,7 @@
 #include "voice_linux.h"
 
 #include "blocfugeur.h"
+#include "hud.h"
 
 #include <SDL.h>
 #include <stdio.h>
@@ -152,6 +153,7 @@ int main(int argc, char **argv) {
         prev = now;
         if (dt < 0) dt = 0;
         if (dt > 0.05f) dt = 0.05f;
+        bf_linux_hud_toast_tick(dt);
         clicked = 0;
         secret_fired = 0;
         while (SDL_PollEvent(&e)) {
@@ -174,7 +176,8 @@ int main(int argc, char **argv) {
             }
             if (e.type == SDL_KEYDOWN && e.key.keysym.scancode != SDL_SCANCODE_F11)
                 bf_secret_break(&secret);
-            if (e.type == SDL_KEYDOWN) {
+            if (e.type == SDL_KEYDOWN && !e.key.repeat && !bf_fx_intro_active(fx) &&
+                bf_arcade_mode(arcade) == BF_ARCADE_NONE) {
                 SDL_Keycode k = e.key.keysym.sym;
                 if (k >= SDLK_a && k <= SDLK_z)
                     bf_linux_creatif_letter((int)k, (double)SDL_GetTicks());

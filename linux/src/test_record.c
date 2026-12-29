@@ -64,10 +64,11 @@ static int dans_pool_sous(const char *s, int record_battu) {
     return 0;
 }
 
-static void nourrir(const char *code, double t0) {
-    int i;
+static int nourrir(const char *code, double t0) {
+    int i, hit = 0;
     for (i = 0; code[i]; i++)
-        bf_linux_creatif_letter((unsigned char)code[i], t0 + i * 80.0);
+        hit = bf_linux_creatif_letter((unsigned char)code[i], t0 + i * 80.0);
+    return hit;
 }
 
 int main(void) {
@@ -138,10 +139,22 @@ int main(void) {
     check(dans_pool_titre(titre_sans, 0), "titre non battu reste dans son jeu");
     check(dans_pool_sous(sous_sans, 0), "sous-titre non battu reste dans son jeu");
 
-    /* 1 = bascule joual, 2 = easter egg : deux suites distinctes. */
-    nourrir("FUGERE", 1000.0);
-    nourrir("MILOU", 3000.0);
-    nourrir("TOURTE", 5000.0);
+    /* MILOU / TOURTE : easter egg (retour 2), joual reste eteint, une lettre = un feed. */
+    check(bf_linux_creatif_joual_actif() == 0, "joual eteint avant les easter eggs");
+    {
+        int avant = bf_linux_creatif_lettres_lues();
+        int hit_milou = nourrir("MILOU", 3000.0);
+        check(hit_milou == 2, "MILOU renvoie 2");
+        check(bf_linux_creatif_lettres_lues() == avant + 5, "MILOU : chaque lettre lue une fois");
+        check(bf_linux_creatif_joual_actif() == 0, "MILOU laisse le joual eteint");
+        avant = bf_linux_creatif_lettres_lues();
+        {
+            int hit_tourte = nourrir("TOURTE", 5000.0);
+            check(hit_tourte == 2, "TOURTE renvoie 2");
+            check(bf_linux_creatif_lettres_lues() == avant + 6, "TOURTE : chaque lettre lue une fois");
+            check(bf_linux_creatif_joual_actif() == 0, "TOURTE laisse le joual eteint");
+        }
+    }
 
     bf_linux_creatif_stop();
     bf_game_destroy(g);

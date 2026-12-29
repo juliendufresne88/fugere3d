@@ -11,9 +11,6 @@
 #include <stdio.h>
 #include <string.h>
 
-/* Présent seulement après le lot de textes 2 : toast d'easter egg. */
-const char *bf_joual_surprise(const BfJoualSecret *s) __attribute__((weak));
-
 static BfCommentateur g_com;
 static BfSucces g_suc;
 static BfJoualSecret g_secret;
@@ -23,6 +20,7 @@ static char g_suc_path[1024];
 static int g_phase = -1;
 static int g_record0;
 static int g_ready;
+static int g_lettres_lues;
 
 static void emit(BfHudVert *out, int cap, int *nv, float x, float y, float u, float v,
                  float r, float g, float b, float a) {
@@ -126,6 +124,7 @@ void bf_linux_creatif_start(const char *save_dir) {
     g_toast_vie = 0;
     g_phase = -1;
     g_record0 = 0;
+    g_lettres_lues = 0;
     g_suc_path[0] = 0;
     if (save_dir && save_dir[0])
         snprintf(g_suc_path, sizeof(g_suc_path), "%s/succes.txt", save_dir);
@@ -146,25 +145,34 @@ int bf_linux_creatif_record_battu(int score) {
     return (g_record0 > 0 && score > g_record0) ? 1 : 0;
 }
 
-void bf_linux_creatif_letter(int letter, double now_ms) {
+int bf_linux_creatif_joual_actif(void) {
+    return bf_joual_actif(&g_secret);
+}
+
+int bf_linux_creatif_lettres_lues(void) {
+    return g_lettres_lues;
+}
+
+int bf_linux_creatif_letter(int letter, double now_ms) {
     int hit;
-    if (!g_ready) return;
-    if (!((letter >= 65 && letter <= 90) || (letter >= 97 && letter <= 122))) return;
+    if (!g_ready) return 0;
+    if (!((letter >= 65 && letter <= 90) || (letter >= 97 && letter <= 122))) return 0;
+    g_lettres_lues++;
     hit = bf_joual_feed(&g_secret, letter, now_ms);
     if (hit == 1) {
         int actif = bf_joual_actif(&g_secret);
         bf_com_set_joual(&g_com, actif);
         bf_com_annonce_joual(&g_com);
         if (actif) bf_succes_unlock(&g_suc, BF_SUC_JOUAL);
+        bf_linux_hud_toast(bf_joual_annonce(actif), 3.2f);
         prendre_toast();
         sauver_si_besoin();
     } else if (hit == 2) {
-        const char *surprise = bf_joual_surprise ? bf_joual_surprise(&g_secret) : "";
-        if (surprise && surprise[0]) {
-            snprintf(g_toast, sizeof(g_toast), "%s", surprise);
-            g_toast_vie = 3.2f;
-        }
+        const char *surprise = bf_joual_surprise(&g_secret);
+        if (surprise && surprise[0])
+            bf_linux_hud_toast(surprise, 3.2f);
     }
+    return hit;
 }
 
 void bf_linux_creatif_event(BfGame *game, int type) {
