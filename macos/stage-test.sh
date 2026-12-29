@@ -6,10 +6,9 @@ INTRO=""
 if [ -f intro-blocfugere-20s.mp4 ]; then INTRO="intro-blocfugere-20s.mp4"
 elif [ -f macos/intro-blocfugere-20s.mp4 ]; then INTRO="macos/intro-blocfugere-20s.mp4"
 elif [ -f intro-blocfugeur-20s.mp4 ]; then INTRO="intro-blocfugeur-20s.mp4"
-elif [ -f macos/intro-blocfugeur-20s.mp4 ]; then INTRO="macos/intro-blocfugeur-20s.mp4"
 fi
 if [ -z "$INTRO" ]; then
-    echo "stage-test.sh : aucune vidéo d'intro trouvée (cherché intro-blocfugere-20s.mp4, macos/intro-blocfugere-20s.mp4, intro-blocfugeur-20s.mp4, macos/intro-blocfugeur-20s.mp4)." >&2
+    echo "stage-test.sh : aucune vidéo d'intro trouvée (cherché intro-blocfugere-20s.mp4, macos/intro-blocfugere-20s.mp4, intro-blocfugeur-20s.mp4)." >&2
     exit 1
 fi
 TAG="${1:-$(date +%Y%m%d-%H%M%S)}"

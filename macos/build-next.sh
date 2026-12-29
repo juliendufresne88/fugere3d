@@ -28,7 +28,6 @@ INTRO=""
 if [ -f intro-blocfugere-20s.mp4 ]; then INTRO="intro-blocfugere-20s.mp4"
 elif [ -f macos/intro-blocfugere-20s.mp4 ]; then INTRO="macos/intro-blocfugere-20s.mp4"
 elif [ -f intro-blocfugeur-20s.mp4 ]; then INTRO="intro-blocfugeur-20s.mp4"
-elif [ -f macos/intro-blocfugeur-20s.mp4 ]; then INTRO="macos/intro-blocfugeur-20s.mp4"
 fi
 if [ -n "$INTRO" ]; then
     cp -f "$INTRO" "$APP/Contents/Resources/intro-blocfugere-20s.mp4"
