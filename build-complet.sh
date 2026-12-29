@@ -126,6 +126,10 @@ build() {
     mkdir -p logs/audio-policy-build
     swiftc -swift-version 6 -O -module-name AudioPolicyTests $S/HostAudioPolicy.swift tests-audio-policy/main.swift -o logs/audio-policy-build/audio-policy-tests
     ./logs/audio-policy-build/audio-policy-tests
+    echo "=== tests migration UserDefaults Mac (domaine persistant seulement) ==="
+    mkdir -p logs/save-migrate-mac-build
+    swiftc -swift-version 6 -O -module-name SaveMigrateMacTests $S/SaveMigrateDefaults.swift tests-save-migrate-mac/main.swift -o logs/save-migrate-mac-build/save-migrate-mac-tests
+    ./logs/save-migrate-mac-build/save-migrate-mac-tests
     echo "=== tests du module audio ==="
     mkdir -p logs/audio-build
     swiftc -swift-version 6 -O -module-name AudioTests $S/Audio/*.swift contrib/audio/Tests/main.swift -o logs/audio-build/tg-audio-tests

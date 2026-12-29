@@ -1,0 +1,118 @@
+import Foundation
+
+var echecs = 0
+var verifs = 0
+
+/* Swift 6 isole les globales de main.swift sur le MainActor. */
+@MainActor
+func verifie(_ ok: Bool, _ msg: String) {
+    verifs += 1
+    if !ok {
+        echecs += 1
+        print("ÉCHEC : \(msg)")
+    }
+}
+
+@MainActor
+func suiteNeuve(_ nom: String) -> UserDefaults {
+    let suite = UserDefaults(suiteName: nom)!
+    suite.removePersistentDomain(forName: nom)
+    return suite
+}
+
+let destName = "ca.pr30.migrate.dest.\(UUID().uuidString)"
+let dest = suiteNeuve(destName)
+
+let oldGame: [String: Any] = [
+    "blocfugeur.volume": 0.42,
+    "blocfugeur.voice": false,
+    "gilligan.custom": "garde",
+]
+let gilliganAvecCles: [String: Any] = [
+    "blocfugeur.music": true,
+]
+let gilliganSansCles: [String: Any] = [
+    "com.apple.trackpad.forceClick": true,
+    "AKLastLocale": "fr_CA",
+]
+let domainePiege: [String: Any] = [
+    "blocfugeur.startLevel": 3,
+    "AppleLanguages": ["fr"],
+    "NSLanguages": ["fr"],
+    "AKLastIDMSEnvironment": 1,
+    "com.apple.sound.beep.flash": 0,
+]
+
+var domaines: [String: [String: Any]] = [
+    "ca.blocfugeur.jeu": oldGame,
+    "ca.blocfugeur.jeu.gilligan": gilliganAvecCles,
+    "ca.krackhead.tetrisgilligan": gilliganSansCles,
+    "ca.crackhead.blocfugeur3d.staging": domainePiege,
+]
+
+@MainActor
+func lire(_ id: String) -> [String: Any]? { domaines[id] }
+
+let ids = BlocFugereSaveMigrateDefaults.oldBundleIds(readDomain: lire)
+verifie(ids.contains("ca.blocfugeur.jeu"), "domaine jeu historique inclus")
+verifie(ids.contains("ca.blocfugeur.jeu.gilligan"), "Gilligan inclus s'il a des clés blocfugeur.*")
+verifie(!ids.contains("ca.krackhead.tetrisgilligan"), "Gilligan nouveau ignoré sans clés du jeu")
+
+BlocFugereSaveMigrateDefaults.migrate(standard: dest, readDomain: lire)
+
+let copie = dest.persistentDomain(forName: destName) ?? [:]
+verifie((copie["blocfugere.volume"] as? Double) == 0.42, "blocfugeur.volume devient blocfugere.volume")
+verifie(copie["blocfugeur.volume"] == nil, "ancienne clé volume non recopiée telle quelle")
+verifie(copie["blocfugere.voice"] as? Bool == false, "blocfugeur.voice devient blocfugere.voice")
+verifie(copie["blocfugere.music"] as? Bool == true, "clé Gilligan blocfugeur.music migrée")
+verifie(copie["gilligan.custom"] as? String == "garde", "autre clé du domaine de jeu copiée")
+verifie((copie["blocfugere.startLevel"] as? Int) == 3, "startLevel staging migré")
+verifie(copie["AppleLanguages"] == nil, "clé Apple non copiée")
+verifie(copie["NSLanguages"] == nil, "clé NS non copiée")
+verifie(copie["AKLastIDMSEnvironment"] == nil, "clé AK* non copiée")
+verifie(copie["AKLastLocale"] == nil, "clé AKLastLocale non copiée")
+verifie(copie["com.apple.trackpad.forceClick"] == nil, "clé com.apple.* non copiée")
+verifie(copie["com.apple.sound.beep.flash"] == nil, "clé com.apple.sound non copiée")
+verifie(copie[BlocFugereSaveMigrateDefaults.flagKey] as? Bool == true, "drapeau one-shot posé")
+
+dest.set(0.91, forKey: "blocfugere.volume")
+domaines["ca.blocfugeur.jeu"] = ["blocfugeur.volume": 0.11]
+BlocFugereSaveMigrateDefaults.migrate(standard: dest, readDomain: lire)
+verifie((dest.persistentDomain(forName: destName)?["blocfugere.volume"] as? Double) == 0.91, "one-shot : pas de seconde migration")
+
+let dest2Name = "ca.pr30.migrate.dest2.\(UUID().uuidString)"
+let dest2 = suiteNeuve(dest2Name)
+dest2.set(0.77, forKey: "blocfugere.volume")
+BlocFugereSaveMigrateDefaults.migrate(standard: dest2, readDomain: lire)
+verifie((dest2.persistentDomain(forName: dest2Name)?["blocfugere.volume"] as? Double) == 0.77, "clé déjà présente dans le nouveau domaine non écrasée")
+
+verifie(domaines["ca.blocfugeur.jeu"]?["blocfugeur.volume"] as? Double == 0.11, "ancien domaine inchangé")
+
+/* Lecteur réel : persistentDomain ne doit ramener que le domaine écrit, pas NSGlobalDomain. */
+let liveOld = "ca.pr30.migrate.liveold.\(UUID().uuidString)"
+let liveDestName = "ca.pr30.migrate.livedest.\(UUID().uuidString)"
+let liveOldSuite = suiteNeuve(liveOld)
+liveOldSuite.set(0.33, forKey: "blocfugeur.volume")
+liveOldSuite.synchronize()
+let liveDomain = UserDefaults.standard.persistentDomain(forName: liveOld) ?? [:]
+verifie((liveDomain["blocfugeur.volume"] as? Double) == 0.33, "persistentDomain lit la clé du domaine jetable")
+verifie(liveDomain["AppleLanguages"] == nil, "persistentDomain n'inclut pas AppleLanguages")
+verifie(liveDomain["com.apple.trackpad.forceClick"] == nil, "persistentDomain n'inclut pas com.apple.trackpad")
+let liveDest = suiteNeuve(liveDestName)
+BlocFugereSaveMigrateDefaults.copyDomain(liveDomain, into: liveDest)
+let liveCopie = liveDest.persistentDomain(forName: liveDestName) ?? [:]
+verifie((liveCopie["blocfugere.volume"] as? Double) == 0.33, "migration réelle copie blocfugere.volume")
+verifie(liveCopie["AppleLanguages"] == nil, "migration réelle ne copie pas AppleLanguages")
+verifie(liveCopie["com.apple.trackpad.forceClick"] == nil, "migration réelle ne copie pas com.apple.*")
+liveOldSuite.removePersistentDomain(forName: liveOld)
+liveDest.removePersistentDomain(forName: liveDestName)
+
+dest.removePersistentDomain(forName: destName)
+dest2.removePersistentDomain(forName: dest2Name)
+
+if echecs == 0 {
+    print("OK \(verifs) vérifications migration UserDefaults Mac")
+    exit(0)
+}
+print("\(echecs) échec(s) sur \(verifs)")
+exit(1)
