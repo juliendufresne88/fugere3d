@@ -12,7 +12,7 @@
 
 #define MAX_FLIES 96
 #define MAX_PARTS 384
-#define HUD_VERT_CAP 180000
+#define HUD_VERT_CAP 300000
 
 struct BfLinuxRenderer {
     int width, height;

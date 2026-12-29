@@ -413,6 +413,8 @@ void bf_fx_intro_skip(BfLinuxFx *fx) {
 
 void bf_fx_intro_tick(BfLinuxFx *fx, float dt) {
     if (!fx || !fx->intro_on) return;
+    if (dt < 0) dt = 0;
+    if (dt > 0.10f) dt = 0.10f;
     fx->intro_t += dt;
     if (!fx->guitar_played && fx->intro_t >= 3.0f + 4.4f - 0.04f)
         linux_intro_play_guitar(fx);
@@ -483,17 +485,24 @@ void bf_fx_intro_draw(BfLinuxFx *fx, BfLinuxRenderer *r) {
         float t = fx->intro_t;
         float local, e, x, y, z, m[16], fade = 1.0f, rot = 0.0f;
         if (s->group == 0) {
+            float fallP;
             if (t > 3.85f) continue;
             if (t > 3.0f) fade = 1.0f - (t - 3.0f) / 0.85f;
-            local = t / 1.35f;
+            fallP = t / 1.35f;
+            if (fallP < 0) fallP = 0;
+            if (fallP > 1) fallP = 1;
+            local = (fallP - s->delay) / (1.0f - s->delay > 0.001f ? 1.0f - s->delay : 0.001f);
         } else {
             float lt = t - 2.75f;
+            float fallP;
             if (lt < 0) continue;
-            local = lt / 4.4f;
-            if (local > 1.0f) {
-                local = 1.0f;
+            fallP = lt / 4.4f;
+            if (fallP > 1.0f) {
+                fallP = 1.0f;
                 rot = (lt - 4.4f) * 0.85f;
             }
+            if (fallP < 0) fallP = 0;
+            local = (fallP - s->delay) / (1.0f - s->delay > 0.001f ? 1.0f - s->delay : 0.001f);
             fade = lt / 0.28f;
             if (fade > 1.0f) fade = 1.0f;
         }
@@ -502,6 +511,7 @@ void bf_fx_intro_draw(BfLinuxFx *fx, BfLinuxRenderer *r) {
         e = local * local * (3.0f - 2.0f * local);
         x = s->tx;
         y = s->ty + s->drop * (1.0f - e);
+        if (local < 1.0f) y += sinf(local * 3.14159265f) * (1.0f - local) * 0.12f;
         z = s->tz;
         if (rot != 0.0f) {
             float c = cosf(rot), sn = sinf(rot);
@@ -580,7 +590,8 @@ void bf_fx_draw_title_3d(BfLinuxFx *fx, BfLinuxRenderer *r, const BfView *view) 
     visW = visH * aspect;
     sx = (visW * 0.90f) / span;
     if (ah * sx > visH * 0.72f) sx = (visH * 0.72f) / ah;
-    rotateX = 0.16f + 0.05f * sinf(view->time_sec * 0.7f);
+    /* Même broche que Mac / Windows : inclinaison de repos, puis rotation continue sur X. */
+    rotateX = 0.62f + view->time_sec * 0.45f;
     c = cosf(rotateX);
     s = sinf(rotateX);
     floatY = sinf(view->time_sec * 0.9f) * 0.06f;
@@ -638,6 +649,15 @@ void bf_fx_draw_title_3d(BfLinuxFx *fx, BfLinuxRenderer *r, const BfView *view) 
         luma = rgb[0] < rgb[1] ? rgb[0] : rgb[1];
         if (rgb[2] < luma) luma = rgb[2];
         chroma -= luma;
+        if (chroma >= 0.18f) {
+            float mid = rgb[0] * 0.30f + rgb[1] * 0.59f + rgb[2] * 0.11f;
+            int k;
+            for (k = 0; k < 3; k++) {
+                rgb[k] = mid + (rgb[k] - mid) * 1.28f;
+                if (rgb[k] < 0.0f) rgb[k] = 0.0f;
+                if (rgb[k] > 1.0f) rgb[k] = 1.0f;
+            }
+        }
         if (brick) {
             float seg = bh * 2.0f;
             int nb, k, rowOdd;

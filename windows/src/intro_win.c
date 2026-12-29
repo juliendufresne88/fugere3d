@@ -250,6 +250,7 @@ void bf_win_intro_tick(float dt) {
     float assembled = CREDIT_S + FALL_S;
     if (!g_on) return;
     if (dt < 0) dt = 0;
+    if (dt > 0.10f) dt = 0.10f;
     g_t += dt;
     if (!g_guitar && g_t >= assembled - 0.04f) play_guitar();
     if (g_t >= assembled + ROTATE_S) g_on = 0;
@@ -314,17 +315,24 @@ int bf_win_intro_shard(int i, float *x, float *y, float *z,
     if (!g_on || i < 0 || i >= g_n) return 0;
     s = &g_shards[i];
     if (s->group == 0) {
+        float fallP;
         if (t > CREDIT_S + 0.85f) return 0;
         if (t > CREDIT_S) fd = 1.0f - (t - CREDIT_S) / 0.85f;
-        local = t / 1.35f;
+        fallP = t / 1.35f;
+        if (fallP < 0) fallP = 0;
+        if (fallP > 1) fallP = 1;
+        local = (fallP - s->delay) / (1.0f - s->delay > 0.001f ? 1.0f - s->delay : 0.001f);
     } else {
         float lt = t - (CREDIT_S - 0.25f);
+        float fallP;
         if (lt < 0) return 0;
-        local = lt / FALL_S;
-        if (local > 1.0f) {
-            local = 1.0f;
+        fallP = lt / FALL_S;
+        if (fallP > 1.0f) {
+            fallP = 1.0f;
             rot = (lt - FALL_S) * 0.85f;
         }
+        if (fallP < 0) fallP = 0;
+        local = (fallP - s->delay) / (1.0f - s->delay > 0.001f ? 1.0f - s->delay : 0.001f);
         fd = lt / 0.28f;
         if (fd > 1.0f) fd = 1.0f;
     }
@@ -333,6 +341,7 @@ int bf_win_intro_shard(int i, float *x, float *y, float *z,
     e = local * local * (3.0f - 2.0f * local);
     *x = s->tx;
     *y = s->ty + s->drop * (1.0f - e);
+    if (local < 1.0f) *y += sinf(local * 3.14159265f) * (1.0f - local) * 0.12f;
     *z = s->tz;
     if (rot != 0.0f) {
         float c = cosf(rot), sn = sinf(rot);

@@ -11,7 +11,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#define HUD_QUAD_CAP 8192
+/* bf_menu_fall produit ~10k–12k quads ; 8192 coupait les figurines en plein vol. */
+#define HUD_QUAD_CAP BF_VOXEL_QUADS_MAX
 
 static int utf8_cps(const char *s) {
     int n = 0;
@@ -270,7 +271,7 @@ static void style_button_label(const BfView *v, char *buf, int cap) {
 
 static void hud_title(const BfGame *g, const BfView *v, float W, float H) {
     BfTitleChrome tc;
-    BfArtQuad heads[HUD_QUAD_CAP];
+    static BfArtQuad heads[HUD_QUAD_CAP];
     float bg[3], panel[3], accent[3], text[3];
     float u, sloganW, sloganX;
     int i, n, hover_who = 0, focus_who = 0;

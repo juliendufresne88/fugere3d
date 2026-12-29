@@ -692,6 +692,10 @@ static float frac01(float x) { return x - floorf(x); }
 static int emit(BfArtQuad *out, int n, int cap, const float *x, const float *y, float r, float g, float b, float a) {
     int i;
     if (n >= cap) return n;
+    /* Les fondus de fumée peuvent passer légèrement sous 0 : un alpha négatif
+       inversait le mélange et faisait scintiller les traînées. */
+    a = clamp01(a);
+    if (a <= 0.002f) return n;
     for (i = 0; i < 4; i++) { out[n].x[i] = x[i]; out[n].y[i] = y[i]; }
     out[n].r = clamp01(r);
     out[n].g = clamp01(g);

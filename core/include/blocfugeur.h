@@ -304,7 +304,9 @@ int bf_font_index(uint32_t cp);
 #define BF_TITLE_ART_REF_W 256.0f /* largeur d'origine : le « 3D » et le PAF gardent leur taille à l'écran */
 #define BF_TITLE_ART_W 500.0f
 #define BF_TITLE_ART_H 144.0f
-#define BF_TITLE_ART_MAX 4096
+/* Pic mesuré ~9412 rectangles (explosion + boucane + tétrominos). 4096 coupait
+   « Fugère », la fumée et les blocs qui tournent, sur Mac, Windows et Linux. */
+#define BF_TITLE_ART_MAX 16384
 enum { BF_ART_TINT_NONE = 0, BF_ART_TINT_ACCENT = 1 };
 typedef struct BfArtRect {
     float x, y, w, h;
