@@ -1579,7 +1579,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
             backing: .buffered,
             defer: false
         )
-        window.title = stagingCapture ? "Bloc Fugère 3D Staging" : "Bloc Fugère 3D - Gilligan"
+        window.title = stagingCapture ? "Bloc Fugère 3D Staging" : "Bloc Fugère 3D - Tetris Gilligan"
         window.contentView = view
         window.minSize = NSSize(width: 960, height: 640)
         window.collectionBehavior = stagingCapture ? [.ignoresCycle, .stationary, .transient] : [.canJoinAllSpaces, .fullScreenNone]
@@ -1611,7 +1611,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
             }
             installLanceurObserver()
             let startMode = ProcessInfo.processInfo.environment["TG_START"]?.lowercased()
-            if startMode == "gilligan" || startMode == "guiliam" {
+            if startMode == "gilligan" {
                 /* Entrée directe dans Tetris Gilligan, sans simuler 6 appuis M :
                    la simulation peut être cassée par un clic (ex. VOIX) et ouvrir Pong 3D à la place, ce qui saute l'intro. */
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
@@ -1629,7 +1629,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { [weak self] in
                     self?.playCinematicThenStart()
                 }
-            } else if startMode != "gilligan", startMode != "guiliam",
+            } else if startMode != "gilligan",
                       (env["TG_AUTOTEST"] ?? "").isEmpty,
                       env["BF_SKIP_INTRO"] != "1" {
                 DispatchQueue.main.async { [weak self] in

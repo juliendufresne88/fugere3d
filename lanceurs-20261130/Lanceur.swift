@@ -50,6 +50,7 @@ func signalerJeu(_ modeDemande: String) {
 }
 
 let jeuDejaOuvert = !NSRunningApplication.runningApplications(withBundleIdentifier: jeuID).isEmpty
+    || !NSRunningApplication.runningApplications(withBundleIdentifier: "ca.blocfugeur.jeu").isEmpty
 let forcerNouvelle = env["BF_LANCEUR_NOUVELLE_INSTANCE"] == "1"
 
 if mode == "gilligan" {

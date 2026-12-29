@@ -57,7 +57,7 @@ enum HostLaunchRequest: Equatable {
 
     init?(mode: String) {
         switch mode.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
-        case "gilligan", "guiliam": self = .gilligan
+        case "gilligan": self = .gilligan
         case "pong": self = .pong
         case "jeu": self = .jeu
         default: return nil

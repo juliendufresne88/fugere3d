@@ -43,7 +43,7 @@ verifie(proche(GilliganEntry.volume(from: 0.2), 0.2), "entrée Gilligan : pas de
 verifie(GilliganEntry.volume(from: 2) == 1, "entrée Gilligan : clamp haut")
 
 verifie(HostLaunchRequest(mode: "gilligan") == .gilligan, "lanceur gilligan")
-verifie(HostLaunchRequest(mode: " guiliam ") == .gilligan, "alias caché guiliam")
+verifie(HostLaunchRequest(mode: " guiliam ") == nil, "alias guiliam refusé")
 verifie(HostLaunchRequest(mode: "pong") == .pong, "lanceur pong")
 verifie(HostLaunchRequest(mode: "jeu") == .jeu, "lanceur jeu")
 verifie(HostLaunchRequest(mode: "musique") == nil, "mode inconnu ignoré")

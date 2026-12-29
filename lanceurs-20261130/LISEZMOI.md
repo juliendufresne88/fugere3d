@@ -3,7 +3,6 @@
 - /Applications/Tetris Gilligan.app (ca.krackhead.blocfugere3d.lanceur.gilligan) → ouvre le jeu complet avec TG_START=gilligan (entrée directe + intro) ; si le jeu est déjà ouvert : notification `ca.krackhead.blocfugere3d.mode` = gilligan (bascule dans Tetris Gilligan, pas seulement le premier plan)
 - /Applications/Pong 3D.app         (ca.krackhead.blocfugere3d.lanceur.pong)     → ouvre …/Resources/Pong3D/Pong 3D.app ; si Bloc Fugère est déjà ouvert, il coupe d'abord sa musique (`mode` = pong)
 Journal : ~/Library/Logs/BlocFugere-lanceurs.log
-L'ancien alias TG_START=guiliam reste accepté par le jeu, pour les lanceurs déjà installés.
 Refaire : swiftc -O -target arm64-apple-macos13.0 -o Lanceur Lanceur.swift && python3 icones.py png && (iconset → icns) && ./faire-lanceurs.sh
 
 ## Proposition NON appliquée pour build-complet.sh (icône dans le jeu lui-même)
