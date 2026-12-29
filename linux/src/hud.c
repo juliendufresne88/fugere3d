@@ -493,7 +493,7 @@ static void hud_over(const BfView *v, float W, float H) {
         int bat = (depart > 0 && v->score > depart) ? 1 : 0;
         const char *titre = bf_over_titre(v->score, v->level, v->lines, v->best, bat);
         const char *sous = bf_over_sous_titre(v->score, v->level, v->lines, bat);
-        if (!titre || !titre[0]) titre = "PARTIE TERMINÉE";
+        if (!titre || !titre[0]) titre = bf_ui(BF_UI_OVER);
         draw_text(oc.card.x + pad, oc.card.y + pad, 1.15f, titre,
                   accent[0], accent[1], accent[2], oc.card.w - pad * 2.0f, 1);
         if (sous && sous[0])
