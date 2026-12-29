@@ -40,11 +40,21 @@ cfg.activates = true
 cfg.createsNewApplicationInstance = false
 
 /// Même nom que `HostLaunchRequest.notificationName` dans le jeu.
+/// L'ancien nom `ca.blocfugeur.jeu.mode` sert seulement à la transition :
+/// un processus déjà lancé sous l'ancien bundle id l'écoute encore.
 func signalerJeu(_ modeDemande: String) {
-    DistributedNotificationCenter.default().postNotificationName(
+    let info = ["mode": modeDemande]
+    let centre = DistributedNotificationCenter.default()
+    centre.postNotificationName(
         Notification.Name("ca.krackhead.blocfugere3d.mode"),
         object: nil,
-        userInfo: ["mode": modeDemande],
+        userInfo: info,
+        deliverImmediately: true
+    )
+    centre.postNotificationName(
+        Notification.Name("ca.blocfugeur.jeu.mode"),
+        object: nil,
+        userInfo: info,
         deliverImmediately: true
     )
 }
