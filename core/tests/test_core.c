@@ -138,6 +138,9 @@ static void test_strings(void) {
     CHECK(strcmp(bf_ui(BF_UI_QUITMENU), "Q : quitter le jeu") == 0);
     CHECK(!contains(bf_ui(BF_UI_QUITMENU), "retour au menu"));
     CHECK(contains(bf_ui(BF_UI_SKIP_HINT), "Échap"));
+    CHECK(strcmp(bf_ui(BF_UI_COPYRIGHT), "© Krackhead Productions") == 0);
+    CHECK(strcmp(bf_ui(BF_UI_PAUSE_HELP), "P : reprendre     F11 : plein écran") == 0);
+    CHECK(strcmp(bf_ui(BF_UI_SUCCES), "Succès") == 0);
     {
         int id;
         for (id = 0; id < BF_UI_COUNT; id++) {

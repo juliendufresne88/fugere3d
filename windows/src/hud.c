@@ -372,6 +372,25 @@ static void hud_title(const BfGame *g, const BfView *v, float W, float H) {
               text[0], text[1], text[2], sloganW, 1);
     draw_text(sloganX, tc.slogan2_y, 1.35f, "MARCOTTE CREUSE...",
               text[0], text[1], text[2], sloganW, 1);
+
+    {
+        float pad = 16.0f * u;
+        const char *copy = bf_ui(BF_UI_COPYRIGHT);
+        float tw = bf_win_font_ready() ? bf_win_font_width(copy, 0.95f) : 0.0f;
+        float x, y;
+        if (tw < 1.0f) {
+            const char *p = copy;
+            tw = 0.0f;
+            while (*p) {
+                if (!bf_utf8_next(&p)) break;
+                tw += 9.0f * 0.95f;
+            }
+        }
+        x = W - pad - tw;
+        if (x < pad) x = pad;
+        y = H - pad - 12.0f * u;
+        draw_text(x, y, 0.95f, copy, 0.72f, 0.52f, 0.38f, tw + 4.0f * u, 0);
+    }
 }
 
 static void hud_intro(const BfView *v, float W, float H) {
@@ -445,6 +464,17 @@ static void hud_intro(const BfView *v, float W, float H) {
                 ly += 14.0f * u;
             }
         }
+    }
+    {
+        float u2 = u;
+        float pad = 12.0f * u2;
+        const char *copy = bf_ui(BF_UI_COPYRIGHT);
+        float tw = bf_win_font_ready() ? bf_win_font_width(copy, 0.95f) : 180.0f * u2;
+        float x = W - pad - tw;
+        float y = barY - pad - 12.0f * u2;
+        if (x < pad) x = pad;
+        if (y < pad) y = pad;
+        draw_text(x, y, 0.95f, copy, 0.72f, 0.52f, 0.38f, tw + 4.0f * u2, 0);
     }
 }
 
@@ -568,6 +598,8 @@ static void hud_pause(const BfView *v, float W, float H) {
     frame_rect(zc.card.x, zc.card.y, zc.card.w, zc.card.h, 3.0f, 0.72f, 0.52f, 0.38f, 1.0f);
     draw_text(zc.card.x + pad, zc.card.y + pad, 1.2f, bf_ui(BF_UI_PAUSE),
               accent[0], accent[1], accent[2], zc.card.w - pad * 2.0f, 1);
+    draw_text(zc.card.x + pad, zc.card.y + pad + 28.0f * zc.u, 0.95f, bf_ui(BF_UI_PAUSE_HELP),
+              text[0], text[1], text[2], zc.card.w - pad * 2.0f, 1);
     button(v, &zc.resume, BF_HIT_RESUME, "REPRENDRE", accent, text, 1);
     button(v, &zc.menu, BF_HIT_MENU, "MENU", accent, text, 0);
     button(v, &zc.music, BF_HIT_MUSIC, v->music_on ? "MUSIQUE : OUI" : "MUSIQUE : NON",
