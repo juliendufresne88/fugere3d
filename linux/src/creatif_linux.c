@@ -292,15 +292,7 @@ int bf_linux_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, 
     }
     if (bf_joual_actif(&g_secret))
         text(out, cap, &nv, 16.0f * u, 14.0f * u, 1.0f, "JOUAL EN FEU", 1.0f, 0.45f, 0.18f, 180.0f * u, 0);
-    if (view->phase == BF_PHASE_OVER) {
-        int bat = bf_linux_creatif_record_battu(view->score);
-        text(out, cap, &nv, W * 0.5f, 52.0f * u, 1.25f,
-             bf_over_titre(view->score, view->level, view->lines, view->best, bat),
-             1.0f, 0.9f, 0.55f, W - 40.0f * u, 1);
-        text(out, cap, &nv, W * 0.5f, 70.0f * u, 1.05f,
-             bf_over_sous_titre(view->score, view->level, view->lines, bat),
-             0.9f, 0.86f, 0.78f, W - 40.0f * u, 1);
-    }
+    /* Titre et sous-titre de fin : un seul chemin, hud_over() dans hud.c. */
     n = bf_succes_nb(&g_suc);
     if (n > 0 && (view->phase == BF_PHASE_TITLE || view->phase == BF_PHASE_OVER)) {
         snprintf(ligne, sizeof(ligne), "Succès %d/%d", n, bf_succes_count());

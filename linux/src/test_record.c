@@ -11,6 +11,23 @@
 #include <string.h>
 
 static int g_fail;
+static int g_titre_emis;
+static int g_sous_emis;
+
+/* Compte les chaînes de fin demandées pendant le dessin HUD + overlay.
+   Lié avec -Wl,--wrap=bf_over_titre et -Wl,--wrap=bf_over_sous_titre. */
+const char *__real_bf_over_titre(int score, int level, int lines, int best, int record_battu);
+const char *__real_bf_over_sous_titre(int score, int level, int lines, int record_battu);
+
+const char *__wrap_bf_over_titre(int score, int level, int lines, int best, int record_battu) {
+    g_titre_emis++;
+    return __real_bf_over_titre(score, level, lines, best, record_battu);
+}
+
+const char *__wrap_bf_over_sous_titre(int score, int level, int lines, int record_battu) {
+    g_sous_emis++;
+    return __real_bf_over_sous_titre(score, level, lines, record_battu);
+}
 
 static void check(int cond, const char *msg) {
     if (!cond) {
@@ -138,6 +155,34 @@ int main(void) {
           "record battu et non battu : sous-titres distincts");
     check(dans_pool_titre(titre_sans, 0), "titre non battu reste dans son jeu");
     check(dans_pool_sous(sous_sans, 0), "sous-titre non battu reste dans son jeu");
+
+    /* Écran de fin : même enchaînement que renderer_gl.c (HUD, puis overlay).
+       Le titre et le sous-titre ne doivent être demandés qu'une fois. */
+    {
+        static BfHudVert hud[180000];
+        int x, y, nv;
+        for (y = 0; y < 20; y++) {
+            for (x = 1; x < BF_COLS; x++)
+                bf_debug_set_cell(g, x, y, BF_PIECE_TE);
+        }
+        bf_debug_force_active(g, BF_PIECE_CARRE, 0, 4, 8);
+        bf_debug_frames(g, 1, 0);
+        bf_debug_frames(g, 50, BF_KEY_HARD);
+        bf_debug_frames(g, 80, 0);
+        bf_view(g, &v);
+        check(v.phase == BF_PHASE_OVER, "partie en fin pour le dessin HUD");
+        g_titre_emis = 0;
+        g_sous_emis = 0;
+        nv = bf_hud_build(g, &v, 1280.0f, 720.0f, hud, 180000);
+        nv = bf_linux_creatif_draw(&v, 1280.0f, 720.0f, hud, 180000, nv);
+        check(nv > 0, "HUD de fin construit");
+        if (g_titre_emis != 1)
+            fprintf(stderr, "titre de fin emis %d fois\n", g_titre_emis);
+        if (g_sous_emis != 1)
+            fprintf(stderr, "sous-titre de fin emis %d fois\n", g_sous_emis);
+        check(g_titre_emis == 1, "titre de fin dessine une seule fois");
+        check(g_sous_emis == 1, "sous-titre de fin dessine une seule fois");
+    }
 
     /* MILOU / TOURTE : easter egg (retour 2), joual reste eteint, une lettre = un feed. */
     check(bf_linux_creatif_joual_actif() == 0, "joual eteint avant les easter eggs");
