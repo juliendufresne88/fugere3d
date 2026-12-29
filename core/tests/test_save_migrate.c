@@ -1,12 +1,16 @@
 /* Migration des sauvegardes : copie, pas d'écrasement, source conservée. */
-#define _DEFAULT_SOURCE
 #include "bf_save_migrate.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+
+#ifdef _WIN32
+#include <direct.h>
+#else
 #include <unistd.h>
+#endif
 
 static int fails;
 
@@ -15,6 +19,14 @@ static void expect(int cond, const char *msg) {
         fprintf(stderr, "fail: %s\n", msg);
         fails++;
     }
+}
+
+static int make_dir(const char *path) {
+#ifdef _WIN32
+    return _mkdir(path) == 0;
+#else
+    return mkdir(path, 0755) == 0;
+#endif
 }
 
 static void write_text(const char *path, const char *text) {
@@ -44,24 +56,22 @@ static int file_exists(const char *path) {
 }
 
 int main(void) {
-    char root[] = "/tmp/bf-save-migrate-XXXXXX";
+    char root[64];
     char old_dir[320], new_dir[320], nested_old[384], nested_new[384];
     char old_scores[384], new_scores[384], old_chantier[384], new_chantier[384];
     char old_opt[384], new_opt[384], keep[420];
     char buf[128];
 
-    if (!mkdtemp(root)) {
-        fprintf(stderr, "fail: mkdtemp\n");
-        return 1;
-    }
+    snprintf(root, sizeof(root), "bf-save-migrate-tmp");
+    make_dir(root);
     snprintf(old_dir, sizeof(old_dir), "%s/Bloc-Fugeur3D-complet", root);
     snprintf(new_dir, sizeof(new_dir), "%s/Bloc-Fugere3D", root);
-    mkdir(old_dir, 0755);
+    make_dir(old_dir);
     snprintf(old_scores, sizeof(old_scores), "%s/scores.txt", old_dir);
     snprintf(old_chantier, sizeof(old_chantier), "%s/chantier.txt", old_dir);
     snprintf(old_opt, sizeof(old_opt), "%s/options.txt", old_dir);
     snprintf(nested_old, sizeof(nested_old), "%s/logs", old_dir);
-    mkdir(nested_old, 0755);
+    make_dir(nested_old);
     snprintf(keep, sizeof(keep), "%s/music-fade.log", nested_old);
     write_text(old_scores, "best 1200\n");
     write_text(old_chantier, "niveau 3\n");
@@ -89,7 +99,7 @@ int main(void) {
     expect(bf_save_migrate_file(old_opt, new_opt) == 1, "fichier déjà présent");
     expect(read_text(new_opt, buf, (int)sizeof(buf)) && strcmp(buf, "volume 8\n") == 0, "options intactes");
 
-    expect(bf_save_migrate_dir("/tmp/bf-save-migrate-absent-dir", new_dir) == 1, "source absente");
+    expect(bf_save_migrate_dir("bf-save-migrate-absent-dir", new_dir) == 1, "source absente");
 
     if (fails) {
         fprintf(stderr, "%d échec(s)\n", fails);
