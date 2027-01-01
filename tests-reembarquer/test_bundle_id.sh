@@ -2,7 +2,7 @@
 # Vérifie que reembarquer-pong.sh réécrit CFBundleIdentifier en ca.krackhead.pong3d.embedded,
 # que build-complet.sh refuse un identifiant incorrect, et les garde-fous de chemins / sauvegarde.
 # Construit une fausse Pong3D.app minimale, lance les scripts sur des dossiers temporaires,
-# puis lit le plist (plutil si présent, sinon python3 plistlib).
+# puis lit le plist (plutil si présent, sinon lecture XML, sans exiger python3).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SCRIPT="$ROOT/reembarquer-pong.sh"
@@ -26,13 +26,10 @@ lire_bundle_id() {
     local plist="$1"
     if command -v plutil >/dev/null 2>&1; then
         plutil -extract CFBundleIdentifier raw "$plist"
+    elif [ -x /usr/libexec/PlistBuddy ]; then
+        /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$plist"
     else
-        python3 - "$plist" <<'PY'
-import plistlib, sys
-with open(sys.argv[1], "rb") as fh:
-    data = plistlib.load(fh)
-print(data.get("CFBundleIdentifier", ""))
-PY
+        awk '/<key>CFBundleIdentifier<\/key>/ { getline; gsub(/.*<string>|<\/string>.*/, ""); print; exit }' "$plist"
     fi
 }
 
@@ -41,19 +38,24 @@ ecrire_app_factice() {
     mkdir -p "$app/Contents/MacOS"
     printf '#!/bin/sh\nexit 0\n' > "$app/Contents/MacOS/Pong-3D"
     chmod +x "$app/Contents/MacOS/Pong-3D"
-    python3 - "$app/Contents/Info.plist" "$bundle_id" <<'PY'
-import plistlib, sys
-path, bundle_id = sys.argv[1], sys.argv[2]
-data = {
-    "CFBundleIdentifier": bundle_id,
-    "CFBundleName": "Pong 3D WIP",
-    "CFBundleDisplayName": "Pong 3D WIP",
-    "CFBundleExecutable": "Pong-3D",
-    "CFBundlePackageType": "APPL",
-}
-with open(path, "wb") as fh:
-    plistlib.dump(data, fh)
-PY
+    cat > "$app/Contents/Info.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>${bundle_id}</string>
+	<key>CFBundleName</key>
+	<string>Pong 3D WIP</string>
+	<key>CFBundleDisplayName</key>
+	<string>Pong 3D WIP</string>
+	<key>CFBundleExecutable</key>
+	<string>Pong-3D</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+</dict>
+</plist>
+EOF
 }
 
 echo "=== réembarquement Pong : identifiant embarqué ==="
@@ -243,7 +245,11 @@ refuser_racine "PONG_EMB_DIR=/./ : refus, racine intacte" "/./"
 # Sur Linux, /tmp/.. se résout en /. Sur macOS, /tmp est un lien vers /private/tmp,
 # donc /tmp/.. devient /private ; /tmp/../.. se résout alors en /.
 CHEMIN_POINTPOINT="/tmp/.."
-if [ "$(python3 -c 'import os; print(os.path.realpath("/tmp/.."))')" != "/" ]; then
+POINTPOINT_RESOLU="/tmp/.."
+if [ -d /tmp/.. ]; then
+    POINTPOINT_RESOLU=$(cd -P -- /tmp/.. && pwd -P)
+fi
+if [ "$POINTPOINT_RESOLU" != "/" ]; then
     CHEMIN_POINTPOINT="/tmp/../.."
 fi
 refuser_racine "PONG_EMB_DIR=$CHEMIN_POINTPOINT (résolu en /) : refus, racine intacte" "$CHEMIN_POINTPOINT"
@@ -331,7 +337,7 @@ fi
 # PATH restreint : python3 et realpath réellement absents, pas seulement en échec.
 PATH_RESTREINT="$TMP/path-restreint"
 mkdir -p "$PATH_RESTREINT"
-for outil in bash dirname uname stat mkdir cp mv chmod cat grep readlink ln rm; do
+for outil in bash dirname uname stat mkdir cp mv chmod cat grep readlink ln rm mktemp sed tail; do
     if command -v "$outil" >/dev/null 2>&1; then
         ln -s "$(command -v "$outil")" "$PATH_RESTREINT/$outil"
     fi
@@ -485,7 +491,7 @@ out_boucle=$(
 )
 rc_boucle=$?
 set -e
-if [ "$rc_boucle" -ne 0 ] && printf '%s' "$out_boucle" | grep -q 'impossible de résoudre'; then
+if [ "$rc_boucle" -ne 0 ] && printf '%s' "$out_boucle" | grep -q 'boucle de liens'; then
     echo "  OK     boucle de liens : résolution refusée"
     ok=$((ok + 1))
 else
@@ -502,7 +508,7 @@ out_src_boucle=$(
 )
 rc_src_boucle=$?
 set -e
-if [ "$rc_src_boucle" -ne 0 ] && printf '%s' "$out_src_boucle" | grep -q 'impossible de résoudre la source' && ! printf '%s' "$out_src_boucle" | grep -q 'tests du cœur'; then
+if [ "$rc_src_boucle" -ne 0 ] && printf '%s' "$out_src_boucle" | grep -q 'boucle de liens' && ! printf '%s' "$out_src_boucle" | grep -q 'tests du cœur'; then
     echo "  OK     build-complet refuse une source irrésoluble"
     ok=$((ok + 1))
 else
@@ -547,6 +553,97 @@ if [ "$rc_prec" -ne 0 ] && printf '%s' "$out_prec" | grep -q 'lien symbolique' &
 else
     echo "  ÉCHEC  lien cassé .precedents : refus avant écriture (code $rc_prec)"
     printf '%s\n' "$out_prec"
+    fail=$((fail + 1))
+fi
+
+# Boucle hors du chemin résolu : elle ne doit pas bloquer.
+SRC_BOUCLE_INTERNE="$TMP/source-boucle-interne.app"
+ecrire_app_factice "$SRC_BOUCLE_INTERNE" "$SOURCE_ID"
+mkdir -p "$SRC_BOUCLE_INTERNE/Contents/Extra"
+ln -s "$SRC_BOUCLE_INTERNE/Contents/Extra/b" "$SRC_BOUCLE_INTERNE/Contents/Extra/a"
+ln -s "$SRC_BOUCLE_INTERNE/Contents/Extra/a" "$SRC_BOUCLE_INTERNE/Contents/Extra/b"
+set +e
+out_interne=$(
+    cd "$ROOT"
+    PATH="$PATH_RESTREINT" PONG_WIP_SRC="$SRC_BOUCLE_INTERNE" PONG_EMB_DIR="$TMP/embarque-boucle-interne" ./reembarquer-pong.sh --dry-run 2>&1
+)
+rc_interne=$?
+set -e
+if [ "$rc_interne" -eq 0 ] && ! printf '%s' "$out_interne" | grep -q 'boucle de liens'; then
+    echo "  OK     boucle hors du chemin source : le dry-run passe"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  boucle hors du chemin source : le dry-run passe (code $rc_interne)"
+    printf '%s\n' "$out_interne"
+    fail=$((fail + 1))
+fi
+
+# Lien relatif suivi de ..
+REL="$TMP/relatif"
+mkdir -p "$REL/sous" "$REL/cible"
+ln -s "../cible" "$REL/sous/lien-relatif"
+set +e
+out_rel=$(
+    cd "$ROOT"
+    PATH="$PATH_RESTREINT" PONG_WIP_SRC="$SRC" PONG_EMB_DIR="$REL/sous/lien-relatif/.." ./reembarquer-pong.sh --dry-run 2>&1
+)
+rc_rel=$?
+set -e
+if [ "$rc_rel" -eq 0 ] && ! printf '%s' "$out_rel" | grep -q 'refuse'; then
+    echo "  OK     lien relatif suivi de .. : résolu avant la remontée"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  lien relatif suivi de .. : résolu avant la remontée (code $rc_rel)"
+    printf '%s\n' "$out_rel"
+    fail=$((fail + 1))
+fi
+
+# Chemin relatif commençant par - : teste vraiment --.
+REL_TIRET=$(mktemp -d "$TMP/rel-tiret.XXXXXX")
+mkdir -- "$REL_TIRET/-cible"
+set +e
+out_rel_tiret=$(
+    cd "$REL_TIRET"
+    # Le script se replace à sa racine ; on passe donc un chemin relatif depuis cette racine
+    # seulement si le dossier y est. On teste ici l'argument relatif via un lien dans TMP
+    # et, pour le préfixe -, l'appel direct du résolveur n'est pas exposé.
+    # On crée le dossier à la racine du dépôt le temps du test, dans un nom unique.
+    true
+)
+# Crée le dossier relatif sous la racine, le temps du test seulement.
+NOM_TIRET="-repli-relatif-$$"
+mkdir -- "$ROOT/$NOM_TIRET"
+out_rel_tiret=$(
+    cd "$ROOT"
+    PATH="$PATH_RESTREINT" PONG_WIP_SRC="$SRC" PONG_EMB_DIR="$NOM_TIRET" ./reembarquer-pong.sh --dry-run 2>&1
+)
+rc_rel_tiret=$?
+rm -rf -- "$ROOT/$NOM_TIRET"
+set -e
+if [ "$rc_rel_tiret" -eq 0 ] && ! printf '%s' "$out_rel_tiret" | grep -q 'refuse'; then
+    echo "  OK     chemin relatif commençant par - accepté grâce à --"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  chemin relatif commençant par - accepté grâce à -- (code $rc_rel_tiret)"
+    printf '%s\n' "$out_rel_tiret"
+    fail=$((fail + 1))
+fi
+
+# --dry-run laisse le dossier absent.
+ABSENT_DRY="$TMP/absent-apres-dry-run"
+set +e
+out_dry=$(
+    cd "$ROOT"
+    PATH="$PATH_RESTREINT" PONG_WIP_SRC="$SRC" PONG_EMB_DIR="$ABSENT_DRY" ./reembarquer-pong.sh --dry-run 2>&1
+)
+rc_dry=$?
+set -e
+if [ "$rc_dry" -eq 0 ] && [ ! -e "$ABSENT_DRY" ] && [ ! -L "$ABSENT_DRY" ]; then
+    echo "  OK     --dry-run laisse le dossier absent"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  --dry-run laisse le dossier absent (code $rc_dry)"
+    printf '%s\n' "$out_dry"
     fail=$((fail + 1))
 fi
 
