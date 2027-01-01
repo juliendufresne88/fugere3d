@@ -309,6 +309,19 @@ verifie((destUser.persistentDomain(forName: destUserName)?["blocfugere.volume"] 
 verifie(destUser.persistentDomain(forName: destUserName)?["blocfugere.voice"] as? Bool == false, "autre clé absente migrée à côté de la valeur utilisateur")
 destUser.removePersistentDomain(forName: destUserName)
 
+/* Marqueurs booléens laissés par l'essai ae43ce57 : nettoyés, réglages intacts. */
+let destLegacyName = "ca.pr30.migrate.legacy.\(UUID().uuidString)"
+let destLegacy = suiteNeuve(destLegacyName)
+destLegacy.set(0.77, forKey: "blocfugere.volume")
+destLegacy.set(true, forKey: "blocfugere.saveMigrateDone.blocfugere.volume")
+destLegacy.set(true, forKey: BlocFugereSaveMigrateDefaults.failedMarker("blocfugere.volume"))
+let legacyOk = BlocFugereSaveMigrateDefaults.migrate(standard: destLegacy, read: fixRead)
+verifie(legacyOk, "marqueurs ae43ce57 : migration réussie")
+verifie((destLegacy.persistentDomain(forName: destLegacyName)?["blocfugere.volume"] as? Double) == 0.77, "marqueurs ae43ce57 : volume utilisateur conservé")
+verifie(destLegacy.object(forKey: "blocfugere.saveMigrateDone.blocfugere.volume") == nil, "marqueur saveMigrateDone nettoyé")
+verifie(destLegacy.object(forKey: BlocFugereSaveMigrateDefaults.failedMarker("blocfugere.volume")) == nil, "marqueur d'échec booléen nettoyé")
+destLegacy.removePersistentDomain(forName: destLegacyName)
+
 /* Lecteur réel : persistentDomain ne doit ramener que le domaine écrit, pas NSGlobalDomain. */
 let liveOld = "ca.pr30.migrate.liveold.\(UUID().uuidString)"
 let liveDestName = "ca.pr30.migrate.livedest.\(UUID().uuidString)"
