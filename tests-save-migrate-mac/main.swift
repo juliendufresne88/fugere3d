@@ -257,6 +257,49 @@ verifie((destFix.persistentDomain(forName: destFixName)?["blocfugere.volume"] as
 verifie(destFix.persistentDomain(forName: destFixName)?["blocfugere.voice"] as? Bool == false, "relance : clé déjà migrée conservée")
 destFix.removePersistentDomain(forName: destFixName)
 
+/* L'utilisateur change le volume entre les deux lancements : son choix reste. */
+let destUserFixName = "ca.pr30.migrate.userfix.\(UUID().uuidString)"
+let destUserFix = suiteNeuve(destUserFixName)
+let userFixOk = BlocFugereSaveMigrateDefaults.migrate(
+    standard: destUserFix,
+    read: fixRead,
+    write: { defaults, value, key in
+        if key == "blocfugere.volume" {
+            defaults.set(0.01, forKey: key)
+            return false
+        }
+        return BlocFugereSaveMigrateDefaults.persist(defaults, value, key)
+    }
+)
+verifie(!userFixOk, "écriture fautive avant choix utilisateur : migration refusée")
+destUserFix.set(0.77, forKey: "blocfugere.volume")
+let userFixRetry = BlocFugereSaveMigrateDefaults.migrate(standard: destUserFix, read: fixRead)
+verifie(userFixRetry, "relance après choix utilisateur : migration réussie")
+verifie((destUserFix.persistentDomain(forName: destUserFixName)?["blocfugere.volume"] as? Double) == 0.77, "choix utilisateur conservé malgré le marqueur d'échec")
+verifie(destUserFix.object(forKey: BlocFugereSaveMigrateDefaults.failedMarker("blocfugere.volume")) == nil, "marqueur d'échec effacé après choix utilisateur")
+destUserFix.removePersistentDomain(forName: destUserFixName)
+
+/* Clé disparue des anciens domaines : le marqueur d'échec est nettoyé. */
+let destGoneName = "ca.pr30.migrate.gone.\(UUID().uuidString)"
+let destGone = suiteNeuve(destGoneName)
+_ = BlocFugereSaveMigrateDefaults.migrate(
+    standard: destGone,
+    read: fixRead,
+    write: { defaults, value, key in
+        if key == "blocfugere.volume" {
+            defaults.set(0.01, forKey: key)
+            return false
+        }
+        return BlocFugereSaveMigrateDefaults.persist(defaults, value, key)
+    }
+)
+verifie(destGone.object(forKey: BlocFugereSaveMigrateDefaults.failedMarker("blocfugere.volume")) != nil, "marqueur d'échec posé")
+let goneRetry = BlocFugereSaveMigrateDefaults.migrate(standard: destGone, read: { _ in .absent })
+verifie(goneRetry, "relance sans ancien domaine : rien à migrer")
+verifie(destGone.object(forKey: BlocFugereSaveMigrateDefaults.failedMarker("blocfugere.volume")) == nil, "marqueur d'échec nettoyé si la clé a disparu")
+verifie((destGone.object(forKey: "blocfugere.volume") as? Double) == 0.01, "valeur fautive laissée si plus aucune source")
+destGone.removePersistentDomain(forName: destGoneName)
+
 let destUserName = "ca.pr30.migrate.user.\(UUID().uuidString)"
 let destUser = suiteNeuve(destUserName)
 destUser.set(0.77, forKey: "blocfugere.volume")

@@ -82,14 +82,17 @@ struct HostLaunchDeduper {
     private var lastMode: String?
     private var lastOrigin: HostLaunchOrigin?
     private var lastAt: TimeInterval?
+    private var duplicatePending = false
 
-    func shouldAccept(mode: String, origin: HostLaunchOrigin, at now: TimeInterval) -> Bool {
+    mutating func shouldAccept(mode: String, origin: HostLaunchOrigin, at now: TimeInterval) -> Bool {
         let normalized = mode.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard HostLaunchRequest(mode: normalized) != nil else { return false }
-        if let lastMode, let lastOrigin, let lastAt,
+        if duplicatePending,
+           let lastMode, let lastOrigin, let lastAt,
            lastMode == normalized,
            lastOrigin != origin,
            now - lastAt < Self.window {
+            duplicatePending = false
             return false
         }
         return true
@@ -101,5 +104,6 @@ struct HostLaunchDeduper {
         lastMode = normalized
         lastOrigin = origin
         lastAt = now
+        duplicatePending = true
     }
 }

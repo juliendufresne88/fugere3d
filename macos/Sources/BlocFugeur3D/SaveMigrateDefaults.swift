@@ -6,8 +6,8 @@ import Foundation
 /// L'ancien domaine n'est jamais supprimé.
 enum BlocFugereSaveMigrateDefaults {
     static let flagKey = "blocfugere.saveMigrateDefaults"
-    static let migratedPrefix = "blocfugere.saveMigrateDone."
     static let failedPrefix = "blocfugere.saveMigrateFailed."
+    static let failedListKey = "blocfugere.saveMigrateFailedKeys"
 
     static let keyMap: [(old: String, new: String)] = [
         ("blocfugeur.volume", "blocfugere.volume"),
@@ -43,27 +43,63 @@ enum BlocFugereSaveMigrateDefaults {
     }
 
     static func isInternalKey(_ key: String) -> Bool {
-        key == flagKey
-            || key.hasPrefix(migratedPrefix)
-            || key.hasPrefix(failedPrefix)
+        key == flagKey || key == failedListKey || key.hasPrefix(failedPrefix)
     }
 
-    static func migratedMarker(_ key: String) -> String { migratedPrefix + key }
     static func failedMarker(_ key: String) -> String { failedPrefix + key }
 
-    /// Une clé déjà présente n'est réécrite que si elle vient d'une migration échouée.
-    /// Une valeur écrite par l'utilisateur dans le nouveau domaine n'est jamais écrasée.
+    static func failedKeys(_ standard: UserDefaults) -> [String] {
+        standard.stringArray(forKey: failedListKey) ?? []
+    }
+
+    static func rememberFailedKey(_ standard: UserDefaults, _ key: String) {
+        var keys = failedKeys(standard)
+        if !keys.contains(key) {
+            keys.append(key)
+            standard.set(keys, forKey: failedListKey)
+        }
+    }
+
+    static func forgetFailedKey(_ standard: UserDefaults, _ key: String) {
+        standard.removeObject(forKey: failedMarker(key))
+        let keys = failedKeys(standard).filter { $0 != key }
+        if keys.isEmpty {
+            standard.removeObject(forKey: failedListKey)
+        } else {
+            standard.set(keys, forKey: failedListKey)
+        }
+    }
+
+    /// Une clé déjà présente n'est réécrite que si sa valeur est encore
+    /// identique à la valeur fautive mémorisée. Si l'utilisateur l'a changée,
+    /// le marqueur est effacé et rien n'est écrit.
     static func keyNeedsWrite(_ standard: UserDefaults, _ key: String) -> Bool {
-        if standard.bool(forKey: failedMarker(key)) { return true }
+        if let failed = standard.object(forKey: failedMarker(key)) {
+            if valuesEqual(standard.object(forKey: key), failed) { return true }
+            forgetFailedKey(standard, key)
+            return false
+        }
         return standard.object(forKey: key) == nil
     }
 
     static func noteWriteResult(_ standard: UserDefaults, key: String, ok: Bool) {
         if ok {
-            standard.set(true, forKey: migratedMarker(key))
-            standard.removeObject(forKey: failedMarker(key))
-        } else if standard.object(forKey: key) != nil {
-            standard.set(true, forKey: failedMarker(key))
+            forgetFailedKey(standard, key)
+        } else if let bad = standard.object(forKey: key) {
+            standard.set(bad, forKey: failedMarker(key))
+            rememberFailedKey(standard, key)
+        }
+    }
+
+    /// Retire un marqueur d'échec dont la clé n'est plus fournie par les anciens domaines,
+    /// ou dont la valeur actuelle n'est plus la valeur fautive.
+    static func clearStaleFailedMarkers(_ standard: UserDefaults, liveKeys: Set<String>) {
+        for key in failedKeys(standard) {
+            if !liveKeys.contains(key) {
+                forgetFailedKey(standard, key)
+            } else {
+                _ = keyNeedsWrite(standard, key)
+            }
         }
     }
 
@@ -195,14 +231,13 @@ enum BlocFugereSaveMigrateDefaults {
             return wrote
         }
 
-        for pair in keyMap {
-            if !keyNeedsWrite(standard, pair.new) { continue }
-            if let value = standard.object(forKey: pair.old) {
-                if !writer(standard, value, pair.new) { return false }
-            }
+        var liveKeys = Set<String>()
+        for pair in keyMap where standard.object(forKey: pair.old) != nil {
+            liveKeys.insert(pair.new)
         }
 
         var ids = baseOldBundleIds
+        var domains: [String: [String: Any]] = [:]
         for id in gilliganBundleIds {
             switch read(id) {
             case .unreadable:
@@ -213,10 +248,6 @@ enum BlocFugereSaveMigrateDefaults {
                 if domainHoldsGameKeys(domain) { ids.append(id) }
             }
         }
-
-        /* Ordre : domaine principal d'abord, puis staging. Un échec d'écriture
-           arrête tout de suite : un domaine suivant ne doit pas remplir la clé
-           à la place du principal, et la relance reprend sans drapeau. */
         for bundle in ids {
             switch read(bundle) {
             case .unreadable:
@@ -224,11 +255,34 @@ enum BlocFugereSaveMigrateDefaults {
             case .absent:
                 continue
             case .present(let domain):
-                if !copyDomain(domain, into: standard, write: writer) { return false }
+                domains[bundle] = domain
+                for key in domain.keys where !isForbiddenKey(key) && !isInternalKey(key) {
+                    liveKeys.insert(mappedKey(key))
+                }
+            }
+        }
+        clearStaleFailedMarkers(standard, liveKeys: liveKeys)
+
+        for pair in keyMap {
+            if !keyNeedsWrite(standard, pair.new) { continue }
+            if let value = standard.object(forKey: pair.old) {
+                if !writer(standard, value, pair.new) { return false }
             }
         }
 
+        /* Ordre : domaine principal d'abord, puis staging. Un échec d'écriture
+           arrête tout de suite : un domaine suivant ne doit pas remplir la clé
+           à la place du principal, et la relance reprend sans drapeau. */
+        for bundle in ids {
+            guard let domain = domains[bundle] else { continue }
+            if !copyDomain(domain, into: standard, write: writer) { return false }
+        }
+
         if !writer(standard, true, flagKey) { return false }
-        return standard.bool(forKey: flagKey)
+        if standard.bool(forKey: flagKey) {
+            clearStaleFailedMarkers(standard, liveKeys: [])
+            return true
+        }
+        return false
     }
 }
