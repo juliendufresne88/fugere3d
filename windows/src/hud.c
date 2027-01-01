@@ -1,7 +1,6 @@
 /* HUD et écrans Windows : mise en page du cœur (chrome + hits).
-   Texte : Liberation Sans si l'atlas est prêt, sinon police bitmap du cœur. */
+   Texte : PixelFont 5×7 du cœur (même table que le Mac), accents compris. */
 #include "hud.h"
-#include "font_win.h"
 #include "textes_qc.h"
 #include "bf_creatif.h"
 #include "creatif_win.h"
@@ -72,93 +71,35 @@ static void quad(float x, float y, float w, float h, float r, float g, float b, 
     emit(x, y + h, -1, 0, r, g, b, a);
 }
 
-static void frame_rect(float x, float y, float w, float h, float t,
-                       float r, float g, float b, float a) {
-    quad(x, y, w, t, r, g, b, a);
-    quad(x, y + h - t, w, t, r, g, b, a);
-    quad(x, y, t, h, r, g, b, a);
-    quad(x + w - t, y, t, h, r, g, b, a);
+static BfUiPalette g_look;
+
+static void look_emit(void *ctx, float x, float y, float w, float h,
+                      float r, float g, float b, float a) {
+    (void)ctx;
+    quad(x, y, w, h, r, g, b, a);
 }
 
-/* Police du cœur : 8 rangées, bit 0 = gauche. Avance 9 px à l'échelle 1. */
-static float glyph_advance(float scale) { return 9.0f * scale; }
+static void frame_rect(float x, float y, float w, float h, float t,
+                       float r, float g, float b, float a) {
+    float thick = t;
+    (void)r;
+    (void)g;
+    (void)b;
+    (void)a;
+    if (thick < 7.0f) thick = 7.0f;
+    bf_brick_frame_draw(x, y, w, h, thick, &g_look, look_emit, NULL);
+}
 
-static float text_width(const char *s, float scale) {
-    float w = 0.0f;
-    const char *p = s ? s : "";
-    if (bf_win_font_ready()) return bf_win_font_width(s, scale);
-    while (*p) {
-        uint32_t cp = bf_utf8_next(&p);
-        if (!cp) break;
-        w += glyph_advance(scale);
-    }
-    return w;
+/* PixelFont 5×7 : l'échelle historique Liberation (~1) devient ~14 points Mac. */
+static float pixel_from_legacy(float scale) {
+    if (scale < 0.6f) scale = 0.6f;
+    if (scale < 3.2f) scale *= 2.0f;
+    return scale;
 }
 
 static void draw_text(float x, float y, float scale, const char *s,
                       float r, float g, float b, float maxw, int center) {
-    const char *p;
-    float tw, cx, px, py, cell, baseline;
-    uint8_t rows[8];
-    int row, col;
-    if (!s) s = "";
-    if (scale < 0.6f) scale = 0.6f;
-    tw = text_width(s, scale);
-    if (maxw > 4.0f && tw > maxw && tw > 1.0f) {
-        scale *= maxw / tw;
-        if (scale < 0.55f) scale = 0.55f;
-        tw = text_width(s, scale);
-    }
-    cx = x;
-    if (center && maxw > 1.0f) cx = x + (maxw - tw) * 0.5f;
-    p = s;
-    if (bf_win_font_ready()) {
-        baseline = y + bf_win_font_ascent(scale);
-        while (*p) {
-            uint32_t cp = bf_utf8_next(&p);
-            float xoff, yoff, gw, gh, adv, u0, v0, u1, v1;
-            if (!cp) break;
-            if (bf_win_font_glyph(cp, scale, &xoff, &yoff, &gw, &gh, &adv, &u0, &v0, &u1, &v1) &&
-                gw > 0.2f && gh > 0.2f) {
-                px = cx + xoff;
-                py = baseline + yoff;
-                emit(px, py, u0, v0, r, g, b, 1.0f);
-                emit(px + gw, py, u1, v0, r, g, b, 1.0f);
-                emit(px + gw, py + gh, u1, v1, r, g, b, 1.0f);
-                emit(px, py, u0, v0, r, g, b, 1.0f);
-                emit(px + gw, py + gh, u1, v1, r, g, b, 1.0f);
-                emit(px, py + gh, u0, v1, r, g, b, 1.0f);
-            } else {
-                float adv2 = 0.0f;
-                bf_win_font_glyph(cp, scale, NULL, NULL, NULL, NULL, &adv2, NULL, NULL, NULL, NULL);
-                cx += adv2;
-                continue;
-            }
-            {
-                float adv2 = 0.0f;
-                bf_win_font_glyph(cp, scale, NULL, NULL, NULL, NULL, &adv2, NULL, NULL, NULL, NULL);
-                cx += adv2;
-            }
-        }
-        return;
-    }
-    cell = scale;
-    while (*p) {
-        uint32_t cp = bf_utf8_next(&p);
-        if (!cp) break;
-        if (bf_glyph_rows(cp, rows)) {
-            for (row = 0; row < 8; row++) {
-                for (col = 0; col < 8; col++) {
-                    if (rows[row] & (uint8_t)(1u << col)) {
-                        px = cx + (float)col * cell;
-                        py = y + (float)row * cell;
-                        quad(px, py, cell, cell, r, g, b, 1.0f);
-                    }
-                }
-            }
-        }
-        cx += glyph_advance(scale);
-    }
+    bf_pixel_draw(s, x, y, pixel_from_legacy(scale), maxw, center, r, g, b, look_emit, NULL);
 }
 
 static void draw_portrait(float x, float y, float w, float h, int who, int expr, float t) {
@@ -185,21 +126,20 @@ static void draw_portrait(float x, float y, float w, float h, int who, int expr,
 }
 
 static void pal_level(int phase, int level, float bg[3], float panel[3], float accent[3], float text[3]) {
-    float rgb[3];
     int lv = (phase == BF_PHASE_TITLE || phase == BF_PHASE_INTRO) ? 0 : level;
-    bf_palette(lv, 1, rgb);
-    bg[0] = 0.05f + rgb[0] * 0.04f;
-    bg[1] = 0.05f + rgb[1] * 0.04f;
-    bg[2] = 0.07f + rgb[2] * 0.05f;
-    panel[0] = 0.10f;
-    panel[1] = 0.11f;
-    panel[2] = 0.14f;
-    accent[0] = rgb[0];
-    accent[1] = rgb[1];
-    accent[2] = rgb[2];
-    text[0] = 0.92f;
-    text[1] = 0.93f;
-    text[2] = 0.95f;
+    bf_ui_cycle_palette(lv, &g_look);
+    bg[0] = g_look.bg[0];
+    bg[1] = g_look.bg[1];
+    bg[2] = g_look.bg[2];
+    panel[0] = g_look.panel[0];
+    panel[1] = g_look.panel[1];
+    panel[2] = g_look.panel[2];
+    accent[0] = g_look.accent[0];
+    accent[1] = g_look.accent[1];
+    accent[2] = g_look.accent[2];
+    text[0] = g_look.text[0];
+    text[1] = g_look.text[1];
+    text[2] = g_look.text[2];
 }
 
 static int hit_is(const BfView *v, int id) {
@@ -208,21 +148,67 @@ static int hit_is(const BfView *v, int id) {
 
 static void button(const BfView *v, const BfRect *r, int id, const char *label,
                    float accent[3], float text[3], int selected) {
-    float fill = selected ? 0.28f : 0.16f;
-    float br = selected ? accent[0] : 0.55f;
-    float bgc = selected ? accent[1] : 0.58f;
-    float bb = selected ? accent[2] : 0.64f;
-    float glow = bf_ui_glow(v ? v->time_sec : 0.0f);
+    float fill_r, fill_g, fill_b, ink_r, ink_g, ink_b, thick, ty, sc;
+    int play = (id == BF_HIT_START) || (label && strcmp(label, "JOUER") == 0);
+    (void)accent;
     if (!r || r->w < 4.0f || r->h < 4.0f) return;
-    if (hit_is(v, id)) {
-        fill = 0.34f + glow * 0.10f;
-        br = 1.0f;
-        bgc = 0.86f;
-        bb = 0.22f;
+    /* Boutons Mac : max(7, 5,5 u). La carte titre garde 11 u. */
+    thick = 7.0f;
+    if (play) {
+        fill_r = g_look.accent[0];
+        fill_g = g_look.accent[1];
+        fill_b = g_look.accent[2];
+        ink_r = g_look.well[0];
+        ink_g = g_look.well[1];
+        ink_b = g_look.well[2];
+    } else if (selected) {
+        fill_r = g_look.accent[0] * 0.45f + g_look.well[0] * 0.55f;
+        fill_g = g_look.accent[1] * 0.45f + g_look.well[1] * 0.55f;
+        fill_b = g_look.accent[2] * 0.45f + g_look.well[2] * 0.55f;
+        ink_r = text[0];
+        ink_g = text[1];
+        ink_b = text[2];
+    } else {
+        fill_r = g_look.panel[0];
+        fill_g = g_look.panel[1];
+        fill_b = g_look.panel[2];
+        ink_r = text[0];
+        ink_g = text[1];
+        ink_b = text[2];
     }
-    quad(r->x, r->y, r->w, r->h, fill, fill + 0.02f, fill + 0.05f, 0.92f);
-    frame_rect(r->x, r->y, r->w, r->h, hit_is(v, id) ? 3.0f : 2.0f, br, bgc, bb, 1.0f);
-    draw_text(r->x + 4.0f, r->y + r->h * 0.5f - 5.0f, 1.15f, label, text[0], text[1], text[2], r->w - 8.0f, 1);
+    if (hit_is(v, id)) {
+        fill_r = fill_r * 0.7f + g_look.frame[0] * 0.3f;
+        fill_g = fill_g * 0.7f + g_look.frame[1] * 0.3f;
+        fill_b = fill_b * 0.7f + g_look.frame[2] * 0.3f;
+    }
+    /* Mac Renderer.swift:2340-2354 : trois couches de halo, puis le contour, tous deux pulsés. */
+    if (selected && id >= BF_HIT_LEVEL0 && id < BF_HIT_LEVEL0 + 10) {
+        float p = bf_ui_glow(v ? v->time_sec : 0.0f);
+        float hs = r->h / 36.0f;
+        int layer;
+        if (hs < 1.0f) hs = 1.0f;
+        for (layer = 3; layer >= 1; layer--) {
+            float e = (float)layer * (2.0f + 2.0f * p) * hs;
+            float a = (0.07f + 0.08f * p) * (float)(4 - layer) / 3.0f;
+            quad(r->x - e, r->y - e, r->w + 2.0f * e, r->h + 2.0f * e, 1.0f, 0.86f, 0.18f, a);
+        }
+    }
+    quad(r->x, r->y, r->w, r->h, fill_r, fill_g, fill_b, 0.96f);
+    frame_rect(r->x, r->y, r->w, r->h, thick, 0, 0, 0, 1);
+    if (selected && id >= BF_HIT_LEVEL0 && id < BF_HIT_LEVEL0 + 10) {
+        float p = bf_ui_glow(v ? v->time_sec : 0.0f);
+        float k = r->h / 12.0f;
+        float a = 0.55f + 0.45f * p;
+        if (k < 3.0f) k = 3.0f;
+        quad(r->x - 1.0f, r->y - 1.0f, r->w + 2.0f, k, 1.0f, 0.90f, 0.25f, a);
+        quad(r->x - 1.0f, r->y + r->h - k + 1.0f, r->w + 2.0f, k, 1.0f, 0.90f, 0.25f, a);
+        quad(r->x - 1.0f, r->y - 1.0f, k, r->h + 2.0f, 1.0f, 0.90f, 0.25f, a);
+        quad(r->x + r->w - k + 1.0f, r->y - 1.0f, k, r->h + 2.0f, 1.0f, 0.90f, 0.25f, a);
+    }
+    sc = bf_pixel_scale(19.0f, 1.0f);
+    ty = r->y + r->h * 0.5f - 6.5f * sc;
+    bf_pixel_draw(label, r->x + thick + 4.0f, ty, sc, r->w - (thick + 4.0f) * 2.0f, 1,
+                  ink_r, ink_g, ink_b, look_emit, NULL);
 }
 
 static void draw_art_quads(const BfArtQuad *q, int n) {
@@ -263,7 +249,7 @@ static void style_button_label(const BfView *v, char *buf, int cap) {
     sn = bf_music_style_name(st);
     if (!sn || !sn[0]) sn = "—";
     if (v->music_style == BF_MUSIC_STYLE_RANDOM)
-        snprintf(buf, (size_t)cap, "STYLE :  ALEATOIRE (%s)", sn);
+        snprintf(buf, (size_t)cap, "STYLE :  Aléatoire (%s)", sn);
     else
         snprintf(buf, (size_t)cap, "STYLE :  %s", sn);
 }
@@ -275,7 +261,6 @@ static void hud_title(const BfGame *g, const BfView *v, float W, float H) {
     float u, sloganW, sloganX;
     int i, n, hover_who = 0, focus_who = 0;
     char buf[96];
-    (void)g;
     pal_level(v->phase, v->level, bg, panel, accent, text);
     bf_title_chrome(W, H, &tc);
     u = tc.u > 0.4f ? tc.u : 1.0f;
@@ -286,16 +271,27 @@ static void hud_title(const BfGame *g, const BfView *v, float W, float H) {
     draw_art_quads(heads, n);
 
     quad(tc.card.x, tc.card.y, tc.card.w, tc.card.h, panel[0], panel[1], panel[2], 0.90f);
-    frame_rect(tc.card.x, tc.card.y, tc.card.w, tc.card.h, 4.0f * u, 0.72f, 0.52f, 0.38f, 1.0f);
+    frame_rect(tc.card.x, tc.card.y, tc.card.w, tc.card.h, BF_BRICK_THICK_U * u, 0.72f, 0.52f, 0.38f, 1.0f);
 
-    draw_text(tc.card.x + 16.0f * u, tc.hint_y, 1.2f, bf_ui(BF_UI_MODE_HINT),
-              text[0], text[1], text[2], tc.card.w - 32.0f * u, 1);
-
-    style_button_label(v, buf, (int)sizeof(buf));
-    button(v, &tc.drop, BF_HIT_STYLE_MENU, buf, accent, text, v->style_dd_open);
-
-    draw_text(tc.card.x + 16.0f * u, tc.level_lbl_y, 1.15f, "NIVEAU DE DEPART",
-              accent[0], accent[1], accent[2], tc.card.w - 32.0f * u, 1);
+    {
+        /* Mac Hud.swift:777-778 et :804-826 : cardPad = framePad(11 u) = 23 u,
+           aide et NIVEAU DE DÉPART à 17 pt. */
+        float card_pad = BF_BRICK_THICK_U * u + 12.0f * u;
+        float hint_s = bf_pixel_scale(17.0f, u);
+        float band_top = tc.card.y + BF_BRICK_THICK_U * u;
+        float band_bot = tc.drop.y;
+        float hint_y = (band_top + band_bot) * 0.5f - 6.5f * hint_s;
+        if (card_pad < 20.0f * u) card_pad = 20.0f * u;
+        if (hint_y + 3.0f * hint_s < band_top) hint_y = band_top - 3.0f * hint_s;
+        if (hint_y + 10.0f * hint_s > band_bot) hint_y = band_bot - 10.0f * hint_s;
+        bf_pixel_draw(bf_ui(BF_UI_MODE_HINT), tc.card.x + card_pad, hint_y, hint_s,
+                      tc.card.w - card_pad * 2.0f, 1, text[0], text[1], text[2], look_emit, NULL);
+        bf_title_style_label(g, v, buf, (int)sizeof(buf));
+        button(v, &tc.drop, BF_HIT_STYLE_MENU, buf, accent, text, v->style_dd_open);
+        bf_pixel_draw(bf_ui_start_level_label(), tc.card.x + card_pad, tc.level_lbl_y,
+                      bf_pixel_scale(17.0f, u), tc.card.w - card_pad * 2.0f, 1,
+                      accent[0], accent[1], accent[2], look_emit, NULL);
+    }
     for (i = 0; i < 10; i++) {
         snprintf(buf, sizeof(buf), "%d", i);
         button(v, &tc.level[i], BF_HIT_LEVEL0 + i, buf, accent, text, v->start_level == i);
@@ -325,40 +321,23 @@ static void hud_title(const BfGame *g, const BfView *v, float W, float H) {
         if (v->selected_character == who)
             frame_rect(tc.char_cell[i].x, tc.char_cell[i].y, tc.char_cell[i].w, tc.char_cell[i].h,
                        2.0f, 1.0f, 0.86f, 0.18f, 1.0f);
-        if (tc.char_name[i].w > 8.0f)
-            draw_text(tc.char_name[i].x, tc.char_name[i].y, 1.0f, nm,
-                      accent[0], accent[1], accent[2], tc.char_name[i].w, 1);
-    }
-
-    /* Fiche bio QC : survol, puis focus, puis personnage choisi. */
-    {
-        int bio_who = hover_who ? hover_who : (focus_who ? focus_who : v->selected_character);
-        const BfCharBio *bio = bf_char_bio(bio_who);
-        float bx = tc.card.x + tc.card.w + 16.0f * u;
-        float bw = W - bx - 12.0f * u;
-        float by, bh;
-        int li;
-        if (bw < 160.0f * u) {
-            bx = 12.0f * u;
-            bw = tc.card.x - 24.0f * u;
-        }
-        if (bio && bio->line_n > 0 && bw > 120.0f * u) {
-            bh = (28.0f + 18.0f * (float)bio->line_n) * u;
-            by = tc.card.y;
-            if (by + bh > H - 36.0f * u) bh = H - 36.0f * u - by;
-            quad(bx, by, bw, bh, panel[0], panel[1], panel[2], 0.88f);
-            frame_rect(bx, by, bw, bh, 2.0f, 0.72f, 0.52f, 0.38f, 1.0f);
-            draw_text(bx + 8.0f * u, by + 6.0f * u, 1.15f, bio->name_big,
-                      accent[0], accent[1], accent[2], bw - 16.0f * u, 0);
-            for (li = 0; li < bio->line_n && li < BF_BIO_LINES; li++) {
-                if (!bio->lines[li] || !bio->lines[li][0]) continue;
-                draw_text(bx + 8.0f * u, by + (26.0f + 16.0f * (float)li) * u, 0.95f, bio->lines[li],
-                          text[0], text[1], text[2], bw - 16.0f * u, 0);
+        if (tc.char_name[i].w > 8.0f && tc.char_name[i].h > 4.0f) {
+            float pts = 12.0f, sc, th, ty;
+            sc = bf_pixel_scale(pts, u);
+            while (pts > 7.0f && bf_pixel_width(nm, sc) > tc.char_name[i].w) {
+                pts -= 1.0f;
+                sc = bf_pixel_scale(pts, u);
             }
+            th = (float)BF_PIXEL_LINE_ROWS * sc;
+            ty = tc.char_name[i].y + (tc.char_name[i].h - th) * 0.5f;
+            if (ty < tc.char_name[i].y) ty = tc.char_name[i].y;
+            bf_pixel_draw(nm, tc.char_name[i].x, ty, sc, tc.char_name[i].w, 1,
+                          accent[0], accent[1], accent[2], look_emit, NULL);
         }
     }
 
-    /* Le logo titre est dessiné en briques 3D par le renderer, caméra z = 11.4. */
+    bf_title_art_draw(v->time_sec, tc.title.x, tc.title.y, tc.title.w, tc.title.h,
+                      accent[0], accent[1], accent[2], look_emit, NULL);
     sloganW = tc.card.w;
     if (sloganW < tc.title.w) sloganW = tc.title.w;
     if (sloganW > W - 16.0f * u) sloganW = W - 16.0f * u;
@@ -680,6 +659,7 @@ int bf_hud_build(const BfGame *g, const BfView *view, float W, float H,
     g_cap = cap;
     g_nv = 0;
     pal_level(view->phase, view->level, bg, panel, accent, text);
+    (void)g_look;
     (void)panel;
     (void)accent;
     (void)text;

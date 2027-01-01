@@ -12,7 +12,7 @@
 
 #define MAX_FLIES 96
 #define MAX_PARTS 384
-#define HUD_VERT_CAP 180000
+#define HUD_VERT_CAP 360000
 
 struct BfLinuxRenderer {
     int width, height;
@@ -502,6 +502,20 @@ static void draw_intro_actor(BfLinuxRenderer *r, const BfView *view) {
     }
 }
 
+static void draw_title_apartments(BfLinuxRenderer *r, const BfView *view) {
+    BfMenuBox boxes[BF_MENU_APARTMENT_MAX];
+    int n, i;
+    float m[16];
+    if (!r || !view) return;
+    n = bf_menu_apartments(view->time_sec, (float)r->width, (float)r->height, boxes, BF_MENU_APARTMENT_MAX);
+    for (i = 0; i < n; i++) {
+        bf_mat4_trs(m, boxes[i].x, boxes[i].y, boxes[i].z,
+                    boxes[i].rx, boxes[i].ry, boxes[i].rz,
+                    boxes[i].sx, boxes[i].sy, boxes[i].sz);
+        bf_linux_draw_cube(r, m, boxes[i].r, boxes[i].g, boxes[i].b, 1.0f, 0, 0);
+    }
+}
+
 static void draw_hud(BfLinuxRenderer *r, BfGame *g, const BfView *view) {
     int nv;
     if (!r->hud) return;
@@ -531,7 +545,8 @@ void bf_linux_renderer_frame(BfLinuxRenderer *r, BfGame *g, const BfView *view, 
         return;
     }
     bf_linux_draw_begin(r, 0.04f + rgb[0] * 0.05f, 0.045f + rgb[1] * 0.05f, 0.07f + rgb[2] * 0.06f);
-    if (r->fx && (view->phase == BF_PHASE_TITLE || view->phase == BF_PHASE_INTRO))
+    /* Le Mac ne dessine pas le globe de l'île sur l'écran titre. On le garde en intro. */
+    if (r->fx && view->phase == BF_PHASE_INTRO)
         bf_fx_draw_globe(r->fx, r, view->time_sec, r->width, r->height);
     bf_glUseProgram(r->prog3);
     bf_glBindVertexArray(r->vao3);
@@ -539,16 +554,12 @@ void bf_linux_renderer_frame(BfLinuxRenderer *r, BfGame *g, const BfView *view, 
     draw_intro_actor(r, view);
     draw_board(r, g, view);
     draw_fx(r, view);
+    if (view->phase == BF_PHASE_TITLE) draw_title_apartments(r, view);
     if (r->fx) bf_fx_draw_vfx(r->fx, r, view, dt_sec);
     bf_glUseProgram(r->prog3);
     bf_glBindVertexArray(r->vao3);
     draw_next(r, view);
     draw_hud(r, g, view);
-    /* Le titre 3D Windows passe devant le HUD, dans le cadre du logo. */
-    if (r->fx) {
-        bf_linux_draw_bind_cubes(r);
-        bf_fx_draw_title_3d(r->fx, r, view);
-    }
     bf_linux_draw_end(r);
 }
 

@@ -1638,6 +1638,101 @@ static void test_title_slogan_layout(void) {
     bf_title_chrome(1280, 800, 0);
 }
 
+static int g_look_quads;
+static void look_count(void *ctx, float x, float y, float w, float h,
+                       float r, float g, float b, float a) {
+    (void)ctx; (void)x; (void)y; (void)w; (void)h;
+    (void)r; (void)g; (void)b; (void)a;
+    g_look_quads++;
+}
+
+static void test_hud_look(void) {
+    BfGame *g = bf_game_create(7);
+    BfView v;
+    BfUiPalette pal;
+    BfMenuBox boxes[BF_MENU_APARTMENT_MAX];
+    BfMenuBox huge[1024];
+    char buf[96];
+    int n, step, peak = 0, lost = 0;
+    CHECK(strcmp(bf_ui_start_level_label(), "NIVEAU DE DÉPART") == 0);
+    CHECK(strcmp(bf_ui(BF_UI_MODE_HINT), "Gauche et droite : niveau de départ") == 0);
+    CHECK(bf_ui(BF_UI_MODE_HINT)[0] == 'G');
+    CHECK(bf_pixel_has_accent(0xC9)); /* É */
+    CHECK(bf_pixel_has_accent(0xE9)); /* é */
+    CHECK(!bf_pixel_has_accent('A'));
+    CHECK(bf_pixel_width("JOUER", 2.0f) > 20.0f);
+    CHECK(bf_pixel_scale(17.0f, 1.0f) > 2.4f && bf_pixel_scale(17.0f, 1.0f) < 2.5f);
+    g_look_quads = 0;
+    bf_pixel_draw("NIVEAU DE DÉPART", 0, 0, 2.0f, 0, 0, 1, 1, 1, look_count, NULL);
+    CHECK(g_look_quads > 20);
+    bf_ui_cycle_palette(0, &pal);
+    CHECK(pal.accent[1] > 0.9f && pal.accent[0] < 0.5f); /* vert Mac */
+    g_look_quads = 0;
+    bf_brick_frame_draw(300, 276, 680, 512, 11.0f, &pal, look_count, NULL);
+    CHECK(g_look_quads > 80);
+    g_look_quads = 0;
+    bf_title_art_draw(1.0f, 348, 12, 583, 168, pal.accent[0], pal.accent[1], pal.accent[2],
+                      look_count, NULL);
+    CHECK(g_look_quads > 10);
+    /* 1000 s : le tampon de rendu doit contenir chaque boîte générée. */
+    bf_menu_apartment_overflow_reset();
+    for (step = 0; step <= 10000; step++) {
+        float t = (float)step * 0.1f;
+        int full = bf_menu_apartments(t, 1280, 800, huge, 1024);
+        n = bf_menu_apartments(t, 1280, 800, boxes, BF_MENU_APARTMENT_MAX);
+        if (full > peak) peak = full;
+        if (full >= 1024 || n != full) lost++;
+    }
+    CHECK(peak > 256);
+    CHECK(peak <= BF_MENU_APARTMENT_MAX);
+    CHECK(lost == 0);
+    CHECK(bf_menu_apartment_overflow() == 0);
+    /* 10000 s, trois phases : le pic reste sous 512, compteur à 0. */
+    {
+        static const float phase[3] = {0.0f, 0.37f, 0.81f};
+        int p, peak_long = 0;
+        bf_menu_apartment_overflow_reset();
+        for (p = 0; p < 3; p++) {
+            for (step = 0; step <= 40000; step++) {
+                float t = phase[p] + (float)step * 0.25f;
+                n = bf_menu_apartments(t, 1280, 800, boxes, BF_MENU_APARTMENT_MAX);
+                if (n > peak_long) peak_long = n;
+            }
+        }
+        CHECK(peak_long > 256);
+        CHECK(peak_long < 512);
+        CHECK(bf_menu_apartment_overflow() == 0);
+    }
+    CHECK(g != NULL);
+    if (g) {
+        bf_music_catalog_clear();
+        bf_view(g, &v);
+        CHECK(bf_music_file_index(g) == -1);
+        bf_title_style_label(g, &v, buf, (int)sizeof(buf));
+        CHECK(contains(buf, "STYLE :"));
+        CHECK(contains(buf, "Aléatoire") || contains(buf, bf_music_style_name(v.music_playing < 0 ? 0 : v.music_playing)));
+        CHECK(contains(buf, "--"));
+        CHECK(!contains(buf, "Korobeiniki"));
+        bf_game_destroy(g);
+    }
+    fill_catalog_all();
+    g = bf_game_create(7);
+    CHECK(g != NULL);
+    if (g) {
+        int idx;
+        bf_music_ensure_loop(g);
+        bf_view(g, &v);
+        idx = bf_music_file_index(g);
+        CHECK(idx >= 0);
+        bf_title_style_label(g, &v, buf, (int)sizeof(buf));
+        CHECK(contains(buf, "STYLE :"));
+        CHECK(contains(buf, "Korobeiniki") || contains(buf, "Fée Dragée"));
+        CHECK(!contains(buf, "--"));
+        bf_game_destroy(g);
+    }
+    bf_music_catalog_clear();
+}
+
 int main(void) {
     test_strings();
     test_mesh_math_fly();
@@ -1655,6 +1750,7 @@ int main(void) {
     test_utf8_bounds();
     test_options_io();
     test_title_slogan_layout();
+    test_hud_look();
     printf("%d checks ok, %d echecs\n", oks, fails);
     return fails ? 1 : 0;
 }
