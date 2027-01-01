@@ -68,6 +68,9 @@ void bf_title_art_draw(float t, float x, float y, float w, float h,
 
 /* Immeubles de brique qui tombent à gauche et à droite (fond menu Mac). */
 int bf_menu_apartments(float t, float W, float H, BfMenuBox *out, int cap);
+/* Boîtes jetées faute de place depuis le dernier reset. 0 = aucune perte. */
+int bf_menu_apartment_overflow(void);
+void bf_menu_apartment_overflow_reset(void);
 
 #ifdef __cplusplus
 }

@@ -2,6 +2,7 @@
 #include "blocfugeur.h"
 #include "bf_hud_look.h"
 
+#include <assert.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -484,11 +485,30 @@ static float apt_hash(int s) {
     return (float)(x & 0xFFFFFFu) / 16777215.0f;
 }
 
+static int g_apt_overflow;
+static int g_apt_overflow_said;
+
+int bf_menu_apartment_overflow(void) { return g_apt_overflow; }
+
+void bf_menu_apartment_overflow_reset(void) {
+    g_apt_overflow = 0;
+    g_apt_overflow_said = 0;
+}
+
 static int push_box(BfMenuBox *out, int cap, int n, float x, float y, float z,
                     float rx, float ry, float rz, float sx, float sy, float sz,
                     float r, float g, float b) {
     BfMenuBox *o;
-    if (!out || n >= cap) return n;
+    if (!out) return n;
+    if (n >= cap) {
+        g_apt_overflow++;
+        if (!g_apt_overflow_said) {
+            g_apt_overflow_said = 1;
+            fprintf(stderr, "bf_menu_apartments: tampon plein (%d), boîte perdue\n", cap);
+        }
+        assert(n < cap);
+        return n;
+    }
     o = &out[n];
     o->x = x; o->y = y; o->z = z;
     o->rx = rx; o->ry = ry; o->rz = rz;

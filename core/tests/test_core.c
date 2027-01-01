@@ -1675,6 +1675,7 @@ static void test_hud_look(void) {
                       look_count, NULL);
     CHECK(g_look_quads > 10);
     /* 1000 s : le tampon de rendu doit contenir chaque boîte générée. */
+    bf_menu_apartment_overflow_reset();
     for (step = 0; step <= 10000; step++) {
         float t = (float)step * 0.1f;
         int full = bf_menu_apartments(t, 1280, 800, huge, 1024);
@@ -1685,6 +1686,23 @@ static void test_hud_look(void) {
     CHECK(peak > 256);
     CHECK(peak <= BF_MENU_APARTMENT_MAX);
     CHECK(lost == 0);
+    CHECK(bf_menu_apartment_overflow() == 0);
+    /* 10000 s, trois phases : le pic reste sous 512, compteur à 0. */
+    {
+        static const float phase[3] = {0.0f, 0.37f, 0.81f};
+        int p, peak_long = 0;
+        bf_menu_apartment_overflow_reset();
+        for (p = 0; p < 3; p++) {
+            for (step = 0; step <= 40000; step++) {
+                float t = phase[p] + (float)step * 0.25f;
+                n = bf_menu_apartments(t, 1280, 800, boxes, BF_MENU_APARTMENT_MAX);
+                if (n > peak_long) peak_long = n;
+            }
+        }
+        CHECK(peak_long > 256);
+        CHECK(peak_long < 512);
+        CHECK(bf_menu_apartment_overflow() == 0);
+    }
     CHECK(g != NULL);
     if (g) {
         bf_music_catalog_clear();
