@@ -54,6 +54,8 @@ enum HostLaunchRequest: Equatable {
     case jeu
 
     static let notificationName = "ca.krackhead.blocfugere3d.mode"
+    /// Ancien nom dérivé de `ca.blocfugeur.jeu`. Écouté pendant la transition.
+    static let legacyNotificationName = "ca.blocfugeur.jeu.mode"
 
     init?(mode: String) {
         switch mode.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {

@@ -48,6 +48,7 @@ verifie(HostLaunchRequest(mode: "pong") == .pong, "lanceur pong")
 verifie(HostLaunchRequest(mode: "jeu") == .jeu, "lanceur jeu")
 verifie(HostLaunchRequest(mode: "musique") == nil, "mode inconnu ignoré")
 verifie(HostLaunchRequest.notificationName == "ca.krackhead.blocfugere3d.mode", "nom de notification stable")
+verifie(HostLaunchRequest.legacyNotificationName == "ca.blocfugeur.jeu.mode", "ancien nom de notification conservé pour la transition")
 
 if echecs == 0 {
     print("OK \(verifs) vérifications")

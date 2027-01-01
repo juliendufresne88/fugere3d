@@ -2,6 +2,8 @@ import Foundation
 
 /// Copie des réglages UserDefaults après le changement de bundle.
 /// Lit uniquement `persistentDomain(forName:)` : jamais NSGlobalDomain ni les clés système.
+/// Copie clé par clé, sans écraser une clé déjà présente dans le nouveau domaine.
+/// L'ancien domaine n'est jamais supprimé.
 enum BlocFugereSaveMigrateDefaults {
     static let flagKey = "blocfugere.saveMigrateDefaults"
 
@@ -14,6 +16,7 @@ enum BlocFugereSaveMigrateDefaults {
         ("blocfugeur.pleinEcranAligne", "blocfugere.pleinEcranAligne"),
     ]
 
+    /// Anciens domaines du jeu et du staging. Un domaine absent = rien à migrer.
     static let baseOldBundleIds = [
         "ca.blocfugeur.jeu",
         "ca.crackhead.blocfugeur3d.staging",
@@ -56,21 +59,35 @@ enum BlocFugereSaveMigrateDefaults {
         return ids
     }
 
+    /// Écrit une clé puis relit. Un échec d'écriture laisse la migration retentable.
+    static func persist(_ standard: UserDefaults, _ value: Any, _ key: String) -> Bool {
+        standard.set(value, forKey: key)
+        return standard.object(forKey: key) != nil
+    }
+
     /// Copie les clés d'un dictionnaire de domaine vers `standard`, sans écraser.
-    static func copyDomain(_ domain: [String: Any], into standard: UserDefaults) {
+    @discardableResult
+    static func copyDomain(
+        _ domain: [String: Any],
+        into standard: UserDefaults,
+        write: ((UserDefaults, Any, String) -> Bool)? = nil
+    ) -> Bool {
+        let writer = write ?? persist
+        var ok = true
         for pair in keyMap {
             if standard.object(forKey: pair.new) != nil { continue }
             if let value = domain[pair.new] ?? domain[pair.old] {
-                standard.set(value, forKey: pair.new)
+                if !writer(standard, value, pair.new) { ok = false }
             }
         }
         for (key, value) in domain {
             if isForbiddenKey(key) { continue }
             let destKey = mappedKey(key)
             if standard.object(forKey: destKey) == nil {
-                standard.set(value, forKey: destKey)
+                if !writer(standard, value, destKey) { ok = false }
             }
         }
+        return ok
     }
 
     enum DomainRead {
@@ -114,14 +131,18 @@ enum BlocFugereSaveMigrateDefaults {
     @discardableResult
     static func migrate(
         standard: UserDefaults,
-        read: (String) -> DomainRead
+        read: (String) -> DomainRead,
+        write: ((UserDefaults, Any, String) -> Bool)? = nil
     ) -> Bool {
         if standard.bool(forKey: flagKey) { return true }
+
+        let writer = write ?? persist
+        var ok = true
 
         for pair in keyMap {
             if standard.object(forKey: pair.new) != nil { continue }
             if let value = standard.object(forKey: pair.old) {
-                standard.set(value, forKey: pair.new)
+                if !writer(standard, value, pair.new) { ok = false }
             }
         }
 
@@ -144,11 +165,13 @@ enum BlocFugereSaveMigrateDefaults {
             case .absent:
                 continue
             case .present(let domain):
-                copyDomain(domain, into: standard)
+                if !copyDomain(domain, into: standard, write: writer) { ok = false }
             }
         }
 
-        standard.set(true, forKey: flagKey)
-        return true
+        if !ok { return false }
+
+        if !writer(standard, true, flagKey) { return false }
+        return standard.bool(forKey: flagKey)
     }
 }
