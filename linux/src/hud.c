@@ -1,7 +1,6 @@
 /* HUD et écrans Linux : mise en page du cœur (chrome + hits).
    Texte : PixelFont 5×7 du cœur (même table que le Mac), accents compris. */
 #include "hud.h"
-#include "font_linux.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -148,20 +147,29 @@ static void button(const BfView *v, const BfRect *r, int id, const char *label,
         fill_g = fill_g * 0.7f + g_look.frame[1] * 0.3f;
         fill_b = fill_b * 0.7f + g_look.frame[2] * 0.3f;
     }
-    /* Niveau choisi : même fond mélangé que Mac Hud.swift:220 et :230, plus le halo. */
+    /* Mac Renderer.swift:2340-2354 : trois couches de halo, puis le contour, tous deux pulsés. */
     if (selected && id >= BF_HIT_LEVEL0 && id < BF_HIT_LEVEL0 + 10) {
-        float glow = bf_ui_glow(v ? v->time_sec : 0.0f);
-        float e = 2.0f + 2.0f * glow;
-        quad(r->x - e, r->y - e, r->w + 2.0f * e, r->h + 2.0f * e, 1.0f, 0.86f, 0.18f, 0.18f + 0.16f * glow);
+        float p = bf_ui_glow(v ? v->time_sec : 0.0f);
+        float hs = r->h / 36.0f;
+        int layer;
+        if (hs < 1.0f) hs = 1.0f;
+        for (layer = 3; layer >= 1; layer--) {
+            float e = (float)layer * (2.0f + 2.0f * p) * hs;
+            float a = (0.07f + 0.08f * p) * (float)(4 - layer) / 3.0f;
+            quad(r->x - e, r->y - e, r->w + 2.0f * e, r->h + 2.0f * e, 1.0f, 0.86f, 0.18f, a);
+        }
     }
     quad(r->x, r->y, r->w, r->h, fill_r, fill_g, fill_b, 0.96f);
     frame_rect(r->x, r->y, r->w, r->h, thick, 0, 0, 0, 1);
     if (selected && id >= BF_HIT_LEVEL0 && id < BF_HIT_LEVEL0 + 10) {
-        float k = 3.0f;
-        quad(r->x - 1.0f, r->y - 1.0f, r->w + 2.0f, k, 1.0f, 0.90f, 0.25f, 0.85f);
-        quad(r->x - 1.0f, r->y + r->h - k + 1.0f, r->w + 2.0f, k, 1.0f, 0.90f, 0.25f, 0.85f);
-        quad(r->x - 1.0f, r->y - 1.0f, k, r->h + 2.0f, 1.0f, 0.90f, 0.25f, 0.85f);
-        quad(r->x + r->w - k + 1.0f, r->y - 1.0f, k, r->h + 2.0f, 1.0f, 0.90f, 0.25f, 0.85f);
+        float p = bf_ui_glow(v ? v->time_sec : 0.0f);
+        float k = r->h / 12.0f;
+        float a = 0.55f + 0.45f * p;
+        if (k < 3.0f) k = 3.0f;
+        quad(r->x - 1.0f, r->y - 1.0f, r->w + 2.0f, k, 1.0f, 0.90f, 0.25f, a);
+        quad(r->x - 1.0f, r->y + r->h - k + 1.0f, r->w + 2.0f, k, 1.0f, 0.90f, 0.25f, a);
+        quad(r->x - 1.0f, r->y - 1.0f, k, r->h + 2.0f, 1.0f, 0.90f, 0.25f, a);
+        quad(r->x + r->w - k + 1.0f, r->y - 1.0f, k, r->h + 2.0f, 1.0f, 0.90f, 0.25f, a);
     }
     sc = bf_pixel_scale(19.0f, 1.0f);
     ty = r->y + r->h * 0.5f - 6.5f * sc;
@@ -213,23 +221,24 @@ static void hud_title(const BfGame *g, const BfView *v, float W, float H) {
     frame_rect(tc.card.x, tc.card.y, tc.card.w, tc.card.h, BF_BRICK_THICK_U * u, 0.72f, 0.52f, 0.38f, 1.0f);
 
     {
-        /* Mac Hud.swift:805-818 : 17 pt, centré entre le cadre intérieur et STYLE.
-           La chaîne cœur est « Gauche… » ; le G 5×7 reste celui de PixelFont.swift. */
+        /* Mac Hud.swift:777-778 et :804-826 : cardPad = framePad(11 u) = 23 u,
+           aide et NIVEAU DE DÉPART à 17 pt. */
+        float card_pad = BF_BRICK_THICK_U * u + 12.0f * u;
         float hint_s = bf_pixel_scale(17.0f, u);
         float band_top = tc.card.y + BF_BRICK_THICK_U * u;
         float band_bot = tc.drop.y;
         float hint_y = (band_top + band_bot) * 0.5f - 6.5f * hint_s;
+        if (card_pad < 20.0f * u) card_pad = 20.0f * u;
         if (hint_y + 3.0f * hint_s < band_top) hint_y = band_top - 3.0f * hint_s;
         if (hint_y + 10.0f * hint_s > band_bot) hint_y = band_bot - 10.0f * hint_s;
-        bf_pixel_draw(bf_ui(BF_UI_MODE_HINT), tc.card.x + 16.0f * u, hint_y, hint_s,
-                      tc.card.w - 32.0f * u, 1, text[0], text[1], text[2], look_emit, NULL);
+        bf_pixel_draw(bf_ui(BF_UI_MODE_HINT), tc.card.x + card_pad, hint_y, hint_s,
+                      tc.card.w - card_pad * 2.0f, 1, text[0], text[1], text[2], look_emit, NULL);
+        bf_title_style_label(g, v, buf, (int)sizeof(buf));
+        button(v, &tc.drop, BF_HIT_STYLE_MENU, buf, accent, text, v->style_dd_open);
+        bf_pixel_draw(bf_ui_start_level_label(), tc.card.x + card_pad, tc.level_lbl_y,
+                      bf_pixel_scale(17.0f, u), tc.card.w - card_pad * 2.0f, 1,
+                      accent[0], accent[1], accent[2], look_emit, NULL);
     }
-
-    bf_title_style_label(g, v, buf, (int)sizeof(buf));
-    button(v, &tc.drop, BF_HIT_STYLE_MENU, buf, accent, text, v->style_dd_open);
-
-    draw_text(tc.card.x + 16.0f * u, tc.level_lbl_y, 1.15f, bf_ui_start_level_label(),
-              accent[0], accent[1], accent[2], tc.card.w - 32.0f * u, 1);
     for (i = 0; i < 10; i++) {
         snprintf(buf, sizeof(buf), "%d", i);
         button(v, &tc.level[i], BF_HIT_LEVEL0 + i, buf, accent, text, v->start_level == i);
