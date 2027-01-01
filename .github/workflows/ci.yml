@@ -20,11 +20,12 @@ jobs:
           python3 macos/verifier-assets.py
           python3 tests-assets/test_integrite.py
           bash tests-assets/test_build_guards.sh
+          BF_ALLOW_MISSING_MUSIC=1 python3 tests-assets/test_pack_windows_music.py
           gcc -std=c11 -Wall -Wextra -Werror -O1 -Iwindows/src -o /tmp/test_wav_pcm tests-assets/test_wav_pcm.c windows/src/wav_pcm.c
           /tmp/test_wav_pcm
 
   windows:
-    name: Cross-compilation Windows MinGW
+    name: Développement Windows MinGW (musique optionnelle)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -34,17 +35,42 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y mingw-w64 cmake ninja-build zip
           fi
-      - name: Compiler le client Windows
+      - name: Compiler le client Windows (développement)
         run: |
           if ! command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then
             echo "mingw-w64 indisponible : étape Windows ignorée."
             exit 0
           fi
           chmod +x windows/pack-windows.sh
-          ./windows/pack-windows.sh
+          # Clone CI sans lots FLAC : développement explicite, pas un paquet de release.
+          ./windows/pack-windows.sh --allow-missing-music
           test -f dist/Bloc-Fugere-3D-win64/BlocFugeur3D.exe
           test -f dist/Bloc-Fugere-3D-win64/blocfugeur.dll
           test -f dist/Bloc-Fugere-3D-win64.zip
           test -f dist/Bloc-Fugere-3D-win64/voices/hugo_intro_0.mp3
           test -f dist/Bloc-Fugere-3D-win64/assets/audio/sfx/manifest_sfx.json
           test "$(find dist/Bloc-Fugere-3D-win64/voices -name '*.mp3' | wc -l)" -eq 53
+      - name: Paquet Windows : musique à côté de l'exe
+        run: python3 tests-assets/test_pack_windows_music.py
+
+  windows-release:
+    name: Release Windows MinGW (musique stricte)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: MinGW-w64 si besoin
+        run: |
+          if ! command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y mingw-w64 cmake ninja-build zip
+          fi
+      - name: Paquet de release strict
+        run: |
+          if ! command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then
+            echo "mingw-w64 indisponible : étape Windows ignorée."
+            exit 0
+          fi
+          chmod +x windows/pack-windows.sh
+          # Sans --allow-missing-music : échoue si un FLAC v3, v4 ou hérité manque.
+          ./windows/pack-windows.sh
+          python3 windows/check_music_win.py --dest dist/Bloc-Fugere-3D-win64

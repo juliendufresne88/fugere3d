@@ -154,5 +154,25 @@ add_custom_command(TARGET BlocFugeur3D POST_BUILD
         "$<TARGET_FILE_DIR:BlocFugeur3D>/voices"
     VERBATIM)
 
+# Musique fichier à côté de l'exe : music/ et music-v4/, sous-dossiers conservés.
+# Défaut strict. Développement : BF_ALLOW_MISSING_MUSIC=1 ou -DBF_ALLOW_MISSING_MUSIC=ON.
+if(NOT DEFINED BF_ALLOW_MISSING_MUSIC)
+    if(DEFINED ENV{BF_ALLOW_MISSING_MUSIC} AND NOT "$ENV{BF_ALLOW_MISSING_MUSIC}" STREQUAL "" AND NOT "$ENV{BF_ALLOW_MISSING_MUSIC}" STREQUAL "0")
+        set(BF_ALLOW_MISSING_MUSIC ON)
+    else()
+        set(BF_ALLOW_MISSING_MUSIC OFF)
+    endif()
+endif()
+set(BF_MUSIC_COPY_ARGS "")
+if(BF_ALLOW_MISSING_MUSIC)
+    set(BF_MUSIC_COPY_ARGS --allow-missing-music)
+endif()
+add_custom_command(TARGET BlocFugeur3D POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E env
+        BF_ROOT=${CMAKE_CURRENT_SOURCE_DIR}/..
+        BF_DEST=$<TARGET_FILE_DIR:BlocFugeur3D>
+        python3 ${CMAKE_CURRENT_SOURCE_DIR}/copy_music_win.py ${BF_MUSIC_COPY_ARGS}
+    VERBATIM)
+
 string(STRIP "${BF_EXPORT_COUNT}" BF_EXPORT_COUNT)
 message(STATUS "Bloc Fugère 3D : client lie ${BF_EXPORT_COUNT} exports, sans reconstruire la DLL")

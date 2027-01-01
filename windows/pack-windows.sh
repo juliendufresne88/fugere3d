@@ -11,6 +11,35 @@ STAGE_NAME="Bloc-Fugere-3D-win64"
 STAGE="$OUT/$STAGE_NAME"
 ZIP="$OUT/$STAGE_NAME.zip"
 MINGW_CC="${MINGW_CC:-x86_64-w64-mingw32-gcc}"
+ALLOW_MISSING_MUSIC=0
+if [ "${BF_ALLOW_MISSING_MUSIC:-0}" = "1" ]; then
+    ALLOW_MISSING_MUSIC=1
+fi
+
+usage() {
+    echo "Usage : windows/pack-windows.sh [--allow-missing-music]"
+    echo "  défaut                 paquet strict : échoue si un FLAC attendu manque"
+    echo "  --allow-missing-music  développement seulement : avertit et continue"
+    echo "  BF_ALLOW_MISSING_MUSIC=1  équivalent du drapeau"
+}
+
+for arg in "$@"; do
+    case "$arg" in
+        --allow-missing-music) ALLOW_MISSING_MUSIC=1 ;;
+        -h|--help) usage; exit 0 ;;
+        *)
+            echo "option inconnue : $arg" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+done
+
+if [ "$ALLOW_MISSING_MUSIC" = "1" ]; then
+    export BF_ALLOW_MISSING_MUSIC=1
+else
+    unset BF_ALLOW_MISSING_MUSIC || true
+fi
 
 if [ ! -f core/Makefile ] || [ ! -d windows ]; then
     echo "mauvais dossier: $PWD (lancer depuis la racine du dépôt fugere3d)"
@@ -47,9 +76,16 @@ fi
 
 echo "=== client Windows MinGW ==="
 BUILD="$ROOT/windows/build"
+CMAKE_MUSIC_ARGS=()
+if [ "$ALLOW_MISSING_MUSIC" = "1" ]; then
+    CMAKE_MUSIC_ARGS+=(-DBF_ALLOW_MISSING_MUSIC=ON)
+else
+    CMAKE_MUSIC_ARGS+=(-DBF_ALLOW_MISSING_MUSIC=OFF)
+fi
 cmake -S "$ROOT/windows" -B "$BUILD" \
     -DCMAKE_TOOLCHAIN_FILE="$ROOT/windows/mingw64.cmake" \
-    -DCMAKE_BUILD_TYPE=Release
+    -DCMAKE_BUILD_TYPE=Release \
+    "${CMAKE_MUSIC_ARGS[@]}"
 cmake --build "$BUILD" --config Release -j"$(nproc 2>/dev/null || echo 2)"
 
 EXE="$BUILD/bin/BlocFugeur3D.exe"
@@ -95,18 +131,40 @@ if [ -d "$ROOT/macos/voices" ]; then
     cp -f "$ROOT/macos/voices/"*.m4a "$STAGE/voices/" 2>/dev/null || true
     cp -f "$ROOT/macos/voices/"*.flac "$STAGE/voices/" 2>/dev/null || true
 fi
-# Catalogues musicaux : présents seulement s'ils sont sur le disque (gitignore).
-if [ -d "$ROOT/macos/music" ]; then
-    mkdir -p "$STAGE/music"
-    cp -R "$ROOT/macos/music/." "$STAGE/music/" 2>/dev/null || true
+# Musique fichier : BlocFugeur3D.exe lit music/ et music-v4/ à côté de l'exe.
+# Sous-dossiers korobeiniki/ et fee-dragee/ conservés. Lots macos/* hors Git.
+copy_music_tree() {
+    local src="$1"
+    local dest="$2"
+    if [ -d "$src" ]; then
+        mkdir -p "$dest"
+        cp -R "$src"/. "$dest"/
+        echo "musique copiée : $src -> $dest"
+    fi
+}
+copy_music_tree "$ROOT/macos/music" "$STAGE/music"
+copy_music_tree "$ROOT/windows/music" "$STAGE/music"
+copy_music_tree "$ROOT/macos/music-v4" "$STAGE/music-v4"
+copy_music_tree "$ROOT/windows/music-v4" "$STAGE/music-v4"
+# Même arborescence à côté de l'exe compilé (windows/build/bin).
+copy_music_tree "$ROOT/macos/music" "$BUILD/bin/music"
+copy_music_tree "$ROOT/windows/music" "$BUILD/bin/music"
+copy_music_tree "$ROOT/macos/music-v4" "$BUILD/bin/music-v4"
+copy_music_tree "$ROOT/windows/music-v4" "$BUILD/bin/music-v4"
+# Contrôle du dossier portable : 96 FLAC v3 + 96 FLAC v4 + 13 FLAC hérités.
+STAGE_CHECK=(--dest "$STAGE")
+BIN_CHECK=(--dest "$BUILD/bin")
+if [ "$ALLOW_MISSING_MUSIC" = "1" ]; then
+    STAGE_CHECK+=(--allow-missing-music)
+    BIN_CHECK+=(--allow-missing-music)
 fi
-if [ -d "$ROOT/macos/music-v4" ]; then
-    mkdir -p "$STAGE/music-v4"
-    cp -R "$ROOT/macos/music-v4/." "$STAGE/music-v4/" 2>/dev/null || true
+if ! python3 "$ROOT/windows/check_music_win.py" "${STAGE_CHECK[@]}"; then
+    echo "pack-windows.sh : paquet strict refusé, musique FLAC incomplète" >&2
+    exit 1
 fi
-if [ -d "$ROOT/windows/music" ]; then
-    mkdir -p "$STAGE/music"
-    cp -R "$ROOT/windows/music/." "$STAGE/music/" 2>/dev/null || true
+if ! python3 "$ROOT/windows/check_music_win.py" "${BIN_CHECK[@]}"; then
+    echo "pack-windows.sh : windows/build/bin incomplet" >&2
+    exit 1
 fi
 cat > "$STAGE/LISEZMOI.txt" <<'EOF'
 Bloc Fugère 3D — version Windows 64 bits

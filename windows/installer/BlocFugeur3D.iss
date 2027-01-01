@@ -43,8 +43,15 @@ Source: "..\..\dist\Bloc-Fugere-3D-win64\LiberationSans-Bold.ttf"; DestDir: "{ap
 Source: "..\..\dist\Bloc-Fugere-3D-win64\LICENSE-Liberation.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\Bloc-Fugere-3D-win64\voices\*"; DestDir: "{app}\voices"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
 Source: "..\..\dist\Bloc-Fugere-3D-win64\assets\audio\sfx\*"; DestDir: "{app}\assets\audio\sfx"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
-Source: "..\..\dist\Bloc-Fugere-3D-win64\music\*"; DestDir: "{app}\music"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
-Source: "..\..\dist\Bloc-Fugere-3D-win64\music-v4\*"; DestDir: "{app}\music-v4"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
+; Musique fichier : l'exe cherche music/ et music-v4/ dans {app}, sous-dossiers compris.
+Source: "..\..\dist\Bloc-Fugere-3D-win64\music\korobeiniki\*"; DestDir: "{app}\music\korobeiniki"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
+Source: "..\..\dist\Bloc-Fugere-3D-win64\music\fee-dragee\*"; DestDir: "{app}\music\fee-dragee"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
+Source: "..\..\dist\Bloc-Fugere-3D-win64\music\*.flac"; DestDir: "{app}\music"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\..\dist\Bloc-Fugere-3D-win64\music\*.m4a"; DestDir: "{app}\music"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\..\dist\Bloc-Fugere-3D-win64\music\*.mp3"; DestDir: "{app}\music"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\..\dist\Bloc-Fugere-3D-win64\music\*.wav"; DestDir: "{app}\music"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\..\dist\Bloc-Fugere-3D-win64\music-v4\korobeiniki\*"; DestDir: "{app}\music-v4\korobeiniki"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
+Source: "..\..\dist\Bloc-Fugere-3D-win64\music-v4\fee-dragee\*"; DestDir: "{app}\music-v4\fee-dragee"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

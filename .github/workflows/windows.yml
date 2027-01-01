@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   windows:
-    name: Cœur C + MinGW
+    name: Développement Cœur C + MinGW (musique optionnelle)
     runs-on: ubuntu-latest
     env:
       MINGW_CC: x86_64-w64-mingw32-gcc
@@ -109,7 +109,7 @@ jobs:
             )
           fi
 
-          cmake "${cmake_args[@]}"
+          cmake "${cmake_args[@]}" -DBF_ALLOW_MISSING_MUSIC=ON
           cmake --build windows/build --config Release --parallel
           test -f windows/build/bin/BlocFugeur3D.exe
           test -f windows/build/bin/blocfugeur.dll
@@ -119,3 +119,32 @@ jobs:
           test -f windows/build/bin/assets/audio/sfx/blocs/verrouillage_bloc.wav
           test -f windows/build/bin/assets/audio/sfx/commun/game_over.wav
           test "$(find windows/build/bin/voices -name '*.mp3' | wc -l)" -eq 53
+      - name: Paquet Windows : musique dans le zip et l'installateur
+        run: |
+          set -euo pipefail
+          if ! command -v zip >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y zip
+          fi
+          chmod +x windows/pack-windows.sh
+          python3 tests-assets/test_pack_windows_music.py
+
+  windows-release:
+    name: Release Windows (musique stricte)
+    runs-on: ubuntu-latest
+    env:
+      MINGW_CC: x86_64-w64-mingw32-gcc
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer MinGW-w64, CMake et zip
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y mingw-w64 cmake gcc make python3 zip
+      - name: Paquet de release strict
+        run: |
+          set -euo pipefail
+          chmod +x windows/pack-windows.sh
+          # Sans --allow-missing-music : échoue si un FLAC attendu manque.
+          ./windows/pack-windows.sh
+          python3 windows/check_music_win.py --dest dist/Bloc-Fugere-3D-win64
