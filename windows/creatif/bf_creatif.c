@@ -106,6 +106,13 @@ static void toast_fin_boite(float W, float H, float *x, float *w) {
     xmax = pc.right.x - gap;
     x0 = W * BF_TOAST_FIN_X_FRAC;
     x1 = x0 + W * BF_TOAST_FIN_W_FRAC;
+    /* Sans contrainte, garder 18 % / 64 % tels quels : (x+w)-x peut
+       s'écarter de w selon l'arrondi flottant. */
+    if (x0 >= xmin && x1 <= xmax) {
+        if (x) *x = x0;
+        if (w) *w = W * BF_TOAST_FIN_W_FRAC;
+        return;
+    }
     if (x0 < xmin) x0 = xmin;
     if (x1 > xmax) x1 = xmax;
     if (x1 < x0) x1 = x0;

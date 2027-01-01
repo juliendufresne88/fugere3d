@@ -44,6 +44,11 @@ static void toast_attendu(float W, float H, float *x, float *w) {
     xmax = pc.right.x - gap;
     x0 = W * 0.18f;
     x1 = x0 + W * 0.64f;
+    if (x0 >= xmin && x1 <= xmax) {
+        if (x) *x = x0;
+        if (w) *w = W * 0.64f;
+        return;
+    }
     if (x0 < xmin) x0 = xmin;
     if (x1 > xmax) x1 = xmax;
     if (x1 < x0) x1 = x0;

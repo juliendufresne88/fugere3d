@@ -1,6 +1,7 @@
 /* Tests du chantier créatif: chaînes, commentateur, succès, easter egg joual. */
 #include "blocfugeur.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -632,6 +633,14 @@ static void test_pause_record(void) {
     bf_game_destroy(g);
 }
 
+static int proche(float a, float b) {
+    float d = fabsf(a - b);
+    float scale = fabsf(a);
+    if (fabsf(b) > scale) scale = fabsf(b);
+    if (d < 0.01f) return 1;
+    return scale > 0.0f && d <= scale * 1.0e-5f;
+}
+
 static int rects_chevauchent(float ax, float ay, float aw, float ah,
                              float bx, float by, float bw, float bh) {
     if (aw <= 0.0f || ah <= 0.0f || bw <= 0.0f || bh <= 0.0f) return 0;
@@ -653,6 +662,11 @@ static void toast_fin_attendu(float W, float H, float *x, float *w) {
     xmax = pc.right.x - gap;
     x0 = W * 0.18f;
     x1 = x0 + W * 0.64f;
+    if (x0 >= xmin && x1 <= xmax) {
+        if (x) *x = x0;
+        if (w) *w = W * 0.64f;
+        return;
+    }
     if (x0 < xmin) x0 = xmin;
     if (x1 > xmax) x1 = xmax;
     if (x1 < x0) x1 = x0;
@@ -670,18 +684,18 @@ static void test_toast_fin(void) {
     };
     int i;
     CHECK(bf_toast_fin_sans_chevauchement() == 1);
-    CHECK(BF_COM_BANDE_Y == 18.0f);
-    CHECK(BF_COM_BANDE_H == 32.0f);
-    CHECK(BF_TOAST_FIN_Y == 56.0f);
-    CHECK(BF_TOAST_FIN_H == 26.0f);
-    CHECK(BF_TOAST_FIN_X_FRAC == 0.18f);
-    CHECK(BF_TOAST_FIN_W_FRAC == 0.64f);
-    CHECK(BF_TOAST_FIN_GAP == 4.0f);
-    CHECK(bf_toast_fin_y(1.0f) == 56.0f);
-    CHECK(bf_toast_fin_y(0.5f) == 56.0f * 0.7f);
+    CHECK(proche(BF_COM_BANDE_Y, 18.0f));
+    CHECK(proche(BF_COM_BANDE_H, 32.0f));
+    CHECK(proche(BF_TOAST_FIN_Y, 56.0f));
+    CHECK(proche(BF_TOAST_FIN_H, 26.0f));
+    CHECK(proche(BF_TOAST_FIN_X_FRAC, 0.18f));
+    CHECK(proche(BF_TOAST_FIN_W_FRAC, 0.64f));
+    CHECK(proche(BF_TOAST_FIN_GAP, 4.0f));
+    CHECK(proche(bf_toast_fin_y(1.0f), 56.0f));
+    CHECK(proche(bf_toast_fin_y(0.5f), 56.0f * 0.7f));
     /* 1920×1080 : 18 % / 64 % dégagent déjà les panneaux. */
-    CHECK(bf_toast_fin_x(1920.0f, 1080.0f) == 1920.0f * 0.18f);
-    CHECK(bf_toast_fin_w(1920.0f, 1080.0f) == 1920.0f * 0.64f);
+    CHECK(proche(bf_toast_fin_x(1920.0f, 1080.0f), 1920.0f * 0.18f));
+    CHECK(proche(bf_toast_fin_w(1920.0f, 1080.0f), 1920.0f * 0.64f));
 
     for (i = 0; i < 7; i++) {
         float W = res[i][0], H = res[i][1];
@@ -695,18 +709,17 @@ static void test_toast_fin(void) {
         ty = bf_toast_fin_y(u);
         tw = bf_toast_fin_w(W, H);
         th = BF_TOAST_FIN_H * u;
-        CHECK(ty == 56.0f * u);
-        CHECK(tx == ax);
-        CHECK(tw == aw);
-        CHECK(th == 26.0f * u);
-        CHECK(tx + 0.01f >= ax);
+        CHECK(proche(ty, 56.0f * u));
+        CHECK(proche(tx, ax));
+        CHECK(proche(tw, aw));
+        CHECK(proche(th, 26.0f * u));
         bf_play_chrome(W, H, &pc);
         CHECK(tx + 0.01f >= pc.left.x + pc.left.w + 4.0f * u);
         CHECK(tx + tw <= pc.right.x - 4.0f * u + 0.01f);
         /* Aux résolutions larges, 18 % / 64 % restent inchangés. */
         if (W >= 1920.0f) {
-            CHECK(tx == W * 0.18f);
-            CHECK(tw == W * 0.64f);
+            CHECK(proche(tx, W * 0.18f));
+            CHECK(proche(tw, W * 0.64f));
         }
         CHECK(!rects_chevauchent(tx, ty, tw, th, 16.0f * u, BF_COM_BANDE_Y * u,
                                  W - 32.0f * u, BF_COM_BANDE_H * u));
