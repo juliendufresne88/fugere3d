@@ -556,6 +556,28 @@ static void hud_dropdown(const BfView *v, float W, float H) {
     }
 }
 
+static char g_toast[192];
+static float g_toast_vie;
+
+void bf_linux_hud_toast(const char *text, float life_sec) {
+    if (!text || !text[0] || life_sec <= 0.0f) {
+        g_toast[0] = 0;
+        g_toast_vie = 0.0f;
+        return;
+    }
+    snprintf(g_toast, sizeof(g_toast), "%s", text);
+    g_toast_vie = life_sec;
+}
+
+void bf_linux_hud_toast_tick(float dt_sec) {
+    if (g_toast_vie <= 0.0f) return;
+    g_toast_vie -= dt_sec;
+    if (g_toast_vie <= 0.0f) {
+        g_toast_vie = 0.0f;
+        g_toast[0] = 0;
+    }
+}
+
 int bf_hud_build(const BfGame *g, const BfView *view, float W, float H,
                  BfHudVert *out, int cap) {
     float bg[3], panel[3], accent[3], text[3];
@@ -582,6 +604,21 @@ int bf_hud_build(const BfGame *g, const BfView *view, float W, float H,
 
     if (view->flash > 0.02f)
         quad(0, 0, W, H, 1.0f, 1.0f, 1.0f, view->flash > 1.0f ? 0.55f : view->flash * 0.55f);
+
+    if (g_toast_vie > 0.0f && g_toast[0] && view->phase != BF_PHASE_INTRO) {
+        float u = bf_ui_unit(W, H);
+        float toast_y;
+        if (u < 0.7f) u = 0.7f;
+        /* Hors fin de partie : en haut, mêmes largeur et hauteur que le Mac.
+           En OVER : y = 56u, sous le bandeau du commentateur (18u à 50u). */
+        toast_y = 16.0f * u;
+        if (view->phase == BF_PHASE_OVER)
+            toast_y = bf_toast_fin_y(u);
+        quad(bf_toast_fin_x(W, H), toast_y, bf_toast_fin_w(W, H), BF_TOAST_FIN_H * u,
+             0.42f, 0.12f, 0.08f, 0.86f);
+        draw_text(bf_toast_fin_x(W, H) + 8.0f * u, toast_y + 6.0f * u, 1.05f, g_toast,
+                  1.0f, 0.95f, 0.88f, bf_toast_fin_w(W, H) - 16.0f * u, 1);
+    }
 
     return g_nv;
 }

@@ -597,12 +597,14 @@ static void hud_over(const BfView *v, float W, float H) {
     {
         int depart = bf_win_creatif_record_depart();
         int bat = (depart > 0 && v->score > depart) ? 1 : 0;
-        draw_text(oc.card.x + pad, oc.card.y + pad, 1.15f,
-                  bf_over_titre(v->score, v->level, v->lines, v->best, bat),
+        const char *titre = bf_over_titre(v->score, v->level, v->lines, v->best, bat);
+        const char *sous = bf_over_sous_titre(v->score, v->level, v->lines, bat);
+        if (!titre || !titre[0]) titre = bf_ui(BF_UI_OVER);
+        draw_text(oc.card.x + pad, oc.card.y + pad, 1.15f, titre,
                   accent[0], accent[1], accent[2], oc.card.w - pad * 2.0f, 1);
-        draw_text(oc.card.x + pad, oc.card.y + pad + 26.0f * oc.u, 1.0f,
-                  bf_over_sous_titre(v->score, v->level, v->lines, bat),
-                  0.90f, 0.86f, 0.78f, oc.card.w - pad * 2.0f, 1);
+        if (sous && sous[0])
+            draw_text(oc.card.x + pad, oc.card.y + pad + 26.0f * oc.u, 1.0f, sous,
+                      0.90f, 0.86f, 0.78f, oc.card.w - pad * 2.0f, 1);
     }
     snprintf(buf, sizeof(buf), "SCORE  %d", v->score);
     draw_text(oc.card.x + pad, oc.card.y + pad + 48.0f * oc.u, 1.2f, buf,
