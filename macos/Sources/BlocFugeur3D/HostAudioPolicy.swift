@@ -66,3 +66,22 @@ enum HostLaunchRequest: Equatable {
         }
     }
 }
+
+/// Le lanceur publie le même `.mode` sous l'ancien et le nouveau nom.
+/// Un doublon identique reçu dans une courte fenêtre n'est appliqué qu'une fois.
+struct HostLaunchDeduper {
+    static let window: TimeInterval = 1.0
+
+    private var lastMode: String?
+    private var lastAt: TimeInterval?
+
+    mutating func shouldAccept(_ mode: String, at now: TimeInterval) -> Bool {
+        let normalized = mode.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if let lastMode, let lastAt, lastMode == normalized, now - lastAt < Self.window {
+            return false
+        }
+        lastMode = normalized
+        lastAt = now
+        return true
+    }
+}

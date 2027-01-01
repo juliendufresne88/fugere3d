@@ -59,10 +59,31 @@ enum BlocFugereSaveMigrateDefaults {
         return ids
     }
 
-    /// Écrit une clé puis relit. Un échec d'écriture laisse la migration retentable.
+    /// Compare la valeur relue à la source. UserDefaults relit souvent via NSNumber / NSArray.
+    static func valuesEqual(_ stored: Any?, _ source: Any) -> Bool {
+        guard let stored else { return false }
+        if let left = stored as? NSObject, let right = source as? NSObject {
+            return left.isEqual(right)
+        }
+        if let left = stored as? [Any], let right = source as? [Any] {
+            guard left.count == right.count else { return false }
+            return zip(left, right).allSatisfy { valuesEqual($0, $1) }
+        }
+        if let left = stored as? [String: Any], let right = source as? [String: Any] {
+            guard left.count == right.count else { return false }
+            for (key, value) in right {
+                if !valuesEqual(left[key], value) { return false }
+            }
+            return true
+        }
+        return false
+    }
+
+    /// Écrit une clé puis relit. La valeur relue doit être égale à la source.
+    /// Un échec d'écriture laisse la migration retentable.
     static func persist(_ standard: UserDefaults, _ value: Any, _ key: String) -> Bool {
         standard.set(value, forKey: key)
-        return standard.object(forKey: key) != nil
+        return valuesEqual(standard.object(forKey: key), value)
     }
 
     /// Copie les clés d'un dictionnaire de domaine vers `standard`, sans écraser.
@@ -137,12 +158,11 @@ enum BlocFugereSaveMigrateDefaults {
         if standard.bool(forKey: flagKey) { return true }
 
         let writer = write ?? persist
-        var ok = true
 
         for pair in keyMap {
             if standard.object(forKey: pair.new) != nil { continue }
             if let value = standard.object(forKey: pair.old) {
-                if !writer(standard, value, pair.new) { ok = false }
+                if !writer(standard, value, pair.new) { return false }
             }
         }
 
@@ -158,6 +178,9 @@ enum BlocFugereSaveMigrateDefaults {
             }
         }
 
+        /* Ordre : domaine principal d'abord, puis staging. Un échec d'écriture
+           arrête tout de suite : un domaine suivant ne doit pas remplir la clé
+           à la place du principal, et la relance reprend sans drapeau. */
         for bundle in ids {
             switch read(bundle) {
             case .unreadable:
@@ -165,11 +188,9 @@ enum BlocFugereSaveMigrateDefaults {
             case .absent:
                 continue
             case .present(let domain):
-                if !copyDomain(domain, into: standard, write: writer) { ok = false }
+                if !copyDomain(domain, into: standard, write: writer) { return false }
             }
         }
-
-        if !ok { return false }
 
         if !writer(standard, true, flagKey) { return false }
         return standard.bool(forKey: flagKey)
