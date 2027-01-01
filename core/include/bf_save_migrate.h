@@ -1,7 +1,8 @@
 /*
  * Migration des sauvegardes après un changement de nom de dossier.
  * Copie, n'écrase jamais un fichier déjà présent à destination,
- * et ne supprime jamais la source.
+ * et ne supprime jamais la source. Les liens et jonctions ne sont
+ * ni suivis, ni copiés, ni parcourus.
  */
 #ifndef BF_SAVE_MIGRATE_H
 #define BF_SAVE_MIGRATE_H
