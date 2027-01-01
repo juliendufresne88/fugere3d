@@ -29,6 +29,113 @@ done
 PONG_BUNDLE_ID_ATTENDU="ca.krackhead.pong3d.embedded"
 PONG_EMB_DIR="${PONG_EMB_DIR:-macos/pong3d-embarque}"
 
+normaliser_chemin() {
+    local p="$1"
+    local reste="$1"
+    [ -n "$p" ] || { printf '\n'; return; }
+    while [ "${reste#/}" != "$reste" ]; do
+        reste="${reste#/}"
+    done
+    if [ -z "$reste" ]; then
+        printf '/\n'
+        return
+    fi
+    while [ "$p" != "/" ] && [ "${p%/}" != "$p" ]; do
+        p="${p%/}"
+    done
+    case "$p" in
+        //*)
+            while [ "${p#//}" != "$p" ]; do
+                p="/${p#//}"
+            done
+            ;;
+    esac
+    printf '%s\n' "$p"
+}
+
+joindre_chemin() {
+    local base="$1"
+    local nom="$2"
+    if [ "$base" = "/" ]; then
+        printf '/%s\n' "$nom"
+    else
+        printf '%s/%s\n' "$base" "$nom"
+    fi
+}
+
+parent_chemin() {
+    local p="$1"
+    p=$(normaliser_chemin "$p")
+    if [ "$p" = "/" ]; then
+        printf '/\n'
+        return
+    fi
+    p="${p%/*}"
+    [ -n "$p" ] || p="/"
+    normaliser_chemin "$p"
+}
+
+chemin_est_sous() {
+    local enfant="$1"
+    local parent="$2"
+    [ "$enfant" = "$parent" ] && return 1
+    if [ "$parent" = "/" ]; then
+        case "$enfant" in
+            /*) return 0 ;;
+        esac
+        return 1
+    fi
+    case "$enfant" in
+        "$parent"/*) return 0 ;;
+    esac
+    return 1
+}
+
+# Résout sans python3 ni realpath. Chaque lien est suivi avant d'appliquer ...
+# LIENS_SUIVIS est global pour cette résolution : il ne repart pas à zéro en récursion.
+resoudre_sans_outil() {
+    local cible="$1"
+    local abs reste comp candidat lien resolu
+    case "$cible" in
+        /*) abs=$(normaliser_chemin "$cible") ;;
+        *) abs=$(normaliser_chemin "$(pwd -P)/$cible") ;;
+    esac
+    resolu="/"
+    reste="${abs#/}"
+    while [ -n "$reste" ]; do
+        comp="${reste%%/*}"
+        if [ "$reste" = "$comp" ]; then
+            reste=""
+        else
+            reste="${reste#*/}"
+        fi
+        [ -n "$comp" ] || continue
+        [ "$comp" = "." ] && continue
+        if [ "$comp" = ".." ]; then
+            resolu=$(parent_chemin "$resolu")
+            continue
+        fi
+        candidat=$(joindre_chemin "$resolu" "$comp")
+        if [ -L "$candidat" ]; then
+            LIENS_SUIVIS=$((LIENS_SUIVIS + 1))
+            [ "$LIENS_SUIVIS" -le 40 ] || return 1
+            lien=$(readlink "$candidat") || return 1
+            case "$lien" in
+                /*) resolu=$(resoudre_sans_outil "$lien") || return 1 ;;
+                *) resolu=$(resoudre_sans_outil "$(joindre_chemin "$(parent_chemin "$candidat")" "$lien")") || return 1 ;;
+            esac
+            continue
+        fi
+        if [ -d "$candidat" ]; then
+            resolu=$(cd -P -- "$candidat" && pwd -P) || return 1
+            resolu=$(normaliser_chemin "$resolu")
+            continue
+        fi
+        resolu="$candidat"
+    done
+    normaliser_chemin "$resolu"
+}
+
 chemin_reel() {
     local cible="$1"
     local resolu=""
@@ -36,15 +143,16 @@ chemin_reel() {
         resolu=$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$cible" 2>/dev/null) || resolu=""
     fi
     if [ -z "$resolu" ] && command -v realpath >/dev/null 2>&1; then
-        resolu=$(realpath "$cible" 2>/dev/null) || resolu=""
+        resolu=$(realpath -- "$cible" 2>/dev/null) || resolu=""
     fi
-    if [ -z "$resolu" ] && [ -d "$cible" ]; then
-        resolu=$(cd -P "$cible" && pwd -P) || resolu=""
+    if [ -z "$resolu" ]; then
+        LIENS_SUIVIS=0
+        resolu=$(resoudre_sans_outil "$cible") || resolu=""
     fi
     if [ -z "$resolu" ]; then
         return 1
     fi
-    printf '%s\n' "$resolu"
+    normaliser_chemin "$resolu"
 }
 
 if ! PONG_EMB_DIR_REEL=$(chemin_reel "$PONG_EMB_DIR"); then
@@ -53,6 +161,15 @@ if ! PONG_EMB_DIR_REEL=$(chemin_reel "$PONG_EMB_DIR"); then
 fi
 if [ "$PONG_EMB_DIR_REEL" = "/" ]; then
     echo "PONG_EMB_DIR refuse : la cible résolue est la racine du système de fichiers (/)."
+    exit 1
+fi
+PONG_WIP_SRC="${PONG_WIP_SRC:-$HOME/Pong3D/macos/wip/Pong 3D WIP.app}"
+if ! SRC_REEL=$(chemin_reel "$PONG_WIP_SRC"); then
+    echo "PONG_EMB_DIR refuse : impossible de résoudre la source ($PONG_WIP_SRC)."
+    exit 1
+fi
+if [ "$PONG_EMB_DIR_REEL" = "$SRC_REEL" ] || chemin_est_sous "$PONG_EMB_DIR_REEL" "$SRC_REEL" || chemin_est_sous "$SRC_REEL" "$PONG_EMB_DIR_REEL"; then
+    echo "PONG_EMB_DIR refuse : la cible résolue recoupe la source ($PONG_EMB_DIR_REEL)."
     exit 1
 fi
 PONG_EMB_APP="$PONG_EMB_DIR/Pong 3D.app"
