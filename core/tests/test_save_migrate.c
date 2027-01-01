@@ -21,6 +21,7 @@
 
 extern void (*bf_save_migrate_test_before_rename)(const char *tmp_path, const char *new_path);
 extern int bf_save_migrate_test_fail_list;
+extern int bf_save_migrate_test_fail_list_end;
 
 static int fails;
 
@@ -122,6 +123,95 @@ static int file_exists(const char *path) {
     return stat(path, &st) == 0;
 #endif
 }
+
+/* Présence sans suivre un lien : lstat POSIX, FindFirstFileW Windows. */
+static int path_present_nofollow(const char *path) {
+#ifdef _WIN32
+    wchar_t w[640];
+    WIN32_FIND_DATAW fd;
+    HANDLE h;
+    if (!utf8_to_wide(path, w, 640)) return 0;
+    h = FindFirstFileW(w, &fd);
+    if (h == INVALID_HANDLE_VALUE) return 0;
+    FindClose(h);
+    return 1;
+#else
+    struct stat st;
+    return lstat(path, &st) == 0;
+#endif
+}
+
+#ifdef _WIN32
+static int path_is_reparse_or_link(const char *path) {
+    wchar_t w[640];
+    WIN32_FIND_DATAW fd;
+    HANDLE h;
+    if (!utf8_to_wide(path, w, 640)) return 0;
+    h = FindFirstFileW(w, &fd);
+    if (h == INVALID_HANDLE_VALUE) return 0;
+    FindClose(h);
+    return (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+}
+#endif
+
+#ifdef _WIN32
+#ifndef SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE
+#define SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE 0x2
+#endif
+
+static int running_under_wine(void) {
+    HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+    return ntdll && GetProcAddress(ntdll, "wine_get_version") != NULL;
+}
+
+static int win_create_symlink(const char *link, const char *target, int directory) {
+    wchar_t wlink[640], wtarget[640];
+    DWORD flags = directory ? (SYMBOLIC_LINK_FLAG_DIRECTORY | SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE) : SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE;
+    if (!utf8_to_wide(link, wlink, 640) || !utf8_to_wide(target, wtarget, 640)) return 0;
+    return CreateSymbolicLinkW(wlink, wtarget, flags) != 0;
+}
+
+static int wine_ln_rel(const char *cwd, const char *target, const char *name, const char *link) {
+    wchar_t wcwd[640], wtarget[320], wname[160], wcmd[800];
+    STARTUPINFOW si;
+    PROCESS_INFORMATION pi;
+    int i;
+    if (GetFileAttributesW(L"Z:\\bin\\ln") == INVALID_FILE_ATTRIBUTES) return 0;
+    if (!utf8_to_wide(cwd, wcwd, 640) || !utf8_to_wide(target, wtarget, 320) || !utf8_to_wide(name, wname, 160))
+        return 0;
+    if (swprintf(wcmd, 800, L"Z:\\bin\\ln -s %ls %ls", wtarget, wname) < 0) return 0;
+    memset(&si, 0, sizeof(si));
+    si.cb = sizeof(si);
+    memset(&pi, 0, sizeof(pi));
+    if (!CreateProcessW(NULL, wcmd, NULL, NULL, FALSE, 0, NULL, wcwd, &si, &pi)) return 0;
+    /* Wine n'attend pas toujours un binaire Unix : on attend l'apparition du lien. */
+    WaitForSingleObject(pi.hProcess, 5000);
+    CloseHandle(pi.hProcess);
+    CloseHandle(pi.hThread);
+    for (i = 0; i < 50; i++) {
+        if (path_present_nofollow(link)) return 1;
+        Sleep(100);
+    }
+    return 0;
+}
+
+/* Crée un lien de dossier, ou une jonction si le lien symbolique est refusé. */
+static int win_make_dir_link(const char *link, const char *target_abs, const char *cwd, const char *target_rel, const char *name) {
+    if (win_create_symlink(link, target_abs, 1) && path_is_reparse_or_link(link)) return 1;
+    if (running_under_wine() && wine_ln_rel(cwd, target_rel, name, link) && path_is_reparse_or_link(link)) return 1;
+    return 0;
+}
+
+static int win_make_file_link(const char *link, const char *target_abs, const char *cwd, const char *target_rel, const char *name) {
+    if (win_create_symlink(link, target_abs, 0) && path_is_reparse_or_link(link)) return 1;
+    if (running_under_wine() && wine_ln_rel(cwd, target_rel, name, link) && path_present_nofollow(link)) return 1;
+    return 0;
+}
+#else
+static int posix_symlink(const char *target, const char *link) {
+    return symlink(target, link) == 0;
+}
+#endif
 
 static unsigned long checksum_file(const char *path) {
     FILE *f = fopen(path, "rb");
@@ -344,6 +434,116 @@ int main(void) {
         expect(read_text(locked_dst, buf, (int)sizeof(buf)) && strcmp(buf, "secret\n") == 0,
                "reprise : fichier copié");
     }
+
+    /* Liens hors du dossier source : ni copiés, ni parcourus. Les vrais fichiers migrent. */
+    {
+        char hors_file[448], hors_dir[448], hors_secret[480];
+        char link_old[448], link_new[448], link_scores[480], link_file[480], link_dir[480];
+        char new_scores[480], new_link_file[480], new_link_dir[480], new_secret[512], flag[480];
+        int mig_rc;
+        int file_link_ok = 0, dir_link_ok = 0;
+        snprintf(hors_file, sizeof(hors_file), "%s/hors-lien.txt", root);
+        snprintf(hors_dir, sizeof(hors_dir), "%s/hors-dossier", root);
+        snprintf(hors_secret, sizeof(hors_secret), "%s/secret-hors.txt", hors_dir);
+        snprintf(link_old, sizeof(link_old), "%s/liens-ancien", root);
+        snprintf(link_new, sizeof(link_new), "%s/liens-nouveau", root);
+        write_text(hors_file, "contenu hors fichier\n");
+        expect(make_dir(hors_dir), "dossier hors liens");
+        write_text(hors_secret, "secret hors dossier\n");
+        expect(make_dir(link_old), "ancien dossier avec liens");
+        snprintf(link_scores, sizeof(link_scores), "%s/scores.txt", link_old);
+        snprintf(link_file, sizeof(link_file), "%s/lien-fichier", link_old);
+        snprintf(link_dir, sizeof(link_dir), "%s/lien-dossier", link_old);
+        write_text(link_scores, "best 3\n");
+#ifdef _WIN32
+        file_link_ok = win_make_file_link(link_file, hors_file, link_old, "../hors-lien.txt", "lien-fichier");
+        dir_link_ok = win_make_dir_link(link_dir, hors_dir, link_old, "../hors-dossier", "lien-dossier");
+        if (!dir_link_ok) {
+            fprintf(stderr, "note: lien ou jonction de dossier impossible sous cet hôte Windows/Wine\n");
+        }
+        if (file_link_ok && !path_is_reparse_or_link(link_file)) {
+            /* Wine présente un lien de fichier Unix comme un fichier ordinaire. */
+            fprintf(stderr, "note: Wine suit le lien de fichier ; seul le lien de dossier est un point de réanalyse\n");
+            file_link_ok = 0;
+        }
+#else
+        file_link_ok = posix_symlink(hors_file, link_file);
+        dir_link_ok = posix_symlink(hors_dir, link_dir);
+        expect(file_link_ok, "création lien fichier");
+        expect(dir_link_ok, "création lien dossier");
+#endif
+        expect(file_link_ok || dir_link_ok, "au moins un lien créé pour le test");
+        mig_rc = bf_save_migrate_dir(link_old, link_new);
+        expect(mig_rc == 0, "migration avec liens : succès");
+        snprintf(flag, sizeof(flag), "%s/blocfugere-migre", link_new);
+        if (mig_rc == 0) write_text(flag, "");
+        expect(mig_rc == 0 && path_present_nofollow(flag), "succès : drapeau migré posé");
+        snprintf(new_scores, sizeof(new_scores), "%s/scores.txt", link_new);
+        expect(read_text(new_scores, buf, (int)sizeof(buf)) && strcmp(buf, "best 3\n") == 0,
+               "vrai fichier migré malgré les liens");
+        snprintf(new_link_file, sizeof(new_link_file), "%s/lien-fichier", link_new);
+        snprintf(new_link_dir, sizeof(new_link_dir), "%s/lien-dossier", link_new);
+        snprintf(new_secret, sizeof(new_secret), "%s/lien-dossier/secret-hors.txt", link_new);
+        if (file_link_ok) {
+            expect(!path_present_nofollow(new_link_file), "lien fichier non copié");
+        }
+        if (dir_link_ok) {
+            expect(!path_present_nofollow(new_link_dir), "lien dossier non copié");
+            expect(!file_exists(new_secret), "lien dossier non parcouru");
+        }
+        expect(read_text(hors_file, buf, (int)sizeof(buf)) && strcmp(buf, "contenu hors fichier\n") == 0,
+               "cible hors fichier intacte");
+        expect(read_text(hors_secret, buf, (int)sizeof(buf)) && strcmp(buf, "secret hors dossier\n") == 0,
+               "cible hors dossier intacte");
+        expect(path_present_nofollow(link_file) || !file_link_ok, "lien fichier source conservé");
+        expect(path_present_nofollow(link_dir) || !dir_link_ok, "lien dossier source conservé");
+        expect(file_exists(link_scores), "vrai fichier source conservé");
+    }
+
+    /* Fin de listage en erreur : échec, pas de drapeau, reprise possible. */
+    {
+        char end_old[400], end_new[400], end_file[440], end_dst[440], end_flag[440];
+        int migrated = 0;
+        snprintf(end_old, sizeof(end_old), "%s/liste-fin-erreur", root);
+        snprintf(end_new, sizeof(end_new), "%s/liste-fin-dest", root);
+        expect(make_dir(end_old), "dossier fin de listage");
+        snprintf(end_file, sizeof(end_file), "%s/scores.txt", end_old);
+        snprintf(end_dst, sizeof(end_dst), "%s/scores.txt", end_new);
+        snprintf(end_flag, sizeof(end_flag), "%s/blocfugere-migre", end_new);
+        write_text(end_file, "fin\n");
+        bf_save_migrate_test_fail_list_end = 1;
+        expect(bf_save_migrate_dir(end_old, end_new) != 0, "fin de listage en erreur : échec");
+        if (bf_save_migrate_dir(end_old, end_new) == 0) migrated = 1;
+        bf_save_migrate_test_fail_list_end = 0;
+        expect(!migrated, "fin de listage : drapeau migré non posé");
+        expect(!path_present_nofollow(end_flag), "fin de listage : fichier drapeau absent");
+        expect(bf_save_migrate_dir(end_old, end_new) == 0, "reprise après erreur de fin de listage");
+        expect(read_text(end_dst, buf, (int)sizeof(buf)) && strcmp(buf, "fin\n") == 0,
+               "reprise : fichier copié après fin de listage");
+        write_text(end_flag, "");
+        expect(path_present_nofollow(end_flag), "reprise réussie : drapeau posé");
+    }
+
+#ifdef _WIN32
+    /* UTF-8 invalide : la conversion échoue, la migration échoue, pas de drapeau. */
+    {
+        char bad_old[400], bad_new[400], bad_flag[440];
+        int migrated = 0;
+        int n = snprintf(bad_old, sizeof(bad_old), "%s/utf8-invalide-", root);
+        expect(n > 0 && n + 2 < (int)sizeof(bad_old), "chemin UTF-8 invalide");
+        bad_old[n] = (char)0xFF;
+        bad_old[n + 1] = 0;
+        snprintf(bad_new, sizeof(bad_new), "%s/utf8-invalide-dest", root);
+        snprintf(bad_flag, sizeof(bad_flag), "%s/blocfugere-migre", bad_new);
+        expect(bf_fopen_utf8(bad_old, "r") == NULL, "fopen UTF-8 invalide refusé");
+        expect(bf_save_migrate_dir(bad_old, bad_new) != 0, "migration UTF-8 invalide : échec");
+        if (bf_save_migrate_dir(bad_old, bad_new) == 0) migrated = 1;
+        expect(!migrated, "UTF-8 invalide : drapeau migré non posé");
+        expect(!path_present_nofollow(bad_flag), "UTF-8 invalide : fichier drapeau absent");
+        expect(!path_present_nofollow(bad_new), "UTF-8 invalide : destination non créée");
+        expect(bf_save_migrate_file(bad_old, bad_new) != 0, "fichier UTF-8 invalide : échec");
+    }
+#endif
 
     if (fails) {
         fprintf(stderr, "%d échec(s)\n", fails);
