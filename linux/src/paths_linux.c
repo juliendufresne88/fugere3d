@@ -62,7 +62,8 @@ static void linux_mkdir_parents(const char *path) {
 static int linux_migrate_one(const char *old_dir, const char *new_dir) {
     struct stat st;
     if (!old_dir || !old_dir[0] || !new_dir || !new_dir[0]) return 0;
-    if (lstat(old_dir, &st) != 0 || S_ISLNK(st.st_mode) || !S_ISDIR(st.st_mode)) return 0;
+    /* stat suit un ancien dossier racine qui est un lien. */
+    if (stat(old_dir, &st) != 0 || !S_ISDIR(st.st_mode)) return 0;
     return bf_save_migrate_dir(old_dir, new_dir);
 }
 

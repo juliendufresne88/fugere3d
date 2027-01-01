@@ -12,6 +12,13 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <wchar.h>
+#include <winioctl.h>
+#ifndef IO_REPARSE_TAG_MOUNT_POINT
+#define IO_REPARSE_TAG_MOUNT_POINT 0xA0000003
+#endif
+#ifndef IO_REPARSE_TAG_SYMLINK
+#define IO_REPARSE_TAG_SYMLINK 0xA000000C
+#endif
 #else
 #include <dirent.h>
 #include <fcntl.h>
@@ -32,6 +39,8 @@ void (*bf_save_migrate_test_before_rename)(const char *tmp_path, const char *new
 int bf_save_migrate_test_fail_list;
 /* Crochet de test : si non nul, la fin de listage est traitée comme une erreur. */
 int bf_save_migrate_test_fail_list_end;
+/* Crochet de test : si non nul, la lecture d'une entrée interne échoue. */
+int bf_save_migrate_test_fail_entry;
 
 #ifdef _WIN32
 static int utf8_to_wide(const char *in, wchar_t *out, int cap) {
@@ -50,9 +59,33 @@ static int wide_to_utf8(const wchar_t *in, char *out, int cap) {
 #endif
 
 #ifdef _WIN32
+static int win_query_nofollow(const char *path, DWORD *attr, DWORD *tag);
+#endif
+
+static void log_link_error(const char *path) {
+    fprintf(stderr, "migration: lien interne refuse: %s\n", path ? path : "");
+}
+
+static void log_entry_error(const char *path) {
+    fprintf(stderr, "migration: entree illisible: %s\n", path ? path : "");
+}
+
+/* 1 = entrée lisible, -1 = lstat / requête impossible. */
+static int path_entry_readable(const char *path) {
+    if (bf_save_migrate_test_fail_entry) return -1;
+#ifdef _WIN32
+    return win_query_nofollow(path, NULL, NULL) > 0 ? 1 : -1;
+#else
+    struct stat st;
+    if (!path || !path[0] || lstat(path, &st) != 0) return -1;
+    return 1;
+#endif
+}
+
+#ifdef _WIN32
 /* 1 = présent, 0 = absent, -1 = conversion UTF-8 impossible ou autre échec.
- * FindFirstFileW ne suit pas un lien ou une jonction. */
-static int win_query_nofollow(const char *path, DWORD *attr) {
+ * FindFirstFileW ne suit pas un lien ou une jonction. dwReserved0 porte le tag. */
+static int win_query_nofollow(const char *path, DWORD *attr, DWORD *tag) {
     wchar_t w[BF_MIG_PATH];
     WIN32_FIND_DATAW fd;
     HANDLE h;
@@ -67,14 +100,24 @@ static int win_query_nofollow(const char *path, DWORD *attr) {
     }
     FindClose(h);
     if (attr) *attr = fd.dwFileAttributes;
+    if (tag) *tag = fd.dwReserved0;
     return 1;
+}
+
+/* Seuls SYMLINK et MOUNT_POINT suivent la règle des liens.
+ * Wine laisse le tag à 0 pour un lien Unix : on le traite alors comme un lien. */
+static int win_reparse_is_link(DWORD attr, DWORD tag) {
+    if (!(attr & FILE_ATTRIBUTE_REPARSE_POINT)) return 0;
+    if (tag == IO_REPARSE_TAG_SYMLINK || tag == IO_REPARSE_TAG_MOUNT_POINT) return 1;
+    if (tag == 0) return 1;
+    return 0;
 }
 #endif
 
 /* 1 = oui, 0 = non, -1 = échec (conversion UTF-8 sous Windows). */
 static int path_exists(const char *path) {
 #ifdef _WIN32
-    return win_query_nofollow(path, NULL);
+    return win_query_nofollow(path, NULL, NULL);
 #else
     struct stat st;
     return path && path[0] && lstat(path, &st) == 0;
@@ -83,36 +126,31 @@ static int path_exists(const char *path) {
 
 static int path_is_link(const char *path) {
 #ifdef _WIN32
-    DWORD attr = 0;
-    int q = win_query_nofollow(path, &attr);
+    DWORD attr = 0, tag = 0;
+    int q = win_query_nofollow(path, &attr, &tag);
     if (q <= 0) return q;
-    return (attr & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+    return win_reparse_is_link(attr, tag);
 #else
     struct stat st;
     return path && path[0] && lstat(path, &st) == 0 && S_ISLNK(st.st_mode);
 #endif
 }
 
+#ifndef _WIN32
 static int path_is_dir(const char *path) {
-#ifdef _WIN32
-    DWORD attr = 0;
-    int q = win_query_nofollow(path, &attr);
-    if (q <= 0) return q;
-    return (attr & FILE_ATTRIBUTE_DIRECTORY) && !(attr & FILE_ATTRIBUTE_REPARSE_POINT);
-#else
     struct stat st;
     if (!path || !path[0] || lstat(path, &st) != 0) return 0;
     if (S_ISLNK(st.st_mode)) return 0;
     return S_ISDIR(st.st_mode);
-#endif
 }
+#endif
 
 static int path_is_file(const char *path) {
 #ifdef _WIN32
-    DWORD attr = 0;
-    int q = win_query_nofollow(path, &attr);
+    DWORD attr = 0, tag = 0;
+    int q = win_query_nofollow(path, &attr, &tag);
     if (q <= 0) return q;
-    return !(attr & FILE_ATTRIBUTE_DIRECTORY) && !(attr & FILE_ATTRIBUTE_REPARSE_POINT);
+    return !(attr & FILE_ATTRIBUTE_DIRECTORY) && !win_reparse_is_link(attr, tag);
 #else
     struct stat st;
     if (!path || !path[0] || lstat(path, &st) != 0) return 0;
@@ -121,21 +159,46 @@ static int path_is_file(const char *path) {
 #endif
 }
 
+/* Cible suivie : 1 = fichier ordinaire, 0 = absent, dossier ou autre type. */
+static int path_followed_is_reg(const char *path) {
+#ifdef _WIN32
+    wchar_t w[BF_MIG_PATH];
+    DWORD attr;
+    if (!path || !path[0] || !utf8_to_wide(path, w, BF_MIG_PATH)) return 0;
+    attr = GetFileAttributesW(w);
+    return attr != INVALID_FILE_ATTRIBUTES && !(attr & FILE_ATTRIBUTE_DIRECTORY);
+#else
+    struct stat st;
+    return path && path[0] && stat(path, &st) == 0 && S_ISREG(st.st_mode);
+#endif
+}
+
+/* Création de la destination : un ancêtre comme /tmp sous macOS peut être un lien.
+ * On accepte un répertoire déjà résolu. La source, elle, reste inspectée par lstat. */
+static int path_is_resolved_dir(const char *path) {
+#ifdef _WIN32
+    wchar_t w[BF_MIG_PATH];
+    DWORD attr;
+    if (!path || !path[0] || !utf8_to_wide(path, w, BF_MIG_PATH)) return 0;
+    attr = GetFileAttributesW(w);
+    return attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY);
+#else
+    struct stat st;
+    return path && path[0] && stat(path, &st) == 0 && S_ISDIR(st.st_mode);
+#endif
+}
+
 static int make_dir(const char *path) {
 #ifdef _WIN32
     wchar_t w[BF_MIG_PATH];
 #endif
     if (!path || !path[0]) return 0;
-    {
-        int is_dir = path_is_dir(path);
-        if (is_dir < 0) return 0;
-        if (is_dir) return 1;
-    }
+    if (path_is_resolved_dir(path)) return 1;
 #ifdef _WIN32
     if (!utf8_to_wide(path, w, BF_MIG_PATH)) return 0;
     return CreateDirectoryW(w, NULL) || GetLastError() == ERROR_ALREADY_EXISTS;
 #else
-    return mkdir(path, 0755) == 0 || path_is_dir(path) > 0;
+    return mkdir(path, 0755) == 0 || path_is_resolved_dir(path);
 #endif
 }
 
@@ -316,8 +379,15 @@ int bf_save_migrate_file(const char *old_path, const char *new_path) {
         int dest = path_exists(new_path);
         /* Conversion UTF-8 impossible : échec, pas un succès silencieux. */
         if (is_link < 0 || is_file < 0 || dest < 0) return BF_MIG_FAIL;
-        /* Lien, jonction ou source absente : rien à copier. */
-        if (is_link || !is_file) return BF_MIG_OK;
+        if (is_link) {
+            /* Lien de fichier vers un fichier ordinaire : copier le contenu. */
+            if (!path_followed_is_reg(old_path)) {
+                log_link_error(old_path);
+                return BF_MIG_FAIL;
+            }
+        } else if (!is_file) {
+            return BF_MIG_OK;
+        }
         if (dest) return BF_MIG_OK;
     }
 #ifdef _WIN32
@@ -361,14 +431,17 @@ int bf_save_migrate_file(const char *old_path, const char *new_path) {
 int bf_save_migrate_dir(const char *old_dir, const char *new_dir) {
     int rc = BF_MIG_OK;
     if (!old_dir || !new_dir || !old_dir[0] || !new_dir[0]) return BF_MIG_FAIL;
+#ifdef _WIN32
     {
-        int is_link = path_is_link(old_dir);
-        int is_dir = path_is_dir(old_dir);
-        /* Conversion UTF-8 impossible : échec, le drapeau ne doit pas être posé. */
-        if (is_link < 0 || is_dir < 0) return BF_MIG_FAIL;
-        /* Un lien ou une jonction n'est ni copié ni parcouru. */
-        if (is_link || !is_dir) return BF_MIG_OK;
+        DWORD attr = 0;
+        int q = win_query_nofollow(old_dir, &attr, NULL);
+        /* Conversion UTF-8 impossible : échec. Racine absente : rien à migrer. */
+        if (q < 0) return BF_MIG_FAIL;
+        if (q == 0) return BF_MIG_OK;
     }
+#endif
+    /* Racine ancienne : stat suit un lien (/tmp, home relocalisé, dossier racine lié). */
+    if (!path_is_resolved_dir(old_dir)) return BF_MIG_OK;
     if (!make_dir_parents(new_dir)) return BF_MIG_FAIL;
 
 #ifdef _WIN32
@@ -403,8 +476,21 @@ int bf_save_migrate_dir(const char *old_dir, const char *new_dir) {
                 rc = BF_MIG_FAIL;
                 continue;
             }
-            /* Lien symbolique ou jonction : ni copié, ni parcouru. */
-            if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) continue;
+            if (path_entry_readable(src) < 0) {
+                log_entry_error(src);
+                rc = BF_MIG_FAIL;
+                continue;
+            }
+            if (win_reparse_is_link(fd.dwFileAttributes, fd.dwReserved0)) {
+                if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || !path_followed_is_reg(src)) {
+                    log_link_error(src);
+                    rc = BF_MIG_FAIL;
+                    continue;
+                }
+                /* Lien de fichier vers un fichier ordinaire : copier le contenu. */
+                if (bf_save_migrate_file(src, dst) != BF_MIG_OK) rc = BF_MIG_FAIL;
+                continue;
+            }
             if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
                 if (bf_save_migrate_dir(src, dst) != BF_MIG_OK) rc = BF_MIG_FAIL;
             } else if (bf_save_migrate_file(src, dst) != BF_MIG_OK) {
@@ -436,9 +522,6 @@ int bf_save_migrate_dir(const char *old_dir, const char *new_dir) {
                 break;
             }
             if (strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0) continue;
-#ifdef DT_LNK
-            if (ent->d_type == DT_LNK) continue;
-#endif
             if (!join_path(src, (int)sizeof(src), old_dir, ent->d_name)) {
                 rc = BF_MIG_FAIL;
                 continue;
@@ -447,8 +530,22 @@ int bf_save_migrate_dir(const char *old_dir, const char *new_dir) {
                 rc = BF_MIG_FAIL;
                 continue;
             }
-            /* lstat : DT_UNKNOWN possible, et un lien n'est ni copié ni parcouru. */
-            if (path_is_link(src)) continue;
+            /* lstat sur l'élément interne seulement. Un échec n'est pas un saut. */
+            if (path_entry_readable(src) < 0) {
+                log_entry_error(src);
+                rc = BF_MIG_FAIL;
+                continue;
+            }
+            if (path_is_link(src)) {
+                if (!path_followed_is_reg(src)) {
+                    log_link_error(src);
+                    rc = BF_MIG_FAIL;
+                    continue;
+                }
+                /* Lien de fichier valide : copier le contenu de la cible. */
+                if (bf_save_migrate_file(src, dst) != BF_MIG_OK) rc = BF_MIG_FAIL;
+                continue;
+            }
             if (path_is_dir(src)) {
                 if (bf_save_migrate_dir(src, dst) != BF_MIG_OK) rc = BF_MIG_FAIL;
             } else if (path_is_file(src)) {
