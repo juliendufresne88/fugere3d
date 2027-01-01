@@ -119,3 +119,12 @@ jobs:
           test -f windows/build/bin/assets/audio/sfx/blocs/verrouillage_bloc.wav
           test -f windows/build/bin/assets/audio/sfx/commun/game_over.wav
           test "$(find windows/build/bin/voices -name '*.mp3' | wc -l)" -eq 53
+      - name: Paquet Windows : musique dans le zip et l'installateur
+        run: |
+          set -euo pipefail
+          if ! command -v zip >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y zip
+          fi
+          chmod +x windows/pack-windows.sh
+          python3 tests-assets/test_pack_windows_music.py

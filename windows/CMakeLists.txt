@@ -154,5 +154,14 @@ add_custom_command(TARGET BlocFugeur3D POST_BUILD
         "$<TARGET_FILE_DIR:BlocFugeur3D>/voices"
     VERBATIM)
 
+# Musique fichier à côté de l'exe : music/ et music-v4/, sous-dossiers conservés.
+# Les lots macos/music* sont optionnels (hors Git) ; windows/music* aussi.
+add_custom_command(TARGET BlocFugeur3D POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E env
+        BF_ROOT=${CMAKE_CURRENT_SOURCE_DIR}/..
+        BF_DEST=$<TARGET_FILE_DIR:BlocFugeur3D>
+        python3 ${CMAKE_CURRENT_SOURCE_DIR}/copy_music_win.py
+    VERBATIM)
+
 string(STRIP "${BF_EXPORT_COUNT}" BF_EXPORT_COUNT)
 message(STATUS "Bloc Fugère 3D : client lie ${BF_EXPORT_COUNT} exports, sans reconstruire la DLL")

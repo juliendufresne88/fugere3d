@@ -95,19 +95,26 @@ if [ -d "$ROOT/macos/voices" ]; then
     cp -f "$ROOT/macos/voices/"*.m4a "$STAGE/voices/" 2>/dev/null || true
     cp -f "$ROOT/macos/voices/"*.flac "$STAGE/voices/" 2>/dev/null || true
 fi
-# Catalogues musicaux : présents seulement s'ils sont sur le disque (gitignore).
-if [ -d "$ROOT/macos/music" ]; then
-    mkdir -p "$STAGE/music"
-    cp -R "$ROOT/macos/music/." "$STAGE/music/" 2>/dev/null || true
-fi
-if [ -d "$ROOT/macos/music-v4" ]; then
-    mkdir -p "$STAGE/music-v4"
-    cp -R "$ROOT/macos/music-v4/." "$STAGE/music-v4/" 2>/dev/null || true
-fi
-if [ -d "$ROOT/windows/music" ]; then
-    mkdir -p "$STAGE/music"
-    cp -R "$ROOT/windows/music/." "$STAGE/music/" 2>/dev/null || true
-fi
+# Musique fichier : BlocFugeur3D.exe lit music/ et music-v4/ à côté de l'exe.
+# Sous-dossiers korobeiniki/ et fee-dragee/ conservés. Lots macos/* hors Git.
+copy_music_tree() {
+    local src="$1"
+    local dest="$2"
+    if [ -d "$src" ]; then
+        mkdir -p "$dest"
+        cp -R "$src"/. "$dest"/
+        echo "musique copiée : $src -> $dest"
+    fi
+}
+copy_music_tree "$ROOT/macos/music" "$STAGE/music"
+copy_music_tree "$ROOT/windows/music" "$STAGE/music"
+copy_music_tree "$ROOT/macos/music-v4" "$STAGE/music-v4"
+copy_music_tree "$ROOT/windows/music-v4" "$STAGE/music-v4"
+# Même arborescence à côté de l'exe compilé (windows/build/bin).
+copy_music_tree "$ROOT/macos/music" "$BUILD/bin/music"
+copy_music_tree "$ROOT/windows/music" "$BUILD/bin/music"
+copy_music_tree "$ROOT/macos/music-v4" "$BUILD/bin/music-v4"
+copy_music_tree "$ROOT/windows/music-v4" "$BUILD/bin/music-v4"
 cat > "$STAGE/LISEZMOI.txt" <<'EOF'
 Bloc Fugère 3D — version Windows 64 bits
 Krackhead Productions

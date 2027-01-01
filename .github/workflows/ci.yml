@@ -20,6 +20,7 @@ jobs:
           python3 macos/verifier-assets.py
           python3 tests-assets/test_integrite.py
           bash tests-assets/test_build_guards.sh
+          python3 tests-assets/test_pack_windows_music.py
           gcc -std=c11 -Wall -Wextra -Werror -O1 -Iwindows/src -o /tmp/test_wav_pcm tests-assets/test_wav_pcm.c windows/src/wav_pcm.c
           /tmp/test_wav_pcm
 
@@ -48,3 +49,5 @@ jobs:
           test -f dist/Bloc-Fugere-3D-win64/voices/hugo_intro_0.mp3
           test -f dist/Bloc-Fugere-3D-win64/assets/audio/sfx/manifest_sfx.json
           test "$(find dist/Bloc-Fugere-3D-win64/voices -name '*.mp3' | wc -l)" -eq 53
+      - name: Paquet Windows : musique à côté de l'exe
+        run: python3 tests-assets/test_pack_windows_music.py
