@@ -1547,6 +1547,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
     var view: GameView!
     var introReel: IntroReelController?
     var lanceurObserver: NSObjectProtocol?
+    var lanceurObserverHistorique: NSObjectProtocol?
+    var lanceurDeduper = HostLaunchDeduper()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let device = MTLCreateSystemDefaultDevice(), let renderer = MetalRenderer(device: device) else {
@@ -1865,18 +1867,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
     }
 
     /// Le lanceur (Gilligan / Pong / jeu) prévient l'instance déjà ouverte au lieu de seulement la mettre devant.
+    /// L'ancien nom `ca.blocfugeur.jeu.mode` reste écouté pendant la transition.
     func installLanceurObserver() {
         if lanceurObserver != nil { return }
-        lanceurObserver = DistributedNotificationCenter.default().addObserver(
+        let centre = DistributedNotificationCenter.default()
+        lanceurObserver = centre.addObserver(
             forName: Notification.Name(HostLaunchRequest.notificationName),
             object: nil,
             queue: .main
         ) { [weak self] note in
             let raw = (note.userInfo?["mode"] as? String) ?? ""
             Task { @MainActor in
-                self?.appliquerModeLanceur(raw)
+                self?.recevoirModeLanceur(raw, origin: .current)
             }
         }
+        lanceurObserverHistorique = centre.addObserver(
+            forName: Notification.Name(HostLaunchRequest.legacyNotificationName),
+            object: nil,
+            queue: .main
+        ) { [weak self] note in
+            let raw = (note.userInfo?["mode"] as? String) ?? ""
+            Task { @MainActor in
+                self?.recevoirModeLanceur(raw, origin: .legacy)
+            }
+        }
+    }
+
+    func recevoirModeLanceur(_ raw: String, origin: HostLaunchOrigin) {
+        guard view != nil else { return }
+        guard HostLaunchRequest(mode: raw) != nil else { return }
+        let now = Date().timeIntervalSince1970
+        guard lanceurDeduper.shouldAccept(mode: raw, origin: origin, at: now) else { return }
+        appliquerModeLanceur(raw)
+        lanceurDeduper.noteApplied(mode: raw, origin: origin, at: now)
     }
 
     func appliquerModeLanceur(_ raw: String) {
