@@ -26,7 +26,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y mingw-w64 cmake gcc make python3
+          sudo apt-get install -y mingw-w64 cmake gcc make python3 wine64 wine
 
       - name: Tests hôte du cœur C
         run: |
@@ -61,7 +61,7 @@ jobs:
           fi
           test -f core/build/blocfugeur.dll
 
-          # Compiler les tests C pour Windows sans les exécuter (binaires PE).
+          # Compiler les tests C pour Windows (binaires PE). L'exécution Wine suit.
           shopt -s nullglob
           tests=(core/tests/test_*.c)
           if [ "${#tests[@]}" -eq 0 ]; then
@@ -119,3 +119,27 @@ jobs:
           test -f windows/build/bin/assets/audio/sfx/blocs/verrouillage_bloc.wav
           test -f windows/build/bin/assets/audio/sfx/commun/game_over.wav
           test "$(find windows/build/bin/voices -name '*.mp3' | wc -l)" -eq 53
+
+      - name: Exécuter les tests Windows sous Wine
+        run: |
+          set -euo pipefail
+          command -v wine
+          wine --version
+          export WINEDEBUG=-all
+          export WINEDLLOVERRIDES="mscoree,mshtml="
+          wineboot -u >/dev/null
+
+          test -f core/build/test_fs_utf8.exe
+          test -f core/build/test_save_migrate.exe
+          wine core/build/test_fs_utf8.exe 2>&1 | tee /tmp/wine-fs-utf8.log
+          grep -F "OK fs utf8" /tmp/wine-fs-utf8.log
+
+          wine core/build/test_save_migrate.exe 2>&1 | tee /tmp/wine-save-migrate.log
+          grep -F "OK migration sauvegardes" /tmp/wine-save-migrate.log
+
+          bash windows/test-wine-unicode.sh 2>&1 | tee /tmp/wine-unicode.log
+          grep -F "OK fs utf8" /tmp/wine-unicode.log
+          grep -F "OK migration sauvegardes" /tmp/wine-unicode.log
+          grep -F "OK assets unicode" /tmp/wine-unicode.log
+          grep -F "OK playsound chemin" /tmp/wine-unicode.log
+          grep -F "OK tests Wine Unicode" /tmp/wine-unicode.log

@@ -14,6 +14,7 @@
 #ifdef _WIN32
 #include <direct.h>
 #include <windows.h>
+#include <winioctl.h>
 #include <wchar.h>
 #else
 #include <unistd.h>
@@ -661,27 +662,74 @@ int main(void) {
     }
 
 #ifdef _WIN32
-    /* Tag OneDrive / cloud : lu comme un fichier ordinaire, pas comme un lien. */
+    /* Simulation du filtre de tags : le crochet pose FILE_ATTRIBUTE_REPARSE_POINT
+     * et le tag 0x9000001A sur un fichier ordinaire. Ce n'est pas un vrai point
+     * de reparse OneDrive / cloud. Wine refuse FSCTL_SET_REPARSE_POINT (erreur 50)
+     * et mklink /J. Un vrai placeholder cloud reste à vérifier sur Windows natif. */
     {
         char cloud_old[400], cloud_new[400], cloud_src[440], cloud_dst[440], cloud_flag[440];
         int mig_rc;
         snprintf(cloud_old, sizeof(cloud_old), "%s/cloud-ancien", root);
         snprintf(cloud_new, sizeof(cloud_new), "%s/cloud-nouveau", root);
-        expect(make_dir(cloud_old), "dossier tag cloud");
+        expect(make_dir(cloud_old), "simulation filtre tags : dossier");
         snprintf(cloud_src, sizeof(cloud_src), "%s/scores.txt", cloud_old);
         snprintf(cloud_dst, sizeof(cloud_dst), "%s/scores.txt", cloud_new);
         write_text(cloud_src, "onedrive\n");
-        /* IO_REPARSE_TAG_CLOUD : ni SYMLINK ni MOUNT_POINT. */
+        /* IO_REPARSE_TAG_CLOUD simulé : ni SYMLINK ni MOUNT_POINT. */
         bf_save_migrate_test_force_reparse_tag = 0x9000001Aul;
         mig_rc = bf_save_migrate_dir(cloud_old, cloud_new);
         bf_save_migrate_test_force_reparse_tag = 0;
-        expect(mig_rc == 0, "tag cloud : migration réussie");
+        expect(mig_rc == 0, "simulation filtre tags : migration réussie");
         snprintf(cloud_flag, sizeof(cloud_flag), "%s/blocfugere-migre", cloud_new);
         if (mig_rc == 0) write_text(cloud_flag, "");
-        expect(mig_rc == 0 && path_present_nofollow(cloud_flag), "tag cloud : drapeau posé");
+        expect(mig_rc == 0 && path_present_nofollow(cloud_flag),
+               "simulation filtre tags : drapeau posé");
         expect(read_text(cloud_dst, buf, (int)sizeof(buf)) && strcmp(buf, "onedrive\n") == 0,
-               "tag cloud : contenu lu normalement");
-        expect(file_exists(cloud_src), "tag cloud : source conservée");
+               "simulation filtre tags : contenu lu normalement");
+        expect(file_exists(cloud_src), "simulation filtre tags : source conservée");
+    }
+
+    /* Tentative de vrai point de reparse. Wine : non supporté. */
+    {
+        char real_src[440];
+        HANDLE h;
+        DWORD ret = 0;
+        unsigned char raw[8];
+        snprintf(real_src, sizeof(real_src), "%s/reparse-reel.txt", root);
+        write_text(real_src, "reparse\n");
+        {
+            wchar_t w[640];
+            expect(utf8_to_wide(real_src, w, 640), "chemin reparse réel");
+            h = CreateFileW(w, GENERIC_WRITE, 0, NULL, OPEN_EXISTING,
+                            FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+        }
+        memset(raw, 0, sizeof(raw));
+        raw[0] = 0x1A;
+        raw[1] = 0x00;
+        raw[2] = 0x00;
+        raw[3] = 0x90;
+        if (h != INVALID_HANDLE_VALUE
+            && DeviceIoControl(h, FSCTL_SET_REPARSE_POINT, raw, 8, NULL, 0, &ret, NULL)) {
+            WIN32_FIND_DATAW fd;
+            HANDLE f;
+            wchar_t w[640];
+            CloseHandle(h);
+            utf8_to_wide(real_src, w, 640);
+            f = FindFirstFileW(w, &fd);
+            expect(f != INVALID_HANDLE_VALUE
+                   && (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)
+                   && fd.dwReserved0 == 0x9000001A,
+                   "vrai point de reparse cloud créé");
+            if (f != INVALID_HANDLE_VALUE) FindClose(f);
+        } else {
+            if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+            fprintf(stderr,
+                    "note: vrai point de reparse cloud impossible sous cet hôte "
+                    "(Wine erreur %lu) ; cas à vérifier sur Windows natif\n",
+                    (unsigned long)GetLastError());
+            /* Échec attendu sous Wine. Sur Windows natif, un refus (droits,
+             * volume) laisse le cas à une vérification manuelle. */
+        }
     }
 
     /* UTF-8 invalide : la conversion échoue, la migration échoue, pas de drapeau. */

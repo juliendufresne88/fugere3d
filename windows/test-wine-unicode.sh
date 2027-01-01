@@ -6,6 +6,9 @@ cd "$(dirname "$0")/.."
 ROOT="$PWD"
 MINGW_CC="${MINGW_CC:-x86_64-w64-mingw32-gcc}"
 STAGE="$ROOT/dist/Bloc-Fugere-3D-win64"
+if [ ! -f "$STAGE/BlocFugere3D.exe" ] && [ -f "$ROOT/windows/build/bin/BlocFugere3D.exe" ]; then
+    STAGE="$ROOT/windows/build/bin"
+fi
 ACC="Hélène Łukasz"
 WORKDIR="${TMPDIR:-/tmp}/bf-wine-unicode-$$"
 PREFIX="$WORKDIR/wine"
@@ -64,7 +67,11 @@ mkdir -p "$ROOT/core/build"
 "$MINGW_CC" -std=c11 -Wall -Wextra -Werror -O1 -g -Icore/include -Iwindows/src \
     -o "$GAME_UNIX/test_assets_unicode.exe" \
     windows/tests/test_assets_unicode.c windows/src/paths_win.c windows/src/wav_pcm.c \
-    core/src/bf_fs_utf8.c -lm
+    core/src/bf_fs_utf8.c -lm -lwinmm
+"$MINGW_CC" -std=c11 -Wall -Wextra -Werror -O1 -g -Icore/include -Iwindows/src \
+    -o "$GAME_UNIX/test_playsound_path.exe" \
+    windows/tests/test_playsound_path.c windows/src/paths_win.c \
+    core/src/bf_fs_utf8.c -lwinmm
 
 echo "=== test_fs_utf8.exe sous Wine, profil ${ACC} ==="
 if ! wine "$ROOT/core/build/test_fs_utf8.exe"; then
@@ -81,6 +88,12 @@ fi
 echo "=== assets à côté de l'exe dans « ${ACC} » ==="
 if ! (cd "$GAME_UNIX" && wine ./test_assets_unicode.exe); then
     echo "ÉCHEC test_assets_unicode.exe"
+    FAIL=1
+fi
+
+echo "=== garde PlaySoundW, chemin > 256, dossier « ${ACC} » ==="
+if ! (cd "$GAME_UNIX" && wine ./test_playsound_path.exe); then
+    echo "ÉCHEC test_playsound_path.exe"
     FAIL=1
 fi
 
