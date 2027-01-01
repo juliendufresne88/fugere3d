@@ -240,7 +240,13 @@ refuser_racine() {
 
 refuser_racine "PONG_EMB_DIR=/ : refus, racine intacte" "/"
 refuser_racine "PONG_EMB_DIR=/./ : refus, racine intacte" "/./"
-refuser_racine "PONG_EMB_DIR=/tmp/.. : refus, racine intacte" "/tmp/.."
+# Sur Linux, /tmp/.. se résout en /. Sur macOS, /tmp est un lien vers /private/tmp,
+# donc /tmp/.. devient /private ; /tmp/../.. se résout alors en /.
+CHEMIN_POINTPOINT="/tmp/.."
+if [ "$(python3 -c 'import os; print(os.path.realpath("/tmp/.."))')" != "/" ]; then
+    CHEMIN_POINTPOINT="/tmp/../.."
+fi
+refuser_racine "PONG_EMB_DIR=$CHEMIN_POINTPOINT (résolu en /) : refus, racine intacte" "$CHEMIN_POINTPOINT"
 
 LIEN_RACINE="$TMP/lien-vers-racine"
 ln -s / "$LIEN_RACINE"
