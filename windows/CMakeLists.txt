@@ -104,7 +104,7 @@ endif()
 # XAudio2 et XInput sont chargés par LoadLibrary : pas d'import xaudio2_8 / xinput1_4.
 # Media Foundation et SAPI : DLL système Windows, chargées pour musique fichiers et voix.
 target_link_libraries(BlocFugere3D PRIVATE
-    blocfugeur d3d11 dxgi d3dcompiler gdi32 user32 ole32
+    blocfugeur d3d11 dxgi d3dcompiler gdi32 user32 ole32 shell32
     mfplat mfreadwrite mfuuid sapi winmm uuid)
 
 set_target_properties(BlocFugere3D PROPERTIES

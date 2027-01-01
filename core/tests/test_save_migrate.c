@@ -12,11 +12,13 @@
 #ifdef _WIN32
 #include <direct.h>
 #include <windows.h>
+#include <wchar.h>
 #else
 #include <unistd.h>
 #endif
 
 extern void (*bf_save_migrate_test_before_rename)(const char *tmp_path, const char *new_path);
+extern int bf_save_migrate_test_fail_list;
 
 static int fails;
 
@@ -27,9 +29,18 @@ static void expect(int cond, const char *msg) {
     }
 }
 
+#ifdef _WIN32
+static int utf8_to_wide(const char *in, wchar_t *out, int cap) {
+    int n = MultiByteToWideChar(CP_UTF8, 0, in, -1, out, cap);
+    return n > 0 && n <= cap;
+}
+#endif
+
 static int make_dir(const char *path) {
 #ifdef _WIN32
-    return _mkdir(path) == 0;
+    wchar_t w[640];
+    if (!utf8_to_wide(path, w, 640)) return 0;
+    return CreateDirectoryW(w, NULL) != 0;
 #else
     return mkdir(path, 0755) == 0;
 #endif
@@ -56,7 +67,18 @@ static int make_unique_root(char *out, int cap) {
 }
 
 static void write_text(const char *path, const char *text) {
+#ifdef _WIN32
+    wchar_t w[640];
+    FILE *f;
+    if (!utf8_to_wide(path, w, 640)) {
+        fprintf(stderr, "fail: chemin utf-8 %s\n", path);
+        fails++;
+        return;
+    }
+    f = _wfopen(w, L"wb");
+#else
     FILE *f = fopen(path, "wb");
+#endif
     if (!f) {
         fprintf(stderr, "fail: cannot write %s\n", path);
         fails++;
@@ -67,7 +89,14 @@ static void write_text(const char *path, const char *text) {
 }
 
 static int read_text(const char *path, char *out, int cap) {
+#ifdef _WIN32
+    wchar_t w[640];
+    FILE *f;
+    if (!utf8_to_wide(path, w, 640)) return 0;
+    f = _wfopen(w, L"rb");
+#else
     FILE *f = fopen(path, "rb");
+#endif
     size_t n;
     if (!f) return 0;
     n = fread(out, 1, (size_t)cap - 1, f);
@@ -77,8 +106,14 @@ static int read_text(const char *path, char *out, int cap) {
 }
 
 static int file_exists(const char *path) {
+#ifdef _WIN32
+    wchar_t w[640];
+    if (!utf8_to_wide(path, w, 640)) return 0;
+    return GetFileAttributesW(w) != INVALID_FILE_ATTRIBUTES;
+#else
     struct stat st;
     return stat(path, &st) == 0;
+#endif
 }
 
 static unsigned long checksum_file(const char *path) {
@@ -131,7 +166,7 @@ int main(void) {
     write_text(old_opt, "volume 8\n");
     write_text(keep, "log\n");
 
-    expect(bf_save_migrate_dir(old_dir, new_dir) == 1, "copie initiale");
+    expect(bf_save_migrate_dir(old_dir, new_dir) == 0, "copie initiale");
     snprintf(new_scores, sizeof(new_scores), "%s/scores.txt", new_dir);
     snprintf(new_chantier, sizeof(new_chantier), "%s/chantier.txt", new_dir);
     snprintf(new_opt, sizeof(new_opt), "%s/options.txt", new_dir);
@@ -144,29 +179,29 @@ int main(void) {
 
     write_text(new_scores, "best 9999\n");
     write_text(old_scores, "best 1\n");
-    expect(bf_save_migrate_dir(old_dir, new_dir) == 1, "seconde passe");
+    expect(bf_save_migrate_dir(old_dir, new_dir) == 0, "seconde passe");
     expect(read_text(new_scores, buf, (int)sizeof(buf)) && strcmp(buf, "best 9999\n") == 0,
            "donnée neuve non écrasée");
     expect(file_exists(old_scores), "ancienne source toujours là");
 
-    expect(bf_save_migrate_file(old_opt, new_opt) == 1, "fichier déjà présent");
+    expect(bf_save_migrate_file(old_opt, new_opt) == 0, "fichier déjà présent");
     expect(read_text(new_opt, buf, (int)sizeof(buf)) && strcmp(buf, "volume 8\n") == 0, "options intactes");
 
-    expect(bf_save_migrate_dir("bf-save-migrate-absent-dir", new_dir) == 1, "source absente");
+    expect(bf_save_migrate_dir("bf-save-migrate-absent-dir", new_dir) == 0, "source absente");
 
     /* Seul le nouveau dossier existe. */
     snprintf(only_new, sizeof(only_new), "%s/seulement-nouveau", root);
     make_dir(only_new);
     snprintf(only_new_file, sizeof(only_new_file), "%s/scores.txt", only_new);
     write_text(only_new_file, "deja la\n");
-    expect(bf_save_migrate_dir("bf-save-migrate-absent-dir", only_new) == 1, "seul le nouveau");
+    expect(bf_save_migrate_dir("bf-save-migrate-absent-dir", only_new) == 0, "seul le nouveau");
     expect(read_text(only_new_file, buf, (int)sizeof(buf)) && strcmp(buf, "deja la\n") == 0,
            "seul le nouveau intact");
 
     /* Aucun des deux dossiers. */
     snprintf(neither_old, sizeof(neither_old), "%s/ni-ancien", root);
     snprintf(neither_new, sizeof(neither_new), "%s/ni-nouveau", root);
-    expect(bf_save_migrate_dir(neither_old, neither_new) == 1, "aucun dossier");
+    expect(bf_save_migrate_dir(neither_old, neither_new) == 0, "aucun dossier");
     expect(!file_exists(neither_new), "aucun dossier : destination non créée");
 
     /* Un .migrating préexistant dans la destination n'est ni modifié ni supprimé. */
@@ -174,8 +209,15 @@ int main(void) {
     write_text(stale_tmp, "temporaire etranger\n");
     stale_sum = checksum_file(stale_tmp);
     write_text(old_opt, "volume 3\n");
+#ifdef _WIN32
+    {
+        wchar_t wopt[640];
+        expect(utf8_to_wide(new_opt, wopt, 640) && DeleteFileW(wopt), "retire options neuves pour recopier");
+    }
+#else
     expect(remove(new_opt) == 0, "retire options neuves pour recopier");
-    expect(bf_save_migrate_file(old_opt, new_opt) == 1, "copie malgré .migrating préexistant");
+#endif
+    expect(bf_save_migrate_file(old_opt, new_opt) == 0, "copie malgré .migrating préexistant");
     expect(file_exists(stale_tmp), ".migrating préexistant conservé");
     stale_sum_after = checksum_file(stale_tmp);
     expect(stale_sum != 0 && stale_sum == stale_sum_after, ".migrating préexistant inchangé");
@@ -191,7 +233,7 @@ int main(void) {
     snprintf(race_tmp, sizeof(race_tmp), "%s.migrating", race_new);
     write_text(race_old, "depuis ancien\n");
     bf_save_migrate_test_before_rename = race_create_dest;
-    expect(bf_save_migrate_file(race_old, race_new) == 1, "course destination");
+    expect(bf_save_migrate_file(race_old, race_new) == 0, "course destination");
     bf_save_migrate_test_before_rename = NULL;
     expect(read_text(race_new, buf, (int)sizeof(buf)) && strcmp(buf, race_payload) == 0,
            "destination de course intacte");
@@ -199,7 +241,7 @@ int main(void) {
     expect(!file_exists(race_tmp), "temporaire de course retiré");
 
     /* Idempotence : une troisième passe ne change rien. */
-    expect(bf_save_migrate_dir(old_dir, new_dir) == 1, "idempotence");
+    expect(bf_save_migrate_dir(old_dir, new_dir) == 0, "idempotence");
     expect(read_text(new_scores, buf, (int)sizeof(buf)) && strcmp(buf, "best 9999\n") == 0,
            "idempotence : scores neufs");
     expect(file_exists(old_scores) && file_exists(old_chantier) && file_exists(keep),
@@ -221,7 +263,7 @@ int main(void) {
         snprintf(exh_tmp, sizeof(exh_tmp), "%s.migrating.%u.%d", exh_new, pid, i);
         write_text(exh_tmp, "occupe n\n");
     }
-    expect(bf_save_migrate_file(exh_old, exh_new) == 0, "noms temporaires épuisés : erreur");
+    expect(bf_save_migrate_file(exh_old, exh_new) != 0, "noms temporaires épuisés : erreur");
     expect(!file_exists(exh_new), "noms épuisés : destination non créée");
     expect(file_exists(exh_old), "noms épuisés : source conservée");
     expect(read_text(exh_old, buf, (int)sizeof(buf)) && strcmp(buf, "source epuisee\n") == 0,
@@ -233,8 +275,47 @@ int main(void) {
     snprintf(exh_tmp, sizeof(exh_tmp), "%s.migrating.%u.0", exh_new, pid);
     expect(read_text(exh_tmp, buf, (int)sizeof(buf)) && strcmp(buf, "occupe n\n") == 0,
            "noms épuisés : temporaire unique intact");
-    expect(bf_save_migrate_dir(old_dir, new_dir) == 0, "dossier : échec si temporaires épuisés");
+    expect(bf_save_migrate_dir(old_dir, new_dir) != 0, "dossier : échec si temporaires épuisés");
     expect(!file_exists(exh_new), "dossier : destination toujours absente après échec");
+
+    /* Profil accentué hors page ANSI : la migration doit aboutir au bon endroit. */
+    {
+        char acc_root[400], acc_old[480], acc_new[480], acc_src[520], acc_dst[520];
+        snprintf(acc_root, sizeof(acc_root), "%s/Hélène Łukasz", root);
+        expect(make_dir(acc_root), "dossier profil accentué");
+        snprintf(acc_old, sizeof(acc_old), "%s/BlocFugeur3D", acc_root);
+        snprintf(acc_new, sizeof(acc_new), "%s/BlocFugere3D", acc_root);
+        expect(make_dir(acc_old), "ancien dossier sous profil accentué");
+        snprintf(acc_src, sizeof(acc_src), "%s/scores.txt", acc_old);
+        snprintf(acc_dst, sizeof(acc_dst), "%s/scores.txt", acc_new);
+        write_text(acc_src, "best 7\n");
+        expect(bf_save_migrate_dir(acc_old, acc_new) == 0, "migration profil accentué");
+        expect(read_text(acc_dst, buf, (int)sizeof(buf)) && strcmp(buf, "best 7\n") == 0,
+               "fichier migré sous le profil accentué");
+        expect(file_exists(acc_src), "source accentuée conservée");
+    }
+
+    /* Échec de listage : code non nul, le client ne doit pas poser le drapeau migré. */
+    {
+        char locked[400], locked_new[400], locked_file[440], locked_dst[440];
+        int migrated = 0;
+        snprintf(locked, sizeof(locked), "%s/liste-impossible", root);
+        snprintf(locked_new, sizeof(locked_new), "%s/liste-dest", root);
+        expect(make_dir(locked), "dossier à verrouiller");
+        snprintf(locked_file, sizeof(locked_file), "%s/scores.txt", locked);
+        snprintf(locked_dst, sizeof(locked_dst), "%s/scores.txt", locked_new);
+        write_text(locked_file, "secret\n");
+        bf_save_migrate_test_fail_list = 1;
+        expect(bf_save_migrate_dir(locked, locked_new) != 0, "listage impossible : échec");
+        if (bf_save_migrate_dir(locked, locked_new) == 0) migrated = 1;
+        bf_save_migrate_test_fail_list = 0;
+        expect(!migrated, "échec : drapeau migré non posé");
+        expect(!file_exists(locked_dst), "échec de listage : rien n'est copié");
+        expect(file_exists(locked_file), "source du dossier illisible conservée");
+        expect(bf_save_migrate_dir(locked, locked_new) == 0, "nouvelle tentative après échec");
+        expect(read_text(locked_dst, buf, (int)sizeof(buf)) && strcmp(buf, "secret\n") == 0,
+               "reprise : fichier copié");
+    }
 
     if (fails) {
         fprintf(stderr, "%d échec(s)\n", fails);

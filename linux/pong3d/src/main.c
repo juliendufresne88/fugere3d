@@ -1320,7 +1320,22 @@ int main(int argc, char **argv) {
             snprintf(old_dir, sizeof old_dir, "%s/CrackheadProductions/Pong3D", xdg);
         else if (home && home[0])
             snprintf(old_dir, sizeof old_dir, "%s/.local/share/CrackheadProductions/Pong3D", home);
-        if (old_dir[0]) bf_save_migrate_dir(old_dir, new_dir);
+        if (old_dir[0]) {
+            char flag[1100];
+            snprintf(flag, sizeof flag, "%s/blocfugere-migre", new_dir);
+            {
+                FILE *mf = fopen(flag, "rb");
+                if (!mf) {
+                    if (bf_save_migrate_dir(old_dir, new_dir) == 0) {
+                        mf = fopen(flag, "wb");
+                        if (mf) fclose(mf);
+                    }
+                    /* Échec : pas de drapeau, retenté au prochain lancement. */
+                } else {
+                    fclose(mf);
+                }
+            }
+        }
         snprintf(prefsPath, sizeof prefsPath, "%sprefs.txt", pp);
         snprintf(qualPath, sizeof qualPath, "%squalite.txt", pp);
         SDL_free(pp);

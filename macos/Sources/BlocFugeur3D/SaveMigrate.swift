@@ -17,8 +17,8 @@ enum BlocFugereSaveMigrate {
     static let keyMap = BlocFugereSaveMigrateDefaults.keyMap
 
     static func run() {
+        _ = migrateSupportFolders()
         migrateDefaults()
-        migrateSupportFolders()
     }
 
     static func supportBase() -> URL {
@@ -30,23 +30,34 @@ enum BlocFugereSaveMigrate {
         supportBase().appendingPathComponent(newSupportName, isDirectory: true)
     }
 
-    private static func migrateSupportFolders() {
+    private static func migrateSupportFolders() -> Bool {
         let dest = newSupportDir()
+        let flag = dest.appendingPathComponent("blocfugere-migre")
+        if FileManager.default.fileExists(atPath: flag.path) {
+            try? FileManager.default.createDirectory(at: dest, withIntermediateDirectories: true)
+            return true
+        }
+        var ok = true
         for name in oldSupportNames {
             let src = supportBase().appendingPathComponent(name, isDirectory: true)
-            src.path.withCString { oldPath in
+            let rc = src.path.withCString { oldPath in
                 dest.path.withCString { newPath in
-                    _ = bf_save_migrate_dir(oldPath, newPath)
+                    bf_save_migrate_dir(oldPath, newPath)
                 }
             }
+            if rc != 0 { ok = false }
         }
         try? FileManager.default.createDirectory(at: dest, withIntermediateDirectories: true)
+        if ok {
+            FileManager.default.createFile(atPath: flag.path, contents: Data(), attributes: nil)
+        }
+        return ok
     }
 
     private static func migrateDefaults() {
-        BlocFugereSaveMigrateDefaults.migrate(
+        _ = BlocFugereSaveMigrateDefaults.migrate(
             standard: UserDefaults.standard,
-            readDomain: { UserDefaults.standard.persistentDomain(forName: $0) }
+            read: { BlocFugereSaveMigrateDefaults.readPersistentDomain($0) }
         )
     }
 }

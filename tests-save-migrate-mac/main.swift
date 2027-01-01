@@ -88,6 +88,24 @@ verifie((dest2.persistentDomain(forName: dest2Name)?["blocfugere.volume"] as? Do
 
 verifie(domaines["ca.blocfugeur.jeu"]?["blocfugeur.volume"] as? Double == 0.11, "ancien domaine inchangé")
 
+/* Domaine absent : rien à migrer, le drapeau peut être posé. */
+let destAbsentName = "ca.pr30.migrate.absent.\(UUID().uuidString)"
+let destAbsent = suiteNeuve(destAbsentName)
+let absentOk = BlocFugereSaveMigrateDefaults.migrate(standard: destAbsent, read: { _ in .absent })
+verifie(absentOk, "domaine absent : rien à migrer")
+verifie(destAbsent.bool(forKey: BlocFugereSaveMigrateDefaults.flagKey), "domaine absent : drapeau posé")
+destAbsent.removePersistentDomain(forName: destAbsentName)
+
+/* Domaine illisible : ne pas poser le drapeau, pour retenter au prochain lancement. */
+let destBadName = "ca.pr30.migrate.bad.\(UUID().uuidString)"
+let destBad = suiteNeuve(destBadName)
+let badOk = BlocFugereSaveMigrateDefaults.migrate(standard: destBad, read: { id in
+    id == "ca.blocfugeur.jeu" ? .unreadable : .absent
+})
+verifie(!badOk, "domaine illisible : migration refusée")
+verifie(!destBad.bool(forKey: BlocFugereSaveMigrateDefaults.flagKey), "domaine illisible : drapeau non posé")
+destBad.removePersistentDomain(forName: destBadName)
+
 /* Lecteur réel : persistentDomain ne doit ramener que le domaine écrit, pas NSGlobalDomain. */
 let liveOld = "ca.pr30.migrate.liveold.\(UUID().uuidString)"
 let liveDestName = "ca.pr30.migrate.livedest.\(UUID().uuidString)"

@@ -17,6 +17,8 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <windowsx.h>
+#include <shlobj.h>
+#include <knownfolders.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -53,36 +55,79 @@ static void enable_dpi(void) {
     SetProcessDPIAware();
 }
 
-static void save_dir(char *out, int cap) {
-    const char *app = getenv("APPDATA");
-    const char *local = getenv("LOCALAPPDATA");
-    char old[BF_SAVE_PATH];
+static int wide_to_utf8(const wchar_t *w, char *out, int cap) {
     int n;
-    if (app && app[0])
+    if (!w || !out || cap < 2) return 0;
+    n = WideCharToMultiByte(CP_UTF8, 0, w, -1, out, cap, NULL, NULL);
+    return n > 0 && n <= cap;
+}
+
+static int known_folder_utf8(const KNOWNFOLDERID *id, const wchar_t *env_name, char *out, int cap) {
+    wchar_t *wide = NULL;
+    wchar_t env_buf[BF_SAVE_PATH];
+    DWORD n;
+    if (SUCCEEDED(SHGetKnownFolderPath(id, 0, NULL, &wide)) && wide && wide[0]) {
+        int ok = wide_to_utf8(wide, out, cap);
+        CoTaskMemFree(wide);
+        return ok;
+    }
+    if (wide) CoTaskMemFree(wide);
+    n = GetEnvironmentVariableW(env_name, env_buf, (DWORD)(sizeof(env_buf) / sizeof(env_buf[0])));
+    if (n == 0 || n >= (DWORD)(sizeof(env_buf) / sizeof(env_buf[0]))) return 0;
+    return wide_to_utf8(env_buf, out, cap);
+}
+
+static int migrate_old_dir(const char *root, const char *leaf, const char *dest) {
+    char old[BF_SAVE_PATH];
+    int n = snprintf(old, sizeof(old), "%s\\%s", root, leaf);
+    if (n < 0 || n >= (int)sizeof(old)) return 1;
+    return bf_save_migrate_dir(old, dest);
+}
+
+static void save_dir(char *out, int cap) {
+    char app[BF_SAVE_PATH];
+    char local[BF_SAVE_PATH];
+    char flag[BF_SAVE_PATH];
+    wchar_t wout[BF_SAVE_PATH], wflag[BF_SAVE_PATH];
+    int n, mig = 0;
+    int have_app = known_folder_utf8(&FOLDERID_RoamingAppData, L"APPDATA", app, (int)sizeof(app));
+    int have_local = known_folder_utf8(&FOLDERID_LocalAppData, L"LOCALAPPDATA", local, (int)sizeof(local));
+    if (have_app)
         n = snprintf(out, (size_t)cap, "%s\\BlocFugere3D", app);
     else
         n = snprintf(out, (size_t)cap, ".");
     if (n < 0 || n >= cap) {
         snprintf(out, (size_t)cap, ".");
     }
-    /* Copie des anciens dossiers %APPDATA% / %LOCALAPPDATA% si le nouveau fichier manque. */
-    if (app && app[0]) {
-        snprintf(old, sizeof(old), "%s\\BlocFugeur3D", app);
-        bf_save_migrate_dir(old, out);
-        snprintf(old, sizeof(old), "%s\\Bloc-Fugeur3D", app);
-        bf_save_migrate_dir(old, out);
-        snprintf(old, sizeof(old), "%s\\Bloc-Fugeur3D-complet", app);
-        bf_save_migrate_dir(old, out);
-        snprintf(old, sizeof(old), "%s\\CrackheadProductions\\BlocFugeur3D", app);
-        bf_save_migrate_dir(old, out);
+    n = snprintf(flag, sizeof(flag), "%s\\blocfugere-migre", out);
+    if (n > 0 && n < (int)sizeof(flag)
+        && MultiByteToWideChar(CP_UTF8, 0, flag, -1, wflag, BF_SAVE_PATH) > 0
+        && GetFileAttributesW(wflag) != INVALID_FILE_ATTRIBUTES) {
+        /* Déjà migré : on ne relance pas la copie. */
+    } else {
+        /* Copie des anciens dossiers %APPDATA% / %LOCALAPPDATA% si le nouveau fichier manque. */
+        if (have_app) {
+            if (migrate_old_dir(app, "BlocFugeur3D", out) != 0) mig = 1;
+            if (migrate_old_dir(app, "Bloc-Fugeur3D", out) != 0) mig = 1;
+            if (migrate_old_dir(app, "Bloc-Fugeur3D-complet", out) != 0) mig = 1;
+            if (migrate_old_dir(app, "CrackheadProductions\\BlocFugeur3D", out) != 0) mig = 1;
+        }
+        if (have_local) {
+            if (migrate_old_dir(local, "BlocFugeur3D", out) != 0) mig = 1;
+            if (migrate_old_dir(local, "Bloc-Fugeur3D", out) != 0) mig = 1;
+        }
+        if (mig == 0 && n > 0 && n < (int)sizeof(flag)
+            && MultiByteToWideChar(CP_UTF8, 0, out, -1, wout, BF_SAVE_PATH) > 0) {
+            HANDLE h;
+            CreateDirectoryW(wout, NULL);
+            if (MultiByteToWideChar(CP_UTF8, 0, flag, -1, wflag, BF_SAVE_PATH) > 0) {
+                h = CreateFileW(wflag, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
+                if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+            }
+        }
     }
-    if (local && local[0]) {
-        snprintf(old, sizeof(old), "%s\\BlocFugeur3D", local);
-        bf_save_migrate_dir(old, out);
-        snprintf(old, sizeof(old), "%s\\Bloc-Fugeur3D", local);
-        bf_save_migrate_dir(old, out);
-    }
-    CreateDirectoryA(out, NULL);
+    if (MultiByteToWideChar(CP_UTF8, 0, out, -1, wout, BF_SAVE_PATH) > 0)
+        CreateDirectoryW(wout, NULL);
 }
 
 static void persist_load(void) {

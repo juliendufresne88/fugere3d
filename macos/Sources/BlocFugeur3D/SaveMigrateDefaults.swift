@@ -73,11 +73,50 @@ enum BlocFugereSaveMigrateDefaults {
         }
     }
 
+    enum DomainRead {
+        case absent
+        case unreadable
+        case present([String: Any])
+    }
+
+    /// `persistentDomain` nil + fichier absent = rien à migrer.
+    /// Fichier présent mais illisible = lecture impossible, on ne pose pas le drapeau.
+    static func readPersistentDomain(_ id: String) -> DomainRead {
+        if let domain = UserDefaults.standard.persistentDomain(forName: id) {
+            return .present(domain)
+        }
+        let plist = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Preferences/\(id).plist")
+        if !FileManager.default.fileExists(atPath: plist.path) {
+            return .absent
+        }
+        guard let data = try? Data(contentsOf: plist),
+              let obj = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
+              let dict = obj as? [String: Any] else {
+            return .unreadable
+        }
+        return .present(dict)
+    }
+
     static func migrate(
         standard: UserDefaults,
         readDomain: (String) -> [String: Any]?
     ) {
-        if standard.bool(forKey: flagKey) { return }
+        migrate(
+            standard: standard,
+            read: { id in
+                if let domain = readDomain(id) { return .present(domain) }
+                return .absent
+            }
+        )
+    }
+
+    @discardableResult
+    static func migrate(
+        standard: UserDefaults,
+        read: (String) -> DomainRead
+    ) -> Bool {
+        if standard.bool(forKey: flagKey) { return true }
 
         for pair in keyMap {
             if standard.object(forKey: pair.new) != nil { continue }
@@ -86,11 +125,30 @@ enum BlocFugereSaveMigrateDefaults {
             }
         }
 
-        for bundle in oldBundleIds(readDomain: readDomain) {
-            guard let domain = readDomain(bundle) else { continue }
-            copyDomain(domain, into: standard)
+        var ids = baseOldBundleIds
+        for id in gilliganBundleIds {
+            switch read(id) {
+            case .unreadable:
+                return false
+            case .absent:
+                continue
+            case .present(let domain):
+                if domainHoldsGameKeys(domain) { ids.append(id) }
+            }
+        }
+
+        for bundle in ids {
+            switch read(bundle) {
+            case .unreadable:
+                return false
+            case .absent:
+                continue
+            case .present(let domain):
+                copyDomain(domain, into: standard)
+            }
         }
 
         standard.set(true, forKey: flagKey)
+        return true
     }
 }
