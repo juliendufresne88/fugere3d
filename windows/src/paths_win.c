@@ -67,8 +67,8 @@ int bf_win_playsound_resolve(const char *utf8, wchar_t *out, int cap) {
         memcpy(out, full, (len + 1) * sizeof(wchar_t));
         return 1;
     }
-    /* Jamais de troncature : PlaySoundW coupe ou refuse au-delà de 256. */
-    fprintf(stderr, "PlaySoundW: chemin de %u caracteres > %d, repli\n",
+    /* Jamais de troncature : PlaySoundW tient 256 wchar_t, zéro final compris. */
+    fprintf(stderr, "PlaySoundW: chemin de %u caracteres > %d utiles, repli\n",
             (unsigned)len, BF_WIN_PLAYSOUND_MAX);
     n = GetShortPathNameW(full, shortp, (DWORD)BF_WIN_PATH);
     if (n > 0 && n < (DWORD)BF_WIN_PATH && wcslen(shortp) <= (size_t)BF_WIN_PLAYSOUND_MAX) {

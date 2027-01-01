@@ -141,5 +141,5 @@ jobs:
           grep -F "OK fs utf8" /tmp/wine-unicode.log
           grep -F "OK migration sauvegardes" /tmp/wine-unicode.log
           grep -F "OK assets unicode" /tmp/wine-unicode.log
-          grep -F "OK playsound chemin" /tmp/wine-unicode.log
+          grep -F "OK playsound chemin (bornes 255, 256, 257)" /tmp/wine-unicode.log
           grep -F "OK tests Wine Unicode" /tmp/wine-unicode.log

@@ -1,5 +1,6 @@
-/* Garde PlaySoundW : un chemin de plus de 256 caractères ne doit jamais
- * être tronqué. Repli : chemin court, sinon lecture mémoire journalisée. */
+/* Garde PlaySoundW : 256 wchar_t, zéro final compris, donc 255 utiles.
+ * 255 passe tel quel. 256 et 257 : repli court, sinon lecture mémoire.
+ * Jamais de troncature. */
 #include "paths_win.h"
 #include "bf_fs_utf8.h"
 
@@ -21,7 +22,6 @@ static void expect(int cond, const char *msg) {
 
 static int write_tiny_wav(const char *utf8) {
     FILE *f = bf_fopen_utf8(utf8, "wb");
-    /* En-tête WAV PCM minimal, 8 échantillons silence. */
     unsigned char hdr[44] = {
         'R','I','F','F', 36,0,0,0, 'W','A','V','E',
         'f','m','t',' ', 16,0,0,0, 1,0, 1,0,
@@ -37,18 +37,56 @@ static int write_tiny_wav(const char *utf8) {
     return 1;
 }
 
-static int mkdir_utf8(const char *utf8) {
-    wchar_t w[BF_WIN_PATH];
-    if (!bf_win_utf8_to_wide(utf8, w, BF_WIN_PATH)) return 0;
-    if (CreateDirectoryW(w, NULL)) return 1;
-    return GetLastError() == ERROR_ALREADY_EXISTS;
+/* Construit cwd\\aaa….wav dont la longueur wide vaut exactement want. */
+static int path_with_wide_len(const char *cwd, int want, char *out, int cap) {
+    wchar_t wcwd[BF_WIN_PATH], wout[BF_WIN_PATH];
+    char name[BF_WIN_PATH];
+    int cwd_len, pad, i;
+    if (!bf_win_utf8_to_wide(cwd, wcwd, BF_WIN_PATH)) return 0;
+    cwd_len = (int)wcslen(wcwd);
+    pad = want - cwd_len - 1 - 4;
+    if (pad < 1 || pad + 5 > (int)sizeof(name)) return 0;
+    for (i = 0; i < pad; i++) name[i] = 'a';
+    memcpy(name + pad, ".wav", 5);
+    if (!bf_win_join(out, cap, cwd, name)) return 0;
+    if (!bf_win_utf8_to_wide(out, wout, BF_WIN_PATH)) return 0;
+    return (int)wcslen(wout) == want;
+}
+
+static void check_fallback(const char *wav, int want_len, const char *label) {
+    wchar_t resolved[BF_WIN_PATH], full[BF_WIN_PATH];
+    int how;
+    char msg[120];
+
+    expect(write_tiny_wav(wav), label);
+    expect(bf_win_utf8_to_wide(wav, full, BF_WIN_PATH), "conversion borne");
+    snprintf(msg, sizeof(msg), "%s : longueur wide %d", label, want_len);
+    expect((int)wcslen(full) == want_len, msg);
+
+    how = bf_win_playsound_resolve(wav, resolved, BF_WIN_PATH);
+    snprintf(msg, sizeof(msg), "%s : repli court ou mémoire", label);
+    expect(how == 1 || how == 2, msg);
+    if (how == 1) {
+        snprintf(msg, sizeof(msg), "%s : chemin court <= %d utiles",
+                 label, BF_WIN_PLAYSOUND_MAX);
+        expect(wcslen(resolved) <= (size_t)BF_WIN_PLAYSOUND_MAX, msg);
+        snprintf(msg, sizeof(msg), "%s : pas le chemin trop long", label);
+        expect(wcscmp(resolved, full) != 0, msg);
+        expect(GetFileAttributesW(resolved) != INVALID_FILE_ATTRIBUTES,
+               "chemin court pointe encore vers le fichier");
+    }
+    if (how == 2) {
+        FILE *f = bf_fopen_utf8(wav, "rb");
+        snprintf(msg, sizeof(msg), "%s : wav encore ouvrable pour la mémoire", label);
+        expect(f != NULL, msg);
+        if (f) fclose(f);
+    }
 }
 
 int main(void) {
-    wchar_t wcwd[BF_WIN_PATH];
-    char cwd[BF_WIN_PATH], dir[BF_WIN_PATH], wav[BF_WIN_PATH], shortwav[BF_WIN_PATH];
-    wchar_t resolved[BF_WIN_PATH];
-    int how, i, n;
+    wchar_t wcwd[BF_WIN_PATH], resolved[BF_WIN_PATH], full[BF_WIN_PATH];
+    char cwd[BF_WIN_PATH], wav255[BF_WIN_PATH], wav256[BF_WIN_PATH], wav257[BF_WIN_PATH];
+    int how, n;
     DWORD cwd_n;
 
     cwd_n = GetCurrentDirectoryW((DWORD)BF_WIN_PATH, wcwd);
@@ -56,55 +94,31 @@ int main(void) {
     n = WideCharToMultiByte(CP_UTF8, 0, wcwd, -1, cwd, BF_WIN_PATH, NULL, NULL);
     expect(n > 0, "dossier courant UTF-8");
 
-    expect(bf_win_join(shortwav, (int)sizeof(shortwav), cwd, "court.wav"), "chemin court");
-    expect(write_tiny_wav(shortwav), "écriture wav court");
-    how = bf_win_playsound_resolve(shortwav, resolved, BF_WIN_PATH);
-    expect(how == 1, "chemin court : PlaySound direct");
-    expect(wcslen(resolved) <= (size_t)BF_WIN_PLAYSOUND_MAX, "chemin court sous la limite");
+    expect(BF_WIN_PLAYSOUND_BUF == 256, "tampon PlaySoundW de 256");
+    expect(BF_WIN_PLAYSOUND_MAX == BF_WIN_PLAYSOUND_BUF - 1, "255 caractères utiles");
 
-    /* Construit un dossier dont le chemin dépasse 256 caractères. */
-    memcpy(dir, cwd, strlen(cwd) + 1);
-    for (i = 0; i < 12; i++) {
-        char next[BF_WIN_PATH];
-        expect(bf_win_join(next, (int)sizeof(next), dir, "segment-chemin-playsound"),
-               "segment long");
-        expect(mkdir_utf8(next), "création segment long");
-        memcpy(dir, next, strlen(next) + 1);
-    }
-    expect(bf_win_join(wav, (int)sizeof(wav), dir, "note-longue.wav"), "chemin wav long");
-    expect(strlen(wav) > 256, "chemin UTF-8 plus long que 256");
-    expect(write_tiny_wav(wav), "écriture wav long");
+    expect(path_with_wide_len(cwd, BF_WIN_PLAYSOUND_MAX, wav255, (int)sizeof(wav255)),
+           "chemin de 255 caractères utiles");
+    expect(write_tiny_wav(wav255), "écriture wav 255");
+    expect(bf_win_utf8_to_wide(wav255, full, BF_WIN_PATH), "conversion 255");
+    expect(wcslen(full) == (size_t)BF_WIN_PLAYSOUND_MAX, "borne 255 exacte");
+    how = bf_win_playsound_resolve(wav255, resolved, BF_WIN_PATH);
+    expect(how == 1, "255 : PlaySound direct");
+    expect(wcslen(resolved) == (size_t)BF_WIN_PLAYSOUND_MAX, "255 : longueur inchangée");
+    expect(wcscmp(resolved, full) == 0, "255 : passe tel quel");
 
-    how = bf_win_playsound_resolve(wav, resolved, BF_WIN_PATH);
-    expect(how == 1 || how == 2, "chemin long : repli, pas d'échec silencieux");
-    if (how == 1) {
-        expect(wcslen(resolved) <= (size_t)BF_WIN_PLAYSOUND_MAX,
-               "chemin court de repli sous 256");
-        /* Le repli court ne doit pas être une troncature du chemin d'origine. */
-        expect(wcsstr(resolved, L"note-longue.wav") != NULL
-               || GetFileAttributesW(resolved) != INVALID_FILE_ATTRIBUTES,
-               "chemin court pointe encore vers le fichier");
-    }
-    if (how == 2) {
-        /* Mémoire : resolved n'est pas utilisé. On vérifie que le fichier
-         * d'origine reste ouvrable en entier, sans nom tronqué. */
-        FILE *f = bf_fopen_utf8(wav, "rb");
-        expect(f != NULL, "wav long encore ouvrable pour le repli mémoire");
-        if (f) fclose(f);
-    }
+    expect(path_with_wide_len(cwd, BF_WIN_PLAYSOUND_BUF, wav256, (int)sizeof(wav256)),
+           "chemin de 256 caractères");
+    check_fallback(wav256, BF_WIN_PLAYSOUND_BUF, "256");
 
-    /* Le nom tronqué à 256 ne doit pas être le résultat. */
-    if (how == 1) {
-        wchar_t full[BF_WIN_PATH];
-        expect(bf_win_utf8_to_wide(wav, full, BF_WIN_PATH), "conversion chemin long");
-        if (wcslen(full) > (size_t)BF_WIN_PLAYSOUND_MAX)
-            expect(wcscmp(resolved, full) != 0, "PlaySound ne reçoit pas le chemin trop long");
-    }
+    expect(path_with_wide_len(cwd, BF_WIN_PLAYSOUND_BUF + 1, wav257, (int)sizeof(wav257)),
+           "chemin de 257 caractères");
+    check_fallback(wav257, BF_WIN_PLAYSOUND_BUF + 1, "257");
 
     if (fails) {
         fprintf(stderr, "%d échec(s) playsound chemin\n", fails);
         return 1;
     }
-    printf("OK playsound chemin (repli %s)\n", how == 1 ? "court" : "memoire");
+    printf("OK playsound chemin (bornes 255, 256, 257)\n");
     return 0;
 }

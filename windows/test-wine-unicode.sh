@@ -101,7 +101,7 @@ if ! (cd "$GAME_UNIX" && wine ./test_assets_unicode.exe); then
     FAIL=1
 fi
 
-echo "=== garde PlaySoundW, chemin > 256, dossier « ${ACC} » ==="
+echo "=== garde PlaySoundW, bornes 255 / 256 / 257, dossier « ${ACC} » ==="
 if ! (cd "$GAME_UNIX" && wine ./test_playsound_path.exe); then
     echo "ÉCHEC test_playsound_path.exe"
     FAIL=1
