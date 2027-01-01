@@ -214,7 +214,57 @@ let destEq = suiteNeuve(destEqName)
 verifie(BlocFugereSaveMigrateDefaults.persist(destEq, 0.42, "blocfugere.volume"), "persist accepte un Double relu égal")
 verifie(BlocFugereSaveMigrateDefaults.persist(destEq, false, "blocfugere.voice"), "persist accepte false relu égal")
 verifie(!BlocFugereSaveMigrateDefaults.valuesEqual(destEq.object(forKey: "blocfugere.volume"), 0.11), "valeur relue différente refusée")
+let blob = Data([0x42, 0x46, 0x33, 0x44])
+let instant = Date(timeIntervalSince1970: 1_704_067_200)
+let liste: [Any] = ["nes", 3, false]
+let dico: [String: Any] = ["style": "nes", "niveau": 2]
+verifie(BlocFugereSaveMigrateDefaults.persist(destEq, blob, "blocfugere.blob"), "persist accepte Data relu égal")
+verifie(BlocFugereSaveMigrateDefaults.valuesEqual(destEq.object(forKey: "blocfugere.blob"), blob), "égalité Data")
+verifie(BlocFugereSaveMigrateDefaults.persist(destEq, instant, "blocfugere.instant"), "persist accepte Date relue égale")
+verifie(BlocFugereSaveMigrateDefaults.valuesEqual(destEq.object(forKey: "blocfugere.instant"), instant), "égalité Date")
+verifie(BlocFugereSaveMigrateDefaults.persist(destEq, liste, "blocfugere.liste"), "persist accepte un tableau relu égal")
+verifie(BlocFugereSaveMigrateDefaults.valuesEqual(destEq.object(forKey: "blocfugere.liste"), liste), "égalité tableau")
+verifie(!BlocFugereSaveMigrateDefaults.valuesEqual(destEq.object(forKey: "blocfugere.liste"), ["v4", 3, false]), "tableau différent refusé")
+verifie(BlocFugereSaveMigrateDefaults.persist(destEq, dico, "blocfugere.dico"), "persist accepte un dictionnaire relu égal")
+verifie(BlocFugereSaveMigrateDefaults.valuesEqual(destEq.object(forKey: "blocfugere.dico"), dico), "égalité dictionnaire")
+verifie(!BlocFugereSaveMigrateDefaults.valuesEqual(destEq.object(forKey: "blocfugere.dico"), ["style": "v4", "niveau": 2]), "dictionnaire différent refusé")
 destEq.removePersistentDomain(forName: destEqName)
+
+/* Relance : une valeur fausse laissée par une écriture échouée est corrigée.
+   Une valeur déjà écrite par l'utilisateur dans le nouveau domaine reste intacte. */
+let destFixName = "ca.pr30.migrate.fix.\(UUID().uuidString)"
+let destFix = suiteNeuve(destFixName)
+let fixRead: (String) -> BlocFugereSaveMigrateDefaults.DomainRead = { id in
+    id == "ca.blocfugeur.jeu" ? .present(["blocfugeur.volume": 0.42, "blocfugeur.voice": false]) : .absent
+}
+let fixOk = BlocFugereSaveMigrateDefaults.migrate(
+    standard: destFix,
+    read: fixRead,
+    write: { defaults, value, key in
+        if key == "blocfugere.volume" {
+            defaults.set(0.01, forKey: key)
+            return false
+        }
+        return BlocFugereSaveMigrateDefaults.persist(defaults, value, key)
+    }
+)
+verifie(!fixOk, "valeur relue différente : migration refusée")
+verifie(!destFix.bool(forKey: BlocFugereSaveMigrateDefaults.flagKey), "valeur relue différente : drapeau non posé")
+verifie((destFix.object(forKey: "blocfugere.volume") as? Double) == 0.01, "valeur relue différente : écriture fautive encore présente")
+let fixRetry = BlocFugereSaveMigrateDefaults.migrate(standard: destFix, read: fixRead)
+verifie(fixRetry, "relance après valeur fautive : migration réussie")
+verifie((destFix.persistentDomain(forName: destFixName)?["blocfugere.volume"] as? Double) == 0.42, "relance : valeur fautive corrigée depuis le principal")
+verifie(destFix.persistentDomain(forName: destFixName)?["blocfugere.voice"] as? Bool == false, "relance : clé déjà migrée conservée")
+destFix.removePersistentDomain(forName: destFixName)
+
+let destUserName = "ca.pr30.migrate.user.\(UUID().uuidString)"
+let destUser = suiteNeuve(destUserName)
+destUser.set(0.77, forKey: "blocfugere.volume")
+let userOk = BlocFugereSaveMigrateDefaults.migrate(standard: destUser, read: fixRead)
+verifie(userOk, "valeur utilisateur : migration réussie")
+verifie((destUser.persistentDomain(forName: destUserName)?["blocfugere.volume"] as? Double) == 0.77, "valeur utilisateur du nouveau domaine non écrasée")
+verifie(destUser.persistentDomain(forName: destUserName)?["blocfugere.voice"] as? Bool == false, "autre clé absente migrée à côté de la valeur utilisateur")
+destUser.removePersistentDomain(forName: destUserName)
 
 /* Lecteur réel : persistentDomain ne doit ramener que le domaine écrit, pas NSGlobalDomain. */
 let liveOld = "ca.pr30.migrate.liveold.\(UUID().uuidString)"

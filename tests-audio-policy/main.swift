@@ -51,11 +51,23 @@ verifie(HostLaunchRequest.notificationName == "ca.krackhead.blocfugere3d.mode", 
 verifie(HostLaunchRequest.legacyNotificationName == "ca.blocfugeur.jeu.mode", "ancien nom de notification conservé pour la transition")
 
 var deduper = HostLaunchDeduper()
-verifie(deduper.shouldAccept("gilligan", at: 10.0), "premier mode accepté")
-verifie(!deduper.shouldAccept("gilligan", at: 10.2), "doublon identique ignoré dans la fenêtre")
-verifie(!deduper.shouldAccept(" Gilligan ", at: 10.4), "doublon normalisé ignoré dans la fenêtre")
-verifie(deduper.shouldAccept("pong", at: 10.5), "mode différent accepté dans la fenêtre")
-verifie(deduper.shouldAccept("pong", at: 11.6), "même mode accepté après la fenêtre")
+verifie(deduper.shouldAccept(mode: "gilligan", origin: .current, at: 10.0), "premier mode accepté")
+deduper.noteApplied(mode: "gilligan", origin: .current, at: 10.0)
+verifie(!deduper.shouldAccept(mode: "gilligan", origin: .legacy, at: 10.2), "doublon de l'autre nom ignoré dans la fenêtre")
+verifie(!deduper.shouldAccept(mode: " Gilligan ", origin: .legacy, at: 10.4), "doublon normalisé de l'autre nom ignoré")
+verifie(deduper.shouldAccept(mode: "gilligan", origin: .current, at: 10.3), "redemande du même mode sous le même nom acceptée")
+deduper.noteApplied(mode: "gilligan", origin: .current, at: 10.3)
+verifie(deduper.shouldAccept(mode: "pong", origin: .legacy, at: 10.5), "mode différent accepté dans la fenêtre")
+deduper.noteApplied(mode: "pong", origin: .legacy, at: 10.5)
+verifie(deduper.shouldAccept(mode: "gilligan", origin: .current, at: 10.6), "après un autre mode, le même nom repasse")
+verifie(deduper.shouldAccept(mode: "pong", origin: .legacy, at: 11.6), "même mode accepté après la fenêtre")
+verifie(!deduper.shouldAccept(mode: "musique", origin: .current, at: 12.0), "mode invalide refusé")
+deduper.noteApplied(mode: "musique", origin: .current, at: 12.0)
+verifie(deduper.shouldAccept(mode: "gilligan", origin: .legacy, at: 12.1), "mode invalide non mémorisé")
+
+var sansApplication = HostLaunchDeduper()
+verifie(sansApplication.shouldAccept(mode: "jeu", origin: .current, at: 20.0), "premier essai accepté avant application")
+verifie(sansApplication.shouldAccept(mode: "jeu", origin: .legacy, at: 20.1), "sans application du premier, l'autre nom passe")
 verifie(HostLaunchRequest.notificationName != HostLaunchRequest.legacyNotificationName, "les deux noms restent distincts")
 
 if echecs == 0 {

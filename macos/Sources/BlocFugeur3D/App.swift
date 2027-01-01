@@ -1870,27 +1870,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
     /// L'ancien nom `ca.blocfugeur.jeu.mode` reste écouté pendant la transition.
     func installLanceurObserver() {
         if lanceurObserver != nil { return }
-        let recevoir: (Notification) -> Void = { [weak self] note in
-            let raw = (note.userInfo?["mode"] as? String) ?? ""
-            Task { @MainActor in
-                guard let self else { return }
-                guard self.lanceurDeduper.shouldAccept(raw, at: Date().timeIntervalSince1970) else { return }
-                self.appliquerModeLanceur(raw)
-            }
-        }
         let centre = DistributedNotificationCenter.default()
         lanceurObserver = centre.addObserver(
             forName: Notification.Name(HostLaunchRequest.notificationName),
             object: nil,
-            queue: .main,
-            using: recevoir
-        )
+            queue: .main
+        ) { [weak self] note in
+            let raw = (note.userInfo?["mode"] as? String) ?? ""
+            Task { @MainActor in
+                self?.recevoirModeLanceur(raw, origin: .current)
+            }
+        }
         lanceurObserverHistorique = centre.addObserver(
             forName: Notification.Name(HostLaunchRequest.legacyNotificationName),
             object: nil,
-            queue: .main,
-            using: recevoir
-        )
+            queue: .main
+        ) { [weak self] note in
+            let raw = (note.userInfo?["mode"] as? String) ?? ""
+            Task { @MainActor in
+                self?.recevoirModeLanceur(raw, origin: .legacy)
+            }
+        }
+    }
+
+    func recevoirModeLanceur(_ raw: String, origin: HostLaunchOrigin) {
+        guard view != nil else { return }
+        guard HostLaunchRequest(mode: raw) != nil else { return }
+        let now = Date().timeIntervalSince1970
+        guard lanceurDeduper.shouldAccept(mode: raw, origin: origin, at: now) else { return }
+        appliquerModeLanceur(raw)
+        lanceurDeduper.noteApplied(mode: raw, origin: origin, at: now)
     }
 
     func appliquerModeLanceur(_ raw: String) {
