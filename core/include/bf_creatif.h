@@ -56,9 +56,10 @@ int bf_partie_commence(int phase_avant, int phase);
 #define BF_TOAST_FIN_H 26.0f
 #define BF_TOAST_FIN_X_FRAC 0.18f
 #define BF_TOAST_FIN_W_FRAC 0.64f
+#define BF_TOAST_FIN_GAP 4.0f
 float bf_toast_fin_y(float u);
-float bf_toast_fin_x(float W);
-float bf_toast_fin_w(float W);
+float bf_toast_fin_x(float W, float H);
+float bf_toast_fin_w(float W, float H);
 int bf_toast_fin_sans_chevauchement(void);
 
 #ifdef __cplusplus

@@ -92,12 +92,37 @@ float bf_toast_fin_y(float u) {
     return BF_TOAST_FIN_Y * u;
 }
 
-float bf_toast_fin_x(float W) {
-    return W * BF_TOAST_FIN_X_FRAC;
+/* 18 % / 64 % tant que ça dégage les panneaux ; sinon x mini et largeur réduite. */
+static void toast_fin_boite(float W, float H, float *x, float *w) {
+    BfPlayChrome pc;
+    float u, gap, x0, x1, xmin, xmax;
+    if (W < 8.0f) W = 8.0f;
+    if (H < 8.0f) H = 8.0f;
+    bf_play_chrome(W, H, &pc);
+    u = bf_ui_unit(W, H);
+    if (u < 0.7f) u = 0.7f;
+    gap = BF_TOAST_FIN_GAP * u;
+    xmin = pc.left.x + pc.left.w + gap;
+    xmax = pc.right.x - gap;
+    x0 = W * BF_TOAST_FIN_X_FRAC;
+    x1 = x0 + W * BF_TOAST_FIN_W_FRAC;
+    if (x0 < xmin) x0 = xmin;
+    if (x1 > xmax) x1 = xmax;
+    if (x1 < x0) x1 = x0;
+    if (x) *x = x0;
+    if (w) *w = x1 - x0;
 }
 
-float bf_toast_fin_w(float W) {
-    return W * BF_TOAST_FIN_W_FRAC;
+float bf_toast_fin_x(float W, float H) {
+    float x = 0.0f;
+    toast_fin_boite(W, H, &x, 0);
+    return x;
+}
+
+float bf_toast_fin_w(float W, float H) {
+    float w = 0.0f;
+    toast_fin_boite(W, H, 0, &w);
+    return w;
 }
 
 int bf_toast_fin_sans_chevauchement(void) {

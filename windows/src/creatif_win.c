@@ -286,9 +286,9 @@ int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, in
         /* Sur le titre, le pied de page occupe le bas : le toast remonte au-dessus. */
         else if (view->phase == BF_PHASE_TITLE && !bf_win_intro_active())
             toast_y = H - 16.0f * u - 22.0f * u - 8.0f * u - 22.0f * u - 10.0f * u - 26.0f * u;
-        quad(out, cap, &nv, bf_toast_fin_x(W), toast_y, bf_toast_fin_w(W), BF_TOAST_FIN_H * u, 0.42f, 0.12f, 0.08f, 0.82f);
-        text(out, cap, &nv, bf_toast_fin_x(W) + 8.0f * u, toast_y + 6.0f * u, 1.1f, g_toast,
-             1.0f, 0.95f, 0.88f, bf_toast_fin_w(W) - 16.0f * u, 1);
+        quad(out, cap, &nv, bf_toast_fin_x(W, H), toast_y, bf_toast_fin_w(W, H), BF_TOAST_FIN_H * u, 0.42f, 0.12f, 0.08f, 0.82f);
+        text(out, cap, &nv, bf_toast_fin_x(W, H) + 8.0f * u, toast_y + 6.0f * u, 1.1f, g_toast,
+             1.0f, 0.95f, 0.88f, bf_toast_fin_w(W, H) - 16.0f * u, 1);
     }
     if (bf_joual_actif(&g_secret))
         text(out, cap, &nv, 16.0f * u, 14.0f * u, 1.0f, "JOUAL EN FEU", 1.0f, 0.45f, 0.18f, 180.0f * u, 0);
