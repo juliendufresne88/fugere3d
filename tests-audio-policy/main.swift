@@ -50,6 +50,14 @@ verifie(HostLaunchRequest(mode: "musique") == nil, "mode inconnu ignoré")
 verifie(HostLaunchRequest.notificationName == "ca.krackhead.blocfugere3d.mode", "nom de notification stable")
 verifie(HostLaunchRequest.legacyNotificationName == "ca.blocfugeur.jeu.mode", "ancien nom de notification conservé pour la transition")
 
+var deduper = HostLaunchDeduper()
+verifie(deduper.shouldAccept("gilligan", at: 10.0), "premier mode accepté")
+verifie(!deduper.shouldAccept("gilligan", at: 10.2), "doublon identique ignoré dans la fenêtre")
+verifie(!deduper.shouldAccept(" Gilligan ", at: 10.4), "doublon normalisé ignoré dans la fenêtre")
+verifie(deduper.shouldAccept("pong", at: 10.5), "mode différent accepté dans la fenêtre")
+verifie(deduper.shouldAccept("pong", at: 11.6), "même mode accepté après la fenêtre")
+verifie(HostLaunchRequest.notificationName != HostLaunchRequest.legacyNotificationName, "les deux noms restent distincts")
+
 if echecs == 0 {
     print("OK \(verifs) vérifications")
 } else {

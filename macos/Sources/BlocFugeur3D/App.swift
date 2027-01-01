@@ -1548,6 +1548,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
     var introReel: IntroReelController?
     var lanceurObserver: NSObjectProtocol?
     var lanceurObserverHistorique: NSObjectProtocol?
+    var lanceurDeduper = HostLaunchDeduper()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let device = MTLCreateSystemDefaultDevice(), let renderer = MetalRenderer(device: device) else {
@@ -1872,7 +1873,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
         let recevoir: (Notification) -> Void = { [weak self] note in
             let raw = (note.userInfo?["mode"] as? String) ?? ""
             Task { @MainActor in
-                self?.appliquerModeLanceur(raw)
+                guard let self else { return }
+                guard self.lanceurDeduper.shouldAccept(raw, at: Date().timeIntervalSince1970) else { return }
+                self.appliquerModeLanceur(raw)
             }
         }
         let centre = DistributedNotificationCenter.default()

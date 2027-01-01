@@ -163,6 +163,59 @@ verifie((destWrite.persistentDomain(forName: destWriteName)?["blocfugere.volume"
 verifie(destWrite.bool(forKey: BlocFugereSaveMigrateDefaults.flagKey), "relance après échec d'écriture : drapeau posé")
 destWrite.removePersistentDomain(forName: destWriteName)
 
+/* Copie partielle : une clé du principal échoue, les autres réussissent.
+   Le staging ne doit pas prendre la place du principal. Relance : priorité du principal. */
+let destPartialName = "ca.pr30.migrate.partial.\(UUID().uuidString)"
+let destPartial = suiteNeuve(destPartialName)
+var bloquerVolume = true
+let partialRead: (String) -> BlocFugereSaveMigrateDefaults.DomainRead = { id in
+    switch id {
+    case "ca.blocfugeur.jeu":
+        return .present([
+            "blocfugeur.volume": 0.42,
+            "blocfugeur.voice": false,
+        ])
+    case "ca.blocfugeur.jeu.staging":
+        return .present([
+            "blocfugeur.volume": 0.11,
+            "blocfugeur.musicStyle": "nes",
+        ])
+    default:
+        return .absent
+    }
+}
+let partialOk = BlocFugereSaveMigrateDefaults.migrate(
+    standard: destPartial,
+    read: partialRead,
+    write: { defaults, value, key in
+        if key == "blocfugere.volume", bloquerVolume {
+            return false
+        }
+        return BlocFugereSaveMigrateDefaults.persist(defaults, value, key)
+    }
+)
+verifie(!partialOk, "copie partielle : migration refusée")
+verifie(!destPartial.bool(forKey: BlocFugereSaveMigrateDefaults.flagKey), "copie partielle : drapeau non posé")
+verifie(destPartial.object(forKey: "blocfugere.volume") == nil, "copie partielle : volume principal non écrit")
+verifie(destPartial.object(forKey: "blocfugere.voice") as? Bool == false, "copie partielle : autre clé du principal écrite")
+verifie(destPartial.object(forKey: "blocfugere.musicStyle") == nil, "copie partielle : staging non appliqué après l'échec")
+bloquerVolume = false
+let partialRetry = BlocFugereSaveMigrateDefaults.migrate(standard: destPartial, read: partialRead)
+verifie(partialRetry, "relance après copie partielle : migration réussie")
+verifie((destPartial.persistentDomain(forName: destPartialName)?["blocfugere.volume"] as? Double) == 0.42, "relance : volume du principal, pas du staging")
+verifie(destPartial.persistentDomain(forName: destPartialName)?["blocfugere.voice"] as? Bool == false, "relance : voix du principal conservée")
+verifie(destPartial.persistentDomain(forName: destPartialName)?["blocfugere.musicStyle"] as? String == "nes", "relance : clé propre au staging copiée")
+verifie(destPartial.bool(forKey: BlocFugereSaveMigrateDefaults.flagKey), "relance après copie partielle : drapeau posé")
+destPartial.removePersistentDomain(forName: destPartialName)
+
+/* persist : la valeur relue doit égaler la source, y compris false. */
+let destEqName = "ca.pr30.migrate.eq.\(UUID().uuidString)"
+let destEq = suiteNeuve(destEqName)
+verifie(BlocFugereSaveMigrateDefaults.persist(destEq, 0.42, "blocfugere.volume"), "persist accepte un Double relu égal")
+verifie(BlocFugereSaveMigrateDefaults.persist(destEq, false, "blocfugere.voice"), "persist accepte false relu égal")
+verifie(!BlocFugereSaveMigrateDefaults.valuesEqual(destEq.object(forKey: "blocfugere.volume"), 0.11), "valeur relue différente refusée")
+destEq.removePersistentDomain(forName: destEqName)
+
 /* Lecteur réel : persistentDomain ne doit ramener que le domaine écrit, pas NSGlobalDomain. */
 let liveOld = "ca.pr30.migrate.liveold.\(UUID().uuidString)"
 let liveDestName = "ca.pr30.migrate.livedest.\(UUID().uuidString)"
