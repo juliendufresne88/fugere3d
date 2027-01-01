@@ -28,6 +28,33 @@ for arg in "$@"; do
 done
 PONG_BUNDLE_ID_ATTENDU="ca.krackhead.pong3d.embedded"
 PONG_EMB_DIR="${PONG_EMB_DIR:-macos/pong3d-embarque}"
+
+chemin_reel() {
+    local cible="$1"
+    local resolu=""
+    if command -v python3 >/dev/null 2>&1; then
+        resolu=$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$cible" 2>/dev/null) || resolu=""
+    fi
+    if [ -z "$resolu" ] && command -v realpath >/dev/null 2>&1; then
+        resolu=$(realpath "$cible" 2>/dev/null) || resolu=""
+    fi
+    if [ -z "$resolu" ] && [ -d "$cible" ]; then
+        resolu=$(cd -P "$cible" && pwd -P) || resolu=""
+    fi
+    if [ -z "$resolu" ]; then
+        return 1
+    fi
+    printf '%s\n' "$resolu"
+}
+
+if ! PONG_EMB_DIR_REEL=$(chemin_reel "$PONG_EMB_DIR"); then
+    echo "PONG_EMB_DIR refuse : impossible de résoudre la cible ($PONG_EMB_DIR)."
+    exit 1
+fi
+if [ "$PONG_EMB_DIR_REEL" = "/" ]; then
+    echo "PONG_EMB_DIR refuse : la cible résolue est la racine du système de fichiers (/)."
+    exit 1
+fi
 PONG_EMB_APP="$PONG_EMB_DIR/Pong 3D.app"
 
 lire_cfbundleidentifier() {
