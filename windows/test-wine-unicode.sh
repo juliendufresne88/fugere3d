@@ -27,8 +27,18 @@ if [ ! -f "$STAGE/BlocFugere3D.exe" ] || [ ! -f "$STAGE/blocfugeur.dll" ]; then
 fi
 
 cleanup() {
+    status=$?
     wineserver -k >/dev/null 2>&1 || true
-    rm -rf "$WORKDIR"
+    wineserver -w >/dev/null 2>&1 || true
+    i=0
+    while [ "$i" -lt 8 ]; do
+        rm -rf "$WORKDIR" 2>/dev/null && break
+        i=$((i + 1))
+        sleep 0.5
+    done
+    # Wine 10 peut encore tenir le préfixe : le résultat des tests prime.
+    rm -rf "$WORKDIR" >/dev/null 2>&1 || true
+    exit "$status"
 }
 trap cleanup EXIT
 
