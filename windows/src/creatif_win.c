@@ -8,6 +8,7 @@
 #include "bf_creatif.h"
 #include "font_win.h"
 
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -20,11 +21,24 @@ static char g_suc_path[1024];
 static int g_phase = -1;
 static int g_record0;
 static int g_ready;
+static int g_sommets_perdus;
+
+int bf_win_creatif_sommets_perdus(void) { return g_sommets_perdus; }
+void bf_win_creatif_sommets_perdus_reset(void) { g_sommets_perdus = 0; }
+
+int bf_win_creatif_signaler_plafond(void) {
+    if (g_sommets_perdus == 0) return 1;
+    fprintf(stderr, "plafond overlay Windows : %d sommet(s) perdu(s)\n", g_sommets_perdus);
+    return 0;
+}
 
 static void emit(BfHudVert *out, int cap, int *nv, float x, float y, float u, float v,
                  float r, float g, float b, float a) {
     BfHudVert *p;
-    if (*nv >= cap) return;
+    if (*nv >= cap) {
+        if (g_sommets_perdus < INT_MAX) g_sommets_perdus++;
+        return;
+    }
     p = &out[(*nv)++];
     p->x = x;
     p->y = y;
@@ -209,6 +223,7 @@ int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, in
     int n;
     char ligne[64];
     if (!g_ready || !view || !out) return nv;
+    g_sommets_perdus = 0;
     u = bf_ui_unit(W, H);
     if (u < 0.7f) u = 0.7f;
     if (view->phase == BF_PHASE_TITLE && !bf_win_intro_active()) {
@@ -274,8 +289,10 @@ int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, in
     if (bf_com_vie(&g_com) > 0.0f) {
         const char *texte = bf_com_texte(&g_com);
         if (texte && texte[0]) {
-            quad(out, cap, &nv, 16.0f * u, BF_COM_BANDE_Y * u, W - 32.0f * u, BF_COM_BANDE_H * u, 0.08f, 0.07f, 0.05f, 0.72f);
-            text(out, cap, &nv, 24.0f * u, 22.0f * u, 1.15f, texte, 1.0f, 0.92f, 0.55f, W - 48.0f * u, 0);
+            BfRect bande;
+            bf_com_bande_rect(view->phase, W, H, &bande);
+            quad(out, cap, &nv, bande.x, bande.y, bande.w, bande.h, 0.08f, 0.07f, 0.05f, 0.72f);
+            text(out, cap, &nv, bande.x + 8.0f * u, bande.y + 4.0f * u, 1.15f, texte, 1.0f, 0.92f, 0.55f, bande.w - 16.0f * u, 0);
         }
     }
     if (g_toast_vie > 0.0f && g_toast[0]) {

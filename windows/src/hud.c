@@ -7,11 +7,13 @@
 #include "creatif_win.h"
 #include "intro_win.h"
 
+#include <limits.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
 
-#define HUD_QUAD_CAP 8192
+/* bf_menu_fall produit ~10k–12k quads ; 8192 coupait les figurines en plein vol. */
+#define HUD_QUAD_CAP BF_VOXEL_QUADS_MAX
 
 static int utf8_cps(const char *s) {
     int n = 0;
@@ -46,10 +48,29 @@ static void utf8_prefix(char *dst, int cap, const char *src, int cps) {
 static int g_nv;
 static int g_cap;
 static BfHudVert *g_out;
+static int g_sommets_perdus;
+static int g_quad_cap = HUD_QUAD_CAP;
+
+int bf_hud_sommets_perdus(void) { return g_sommets_perdus; }
+void bf_hud_sommets_perdus_reset(void) { g_sommets_perdus = 0; }
+
+void bf_hud_quads_max_test(int cap) {
+    if (cap <= 0 || cap > HUD_QUAD_CAP) g_quad_cap = HUD_QUAD_CAP;
+    else g_quad_cap = cap;
+}
+
+int bf_hud_signaler_plafond(void) {
+    if (g_sommets_perdus == 0) return 1;
+    fprintf(stderr, "plafond HUD Windows : %d sommet(s) perdu(s)\n", g_sommets_perdus);
+    return 0;
+}
 
 static void emit(float x, float y, float u, float v, float r, float g, float b, float a) {
     BfHudVert *p;
-    if (g_nv >= g_cap) return;
+    if (g_nv >= g_cap) {
+        if (g_sommets_perdus < INT_MAX) g_sommets_perdus++;
+        return;
+    }
     p = &g_out[g_nv++];
     p->x = x;
     p->y = y;
@@ -270,7 +291,7 @@ static void style_button_label(const BfView *v, char *buf, int cap) {
 
 static void hud_title(const BfGame *g, const BfView *v, float W, float H) {
     BfTitleChrome tc;
-    BfArtQuad heads[HUD_QUAD_CAP];
+    static BfArtQuad heads[HUD_QUAD_CAP];
     float bg[3], panel[3], accent[3], text[3];
     float u, sloganW, sloganX;
     int i, n, hover_who = 0, focus_who = 0;
@@ -280,9 +301,9 @@ static void hud_title(const BfGame *g, const BfView *v, float W, float H) {
     bf_title_chrome(W, H, &tc);
     u = tc.u > 0.4f ? tc.u : 1.0f;
 
-    n = bf_menu_fall(v->time_sec, W, H, u, tc.card.y, heads, HUD_QUAD_CAP);
+    n = bf_menu_fall(v->time_sec, W, H, u, tc.card.y, heads, g_quad_cap);
     draw_art_quads(heads, n);
-    n = bf_menu_decor(v->time_sec, W, H, u, heads, HUD_QUAD_CAP);
+    n = bf_menu_decor(v->time_sec, W, H, u, heads, g_quad_cap);
     draw_art_quads(heads, n);
 
     quad(tc.card.x, tc.card.y, tc.card.w, tc.card.h, panel[0], panel[1], panel[2], 0.90f);
@@ -314,7 +335,7 @@ static void hud_title(const BfGame *g, const BfView *v, float W, float H) {
     if (v->focus_id >= BF_HIT_CHAR0 && v->focus_id < BF_HIT_CHAR0 + 6)
         focus_who = bf_char_slot_who(v->focus_id - BF_HIT_CHAR0);
     n = bf_menu_heads(v->time_sec, tc.grid.x, tc.grid.y, tc.grid.w, tc.grid.h,
-                      hover_who, focus_who, v->selected_character, heads, HUD_QUAD_CAP);
+                      hover_who, focus_who, v->selected_character, heads, g_quad_cap);
     draw_art_quads(heads, n);
     for (i = 0; i < 6; i++) {
         int who = bf_char_slot_who(i);
@@ -681,6 +702,7 @@ int bf_hud_build(const BfGame *g, const BfView *view, float W, float H,
     g_out = out;
     g_cap = cap;
     g_nv = 0;
+    g_sommets_perdus = 0;
     pal_level(view->phase, view->level, bg, panel, accent, text);
     (void)panel;
     (void)accent;

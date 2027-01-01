@@ -11,6 +11,9 @@
 #define BF_PORTRAIT_H 24
 #define BF_FIGURE_H 38          /* tête 24 + petit corps */
 #define BF_VOXEL_QUADS_MAX 32768
+/* Quads refusés faute de place dans le tampon (dernier appel, ou cumul depuis reset). */
+int bf_quads_perdus(void);
+void bf_quads_perdus_reset(void);
 
 enum {
     BF_FACE_IDLE = 0, BF_FACE_TALK, BF_FACE_CHEER, BF_FACE_WINCE,

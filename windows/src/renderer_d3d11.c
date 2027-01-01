@@ -12,6 +12,7 @@
 #include <d3dcompiler.h>
 #include <dxgi.h>
 
+#include <assert.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,7 +22,7 @@
 
 #define MAX_FLIES 96
 #define MAX_PARTS 384
-#define HUD_VERT_CAP 180000
+#define HUD_VERT_CAP 300000
 
 typedef struct FrameCB {
     float viewProj[16];
@@ -890,6 +891,13 @@ static void draw_hud(BfWinRenderer *r, BfGame *g, const BfView *view) {
     if (!r->hud) return;
     nv = bf_hud_build(g, view, (float)r->width, (float)r->height, r->hud, HUD_VERT_CAP);
     nv = bf_win_creatif_draw(view, (float)r->width, (float)r->height, r->hud, HUD_VERT_CAP, nv);
+    /* Survit à NDEBUG : journalise, sans faire planter le jeu. */
+    (void)bf_hud_signaler_plafond();
+    (void)bf_win_creatif_signaler_plafond();
+    if (bf_quads_perdus() != 0)
+        fprintf(stderr, "plafond chutes : %d quad(s) perdu(s)\n", bf_quads_perdus());
+    if (bf_logo_art_perdus() != 0)
+        fprintf(stderr, "plafond logo : %d rectangle(s) perdu(s)\n", bf_logo_art_perdus());
     if (nv < 3) return;
     if (FAILED(ID3D11DeviceContext_Map(r->ctx, (ID3D11Resource *)r->vb_ui, 0,
                                        D3D11_MAP_WRITE_DISCARD, 0, &map)))

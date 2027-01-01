@@ -732,6 +732,34 @@ static void test_toast_fin(void) {
     }
 }
 
+static void test_bande_titre(void) {
+    static const float res[][2] = {
+        {640.0f, 480.0f}, {960.0f, 640.0f}, {1024.0f, 768.0f}, {1280.0f, 800.0f},
+        {1920.0f, 1080.0f}, {2560.0f, 1440.0f}, {3840.0f, 2160.0f}
+    };
+    int i;
+    bf_com_bande_rect(BF_PHASE_TITLE, 1280.0f, 800.0f, 0);
+    for (i = 0; i < 7; i++) {
+        float W = res[i][0], H = res[i][1];
+        float u = bf_com_bande_u(W, H);
+        BfRect titre, jeu, fin;
+        BfTitleChrome tc;
+        bf_title_chrome(W, H, &tc);
+        bf_com_bande_rect(BF_PHASE_TITLE, W, H, &titre);
+        bf_com_bande_rect(BF_PHASE_PLAY, W, H, &jeu);
+        bf_com_bande_rect(BF_PHASE_OVER, W, H, &fin);
+        CHECK(proche(jeu.y, BF_COM_BANDE_Y * u));
+        CHECK(proche(jeu.h, BF_COM_BANDE_H * u));
+        CHECK(proche(fin.y, BF_COM_BANDE_Y * u));
+        CHECK(proche(titre.h, BF_COM_BANDE_H * u));
+        CHECK(!rects_chevauchent(titre.x, titre.y, titre.w, titre.h,
+                                 tc.title.x, tc.title.y, tc.title.w, tc.title.h));
+        CHECK(titre.y + 0.5f >= tc.title.y + tc.title.h);
+        CHECK(titre.y + titre.h <= tc.card.y + 0.5f);
+        CHECK(titre.y + 0.5f >= tc.slogan2_y);
+    }
+}
+
 int main(void) {
     test_bios_et_textes();
     test_commentateur();
@@ -741,6 +769,7 @@ int main(void) {
     test_succes_partie();
     test_pause_record();
     test_toast_fin();
+    test_bande_titre();
     printf("%d checks creatif ok, %d echecs\n", oks, fails);
     return fails ? 1 : 0;
 }

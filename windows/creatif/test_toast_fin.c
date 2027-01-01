@@ -94,6 +94,17 @@ int main(void) {
             check(!chevauche(tx, ty, tw, th, oc.line.x, oc.line.y, oc.line.w, oc.line.h), "ligne Hélène");
         check(!chevauche(tx, ty, tw, th, 16.0f * u, BF_COM_BANDE_Y * u,
                          W - 32.0f * u, BF_COM_BANDE_H * u), "bandeau");
+        {
+            BfRect bande;
+            BfTitleChrome tc;
+            bf_com_bande_rect(BF_PHASE_TITLE, W, H, &bande);
+            bf_title_chrome(W, H, &tc);
+            check(!chevauche(bande.x, bande.y, bande.w, bande.h,
+                             tc.title.x, tc.title.y, tc.title.w, tc.title.h),
+                  "bandeau titre hors du logo");
+            check(bande.y + 0.5f >= tc.title.y + tc.title.h, "bandeau titre sous le logo");
+            check(bande.y + bande.h <= tc.card.y + 0.5f, "bandeau titre au-dessus de la carte");
+        }
     }
     if (fails) return 1;
     printf("toast windows: ok\n");

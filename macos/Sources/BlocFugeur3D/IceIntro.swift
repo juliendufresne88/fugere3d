@@ -76,7 +76,7 @@ final class IceIntroController {
 
     func tick(_ dt: Float) {
         guard active else { return }
-        elapsed += max(0, dt)
+        elapsed += min(0.10, max(0, dt))
         let assembledAt = Self.creditDuration + Self.fallDuration
         if !guitarPlayed, elapsed >= assembledAt - 0.04 {
             playGuitarOnce()

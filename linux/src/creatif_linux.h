@@ -16,5 +16,9 @@ int bf_linux_creatif_record_depart(void);
 int bf_linux_creatif_record_battu(int score);
 /* Ajoute slogans, commentateur, succès et fin de partie au HUD déjà construit. */
 int bf_linux_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, int cap, int nv);
+int bf_linux_creatif_sommets_perdus(void);
+void bf_linux_creatif_sommets_perdus_reset(void);
+/* 1 si le dernier overlay n'a perdu aucun sommet. Sinon message stderr, sans planter. */
+int bf_linux_creatif_signaler_plafond(void);
 
 #endif
