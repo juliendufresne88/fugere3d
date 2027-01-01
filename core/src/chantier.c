@@ -1,5 +1,6 @@
 #include "internal.h"
 #include "chantier.h"
+#include "bf_fs_utf8.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -244,7 +245,7 @@ int bf_chantier_load(const char *path, BfChantier *s) {
     int val;
     bf_chantier_reset(s);
     if (!path || !s) return 0;
-    f = fopen(path, "r");
+    f = bf_fopen_utf8(path, "r");
     if (!f) return 0;
     while (fscanf(f, "%31s %d", key, &val) == 2) {
         if (!strcmp(key, "theme")) s->theme = bf_chantier_clamp_theme(val);
@@ -262,7 +263,7 @@ int bf_chantier_load(const char *path, BfChantier *s) {
 int bf_chantier_save(const char *path, const BfChantier *s) {
     FILE *f;
     if (!path || !s) return 0;
-    f = fopen(path, "w");
+    f = bf_fopen_utf8(path, "w");
     if (!f) return 0;
     fprintf(f, "theme %d\nunlock %d\ndone %d\n", bf_chantier_theme(s), s->unlocked, s->completed);
     fclose(f);
