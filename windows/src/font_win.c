@@ -1,6 +1,7 @@
 /* Police Liberation Sans pour le HUD Windows. Atlas rasterisé au démarrage. */
 #include "font_win.h"
 #include "paths_win.h"
+#include "bf_fs_utf8.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -38,7 +39,7 @@ static int load_file(const char *path, uint8_t **out, int *n) {
     uint8_t *buf;
     *out = NULL;
     *n = 0;
-    f = fopen(path, "rb");
+    f = bf_fopen_utf8(path, "rb");
     if (!f) return 0;
     if (fseek(f, 0, SEEK_END) != 0) {
         fclose(f);
@@ -67,7 +68,7 @@ static int load_file(const char *path, uint8_t **out, int *n) {
 }
 
 static int try_load_ttf(void) {
-    char dir[MAX_PATH], path[MAX_PATH];
+    char dir[BF_WIN_PATH], path[BF_WIN_PATH];
     static const char *rels[] = {
         "fonts\\LiberationSans-Regular.ttf",
         "LiberationSans-Regular.ttf",

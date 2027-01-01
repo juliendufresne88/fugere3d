@@ -2,10 +2,10 @@
    Durées identiques à IceIntroController (Mac) et bf_fx_intro_* (Linux). */
 #include "intro_win.h"
 #include "paths_win.h"
+#include "bf_fs_utf8.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
-#include <mmsystem.h>
 
 #include <math.h>
 #include <stdio.h>
@@ -53,7 +53,7 @@ static float smooth(float t) {
 }
 
 static int load_ttf(unsigned char **out) {
-    char dir[MAX_PATH], path[MAX_PATH];
+    char dir[BF_WIN_PATH], path[BF_WIN_PATH];
     FILE *f;
     long sz;
     if (!bf_win_exe_dir(dir, (int)sizeof(dir))) return 0;
@@ -65,7 +65,7 @@ static int load_ttf(unsigned char **out) {
                 return 0;
         }
     }
-    f = fopen(path, "rb");
+    f = bf_fopen_utf8(path, "rb");
     if (!f) return 0;
     fseek(f, 0, SEEK_END);
     sz = ftell(f);
@@ -210,18 +210,18 @@ static void plan_line(const unsigned char *bmp, int pw, int ph, float worldW, fl
 }
 
 static void play_guitar(void) {
-    char dir[MAX_PATH], path[MAX_PATH];
+    char dir[BF_WIN_PATH], path[BF_WIN_PATH];
     if (g_guitar) return;
     g_guitar = 1;
     if (!bf_win_exe_dir(dir, (int)sizeof(dir))) return;
     if (bf_win_join(path, (int)sizeof(path), dir, "sounds\\intro-guitar-note.wav") &&
         bf_win_file_exists(path)) {
-        PlaySoundA(path, NULL, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
+        bf_win_play_wav_utf8(path, 1);
         return;
     }
     if (bf_win_join(path, (int)sizeof(path), dir, "intro-guitar-note.wav") &&
         bf_win_file_exists(path))
-        PlaySoundA(path, NULL, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
+        bf_win_play_wav_utf8(path, 1);
 }
 
 void bf_win_intro_start(void) {
@@ -243,7 +243,7 @@ void bf_win_intro_start(void) {
 
 void bf_win_intro_skip(void) {
     g_on = 0;
-    PlaySoundA(NULL, NULL, 0);
+    bf_win_play_wav_stop();
 }
 
 void bf_win_intro_tick(float dt) {
