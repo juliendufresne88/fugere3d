@@ -173,7 +173,6 @@ int main(void) {
         bf_linux_creatif_tick(g, 0.0f, BF_PHASE_PLAY);
         bf_linux_creatif_event(g, BF_EVT_GAMEOVER);
         check(nourrir("TOURTE", 40000.0) == 2, "TOURTE declenche le second toast");
-        bf_linux_hud_toast("Joual en feu: commentateur de chantier.", 3.2f);
         bf_view(g, &v);
         v.phase = BF_PHASE_OVER;
         nv = bf_hud_build(g, &v, W, H, hud, VERT_CAP);
@@ -196,7 +195,6 @@ int main(void) {
         check(y0 >= by1 - 0.5f, "toast unique sous le bandeau");
     }
 
-    bf_linux_hud_toast(0, 0);
     bf_linux_creatif_stop();
     bf_game_destroy(g);
     free(hud);

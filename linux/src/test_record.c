@@ -1,8 +1,7 @@
 /* Record de départ Linux : capture à l'entrée en PLAY, puis
    bat = (recordDepart > 0 && score > recordDepart).
-   view.best = max(record, score), donc score > view.best reste toujours 0.
-   Les titres viennent de bf_over_titre / bf_over_sous_titre : on vérifie
-   l'appartenance aux jeux record battu / non battu, sans phrase figée. */
+   Le HUD réel doit appeler bf_linux_creatif_record_battu : les wrappers
+   mémorisent record_battu et les autres arguments reçus au dessin. */
 #include "creatif_linux.h"
 #include "blocfugeur.h"
 #include "bf_creatif.h"
@@ -10,22 +9,41 @@
 #include <stdio.h>
 #include <string.h>
 
+enum {
+    RECORD_DEPART = 200,
+    SCORE_SOUS = 199,
+    SCORE_EGAL = 200,
+    SCORE_DESSUS = 201,
+    SCORE_SANS_RECORD = 240
+};
+
 static int g_fail;
 static int g_titre_emis;
 static int g_sous_emis;
+static int g_titre_score, g_titre_level, g_titre_lines, g_titre_best, g_titre_battu;
+static int g_sous_score, g_sous_level, g_sous_lines, g_sous_battu;
 
-/* Compte les chaînes de fin demandées pendant le dessin HUD + overlay.
+/* Mémorise les arguments du dessin HUD.
    Lié avec -Wl,--wrap=bf_over_titre et -Wl,--wrap=bf_over_sous_titre. */
 const char *__real_bf_over_titre(int score, int level, int lines, int best, int record_battu);
 const char *__real_bf_over_sous_titre(int score, int level, int lines, int record_battu);
 
 const char *__wrap_bf_over_titre(int score, int level, int lines, int best, int record_battu) {
     g_titre_emis++;
+    g_titre_score = score;
+    g_titre_level = level;
+    g_titre_lines = lines;
+    g_titre_best = best;
+    g_titre_battu = record_battu;
     return __real_bf_over_titre(score, level, lines, best, record_battu);
 }
 
 const char *__wrap_bf_over_sous_titre(int score, int level, int lines, int record_battu) {
     g_sous_emis++;
+    g_sous_score = score;
+    g_sous_level = level;
+    g_sous_lines = lines;
+    g_sous_battu = record_battu;
     return __real_bf_over_sous_titre(score, level, lines, record_battu);
 }
 
@@ -36,49 +54,132 @@ static void check(int cond, const char *msg) {
     }
 }
 
-static void monter_score(BfGame *g, int cible) {
+static void vider_evenements(BfGame *g) {
+    while (bf_poll_event(g))
+        bf_linux_creatif_event(g, bf_event_type(g));
+}
+
+static void attendre_piece(BfGame *g) {
     BfView v;
-    int garde = 0;
-    while (garde++ < 80) {
-        int x;
+    int i;
+    bf_view(g, &v);
+    for (i = 0; i < 120 && !v.active_on && v.phase == BF_PHASE_PLAY; i++) {
+        bf_debug_frames(g, 1, 0);
         bf_view(g, &v);
-        if (v.score > cible || v.phase != BF_PHASE_PLAY) return;
-        for (x = 0; x < BF_COLS; x++) bf_debug_set_cell(g, x, 0, BF_PIECE_BARRE);
-        bf_debug_resolve(g);
+    }
+}
+
+static void ligne_simple(BfGame *g) {
+    bf_debug_fill_row(g, 0, BF_PIECE_BARRE);
+    bf_debug_resolve(g);
+    attendre_piece(g);
+    bf_linux_creatif_tick(g, 0.016f, BF_PHASE_PLAY);
+    vider_evenements(g);
+}
+
+/* Descente lente NES : +1 par case, puis verrou par gravité naturelle. */
+static void ajouter_soft(BfGame *g, int n) {
+    BfView v;
+    int i, y0, dropped, faits = 0;
+    while (faits < n) {
+        int paquet = n - faits;
+        if (paquet > 12) paquet = 12;
+        attendre_piece(g);
+        bf_debug_force_active(g, BF_PIECE_CARRE, 0, 3, 18);
+        bf_view(g, &v);
+        y0 = v.active_y;
+        dropped = 0;
+        for (i = 0; i < 80 && dropped < paquet && v.phase == BF_PHASE_PLAY; i++) {
+            bf_debug_frames(g, 1, BF_KEY_SOFT);
+            bf_view(g, &v);
+            dropped = y0 - v.active_y;
+        }
         bf_debug_frames(g, 2, 0);
+        for (i = 0; i < 2000; i++) {
+            bf_debug_frames(g, 1, 0);
+            bf_view(g, &v);
+            if (!v.active_on || v.phase != BF_PHASE_PLAY) break;
+        }
+        attendre_piece(g);
         bf_linux_creatif_tick(g, 0.016f, BF_PHASE_PLAY);
-        while (bf_poll_event(g))
-            bf_linux_creatif_event(g, bf_event_type(g));
+        vider_evenements(g);
+        if (dropped <= 0) break;
+        faits += dropped;
     }
 }
 
-static int dans_pool_titre(const char *s, int record_battu) {
-    int score, level, lines, best;
-    if (!s || !s[0]) return 0;
-    for (score = 0; score <= 9000; score += 40) {
-        for (level = 0; level <= 12; level += 2) {
-            for (lines = 0; lines <= 80; lines += 5) {
-                best = record_battu ? 100 : (score + 400);
-                if (strcmp(s, bf_over_titre(score, level, lines, best, record_battu)) == 0)
-                    return 1;
-            }
-        }
+static void atteindre_score(BfGame *g, int cible) {
+    BfView v;
+    int ligne = bf_line_score(1, 0);
+    bf_view(g, &v);
+    while (v.score + ligne <= cible && v.phase == BF_PHASE_PLAY) {
+        ligne_simple(g);
+        bf_view(g, &v);
     }
-    return 0;
+    if (v.score < cible && v.phase == BF_PHASE_PLAY)
+        ajouter_soft(g, cible - v.score);
+    bf_view(g, &v);
+    if (v.score != cible)
+        fprintf(stderr, "score obtenu %d, cible %d\n", v.score, cible);
+    check(v.score == cible, "score exact atteint");
 }
 
-static int dans_pool_sous(const char *s, int record_battu) {
-    int score, level, lines;
-    if (!s || !s[0]) return 0;
-    for (score = 0; score <= 9000; score += 40) {
-        for (level = 0; level <= 12; level += 2) {
-            for (lines = 0; lines <= 80; lines += 5) {
-                if (strcmp(s, bf_over_sous_titre(score, level, lines, record_battu)) == 0)
-                    return 1;
-            }
-        }
+static void finir_partie(BfGame *g) {
+    BfView v;
+    int x, y, i;
+    /* Colonne 0 libre : aucune ligne pleine, donc le score ne bouge pas. */
+    for (y = 0; y < BF_VISIBLE; y++) {
+        for (x = 1; x < BF_COLS; x++)
+            bf_debug_set_cell(g, x, y, BF_PIECE_TE);
     }
-    return 0;
+    bf_view(g, &v);
+    for (i = 0; i < 4000 && v.phase == BF_PHASE_PLAY; i++) {
+        bf_debug_frames(g, 1, 0);
+        bf_view(g, &v);
+    }
+    vider_evenements(g);
+}
+
+static void demarrer(BfGame *g, int record) {
+    BfScores s;
+    bf_scores_clear(&s);
+    if (record > 0) bf_scores_add(&s, record);
+    bf_game_apply_scores(g, &s);
+    bf_debug_begin_play(g);
+    bf_linux_creatif_tick(g, 0.016f, BF_PHASE_PLAY);
+    vider_evenements(g);
+}
+
+static BfGame *neuf(void) {
+    BfGame *g = bf_game_create(7);
+    check(g != 0, "partie");
+    return g;
+}
+
+static void dessiner_fin(BfGame *g, BfView *v) {
+    static BfHudVert hud[180000];
+    int nv;
+    bf_view(g, v);
+    check(v->phase == BF_PHASE_OVER, "partie en fin pour le dessin HUD");
+    g_titre_emis = 0;
+    g_sous_emis = 0;
+    nv = bf_hud_build(g, v, 1280.0f, 800.0f, hud, 180000);
+    nv = bf_linux_creatif_draw(v, 1280.0f, 800.0f, hud, 180000, nv);
+    check(nv > 0, "HUD de fin construit");
+    check(g_titre_emis == 1, "titre de fin dessine une seule fois");
+    check(g_sous_emis == 1, "sous-titre de fin dessine une seule fois");
+}
+
+static void verifier_dessin(const BfView *v, int attendu, const char *msg) {
+    check(g_titre_battu == attendu, msg);
+    check(g_sous_battu == attendu, msg);
+    check(g_titre_score == v->score, "titre : score du HUD");
+    check(g_sous_score == v->score, "sous-titre : score du HUD");
+    check(g_titre_level == v->level, "titre : niveau du HUD");
+    check(g_sous_level == v->level, "sous-titre : niveau du HUD");
+    check(g_titre_lines == v->lines, "titre : lignes du HUD");
+    check(g_sous_lines == v->lines, "sous-titre : lignes du HUD");
+    check(g_titre_best == v->best, "titre : best du HUD");
 }
 
 static int nourrir(const char *code, double t0) {
@@ -90,126 +191,101 @@ static int nourrir(const char *code, double t0) {
 
 int main(void) {
     BfGame *g;
-    BfScores s;
     BfView v;
-    int depart, bat, vieux;
-    const char *titre, *sous, *titre_api, *sous_api;
-    const char *titre_sans, *sous_sans;
+    int depart;
+    int bat_zero, bat_egal, bat_dessus;
 
-    check((0 > 0 && 10 > 0) == 0, "record 0 : pas de nouveau record");
-    check((200 > 0 && 200 > 200) == 0, "egalite : pas battu");
-    check((200 > 0 && 240 > 200) == 1, "score au-dessus du depart");
-
-    g = bf_game_create(7);
-    check(g != 0, "partie");
-    if (!g) return 1;
+    /* Règle dérivée du record de départ, sans constante de score figée. */
+    bat_zero = (0 > 0 && SCORE_SANS_RECORD > 0) ? 1 : 0;
+    bat_egal = (RECORD_DEPART > 0 && SCORE_EGAL > RECORD_DEPART) ? 1 : 0;
+    bat_dessus = (RECORD_DEPART > 0 && SCORE_DESSUS > RECORD_DEPART) ? 1 : 0;
+    check(bat_zero == 0, "record 0 : pas de nouveau record");
+    check(bat_egal == 0, "egalite : pas battu");
+    check(bat_dessus == 1, "score au-dessus du depart");
 
     bf_linux_creatif_start("/tmp/bf-linux-record-test");
-    bf_scores_clear(&s);
-    bf_scores_add(&s, 200);
-    bf_game_apply_scores(g, &s);
+
+    /* Record 200, score 199 : pas battu. */
+    g = neuf();
+    if (!g) return 1;
+    demarrer(g, RECORD_DEPART);
+    check(bf_linux_creatif_record_depart() == RECORD_DEPART, "record de depart 200");
+    atteindre_score(g, SCORE_SOUS);
+    finir_partie(g);
+    bf_linux_creatif_tick(g, 0.016f, BF_PHASE_OVER);
+    dessiner_fin(g, &v);
+    check(v.score == SCORE_SOUS, "fin a 199");
+    verifier_dessin(&v, 0, "199 contre 200 : HUD record non battu");
+    bf_game_destroy(g);
+
+    /* Record 200, score 200 : pas battu. */
+    g = neuf();
+    if (!g) return 1;
+    demarrer(g, RECORD_DEPART);
+    atteindre_score(g, SCORE_EGAL);
+    finir_partie(g);
+    bf_linux_creatif_tick(g, 0.016f, BF_PHASE_OVER);
+    dessiner_fin(g, &v);
+    check(v.score == SCORE_EGAL, "fin a 200");
+    verifier_dessin(&v, 0, "200 contre 200 : HUD record non battu");
+    bf_game_destroy(g);
+
+    /* Record 200, score 201 : battu. Pause puis reprise : le titre reste. */
+    g = neuf();
+    if (!g) return 1;
+    demarrer(g, RECORD_DEPART);
+    atteindre_score(g, SCORE_DESSUS);
+    bf_view(g, &v);
+    check(v.score == SCORE_DESSUS, "score 201");
+    check(v.best == v.score, "view.best suit le score");
+    check(bf_linux_creatif_record_battu(v.score) == 1, "201 bat le depart 200");
+    bf_game_tick(g, 0, 16);
+    bf_game_tick(g, BF_KEY_PAUSE, 40);
+    bf_view(g, &v);
+    check(v.phase == BF_PHASE_PAUSE, "pause apres le record");
+    bf_linux_creatif_tick(g, 0.016f, BF_PHASE_PAUSE);
+    bf_game_tick(g, 0, 16);
+    bf_game_tick(g, BF_KEY_PAUSE, 40);
+    bf_view(g, &v);
+    check(v.phase == BF_PHASE_PLAY, "reprise apres la pause");
+    bf_linux_creatif_tick(g, 0.016f, BF_PHASE_PLAY);
+    check(bf_linux_creatif_record_depart() == RECORD_DEPART, "pause : record de depart inchange");
+    check(bf_linux_creatif_record_battu(v.score) == 1, "pause : record toujours battu");
+    finir_partie(g);
+    bf_linux_creatif_tick(g, 0.016f, BF_PHASE_OVER);
+    dessiner_fin(g, &v);
+    check(v.score == SCORE_DESSUS, "fin a 201");
+    check(bf_linux_creatif_record_depart() == RECORD_DEPART, "fin apres pause : record de depart 200");
+    verifier_dessin(&v, 1, "201 contre 200 : HUD record battu");
+    bf_game_destroy(g);
+
+    /* Première partie sans record : départ 0, pas battu même avec un gros score. */
+    g = neuf();
+    if (!g) return 1;
+    demarrer(g, 0);
+    bf_view(g, &v);
+    depart = bf_linux_creatif_record_depart();
+    check(depart == 0, "premiere partie : record de depart 0");
+    atteindre_score(g, SCORE_SANS_RECORD);
+    bf_view(g, &v);
+    check(v.score == SCORE_SANS_RECORD, "premiere partie : gros score");
+    finir_partie(g);
+    bf_linux_creatif_tick(g, 0.016f, BF_PHASE_OVER);
+    dessiner_fin(g, &v);
+    check(bf_linux_creatif_record_depart() == 0, "premiere partie : depart reste 0");
+    verifier_dessin(&v, 0, "premiere partie : HUD record non battu");
+
+    /* Deuxième partie : le record de départ est recapturé depuis le score précédent. */
     bf_debug_begin_play(g);
     bf_linux_creatif_tick(g, 0.016f, BF_PHASE_PLAY);
     bf_view(g, &v);
-    depart = bf_linux_creatif_record_depart();
-    check(v.best == 200, "best de vue au depart");
-    check(depart == 200, "record de depart capture");
-    check(bf_linux_creatif_record_battu(v.score) == 0, "score 0 ne bat pas 200");
-
-    titre_sans = bf_over_titre(v.score, v.level, v.lines, v.best, 0);
-    sous_sans = bf_over_sous_titre(v.score, v.level, v.lines, 0);
-    check(titre_sans && titre_sans[0], "titre sans record non vide");
-    check(sous_sans && sous_sans[0], "sous-titre sans record non vide");
-    check(dans_pool_titre(titre_sans, 0), "titre sans record dans le jeu non battu");
-    check(!dans_pool_titre(titre_sans, 1), "titre sans record hors du jeu battu");
-    check(dans_pool_sous(sous_sans, 0), "sous-titre sans record dans le jeu non battu");
-    check(!dans_pool_sous(sous_sans, 1), "sous-titre sans record hors du jeu battu");
-
-    monter_score(g, 200);
+    check(v.best == SCORE_SANS_RECORD, "deuxieme partie : best = score precedent");
+    check(bf_linux_creatif_record_depart() == SCORE_SANS_RECORD,
+          "deuxieme partie : record de depart recapture");
+    check(bf_linux_creatif_record_battu(v.score) == 0, "deuxieme partie : score 0 ne bat pas");
+    finir_partie(g);
+    bf_linux_creatif_tick(g, 0.016f, BF_PHASE_OVER);
     bf_view(g, &v);
-    vieux = (v.best > 0 && v.score > v.best) ? 1 : 0;
-    bat = bf_linux_creatif_record_battu(v.score);
-    check(v.score > 200, "score a depasse le record de depart");
-    check(v.best == v.score, "view.best suit le score");
-    check(vieux == 0, "score > view.best vaut toujours 0");
-    check(bat == 1, "record battu via le depart");
-
-    titre = bf_over_titre(v.score, v.level, v.lines, v.best, bat);
-    sous = bf_over_sous_titre(v.score, v.level, v.lines, bat);
-    titre_api = bf_over_titre(v.score, v.level, v.lines, v.best, 1);
-    sous_api = bf_over_sous_titre(v.score, v.level, v.lines, 1);
-    titre_sans = bf_over_titre(v.score, v.level, v.lines, v.best, 0);
-    sous_sans = bf_over_sous_titre(v.score, v.level, v.lines, 0);
-
-    check(titre && titre[0], "titre record non vide");
-    check(sous && sous[0], "sous-titre record non vide");
-    check(titre_api && strcmp(titre, titre_api) == 0, "titre record = API record battu");
-    check(sous_api && strcmp(sous, sous_api) == 0, "sous-titre record = API record battu");
-    check(dans_pool_titre(titre, 1), "titre record dans le jeu battu");
-    check(!dans_pool_titre(titre, 0), "titre record hors du jeu non battu");
-    check(dans_pool_sous(sous, 1), "sous-titre record dans le jeu battu");
-    check(!dans_pool_sous(sous, 0), "sous-titre record hors du jeu non battu");
-    check(titre_sans && titre_sans[0] && strcmp(titre, titre_sans) != 0,
-          "record battu et non battu : titres distincts");
-    check(sous_sans && sous_sans[0] && strcmp(sous, sous_sans) != 0,
-          "record battu et non battu : sous-titres distincts");
-    check(dans_pool_titre(titre_sans, 0), "titre non battu reste dans son jeu");
-    check(dans_pool_sous(sous_sans, 0), "sous-titre non battu reste dans son jeu");
-
-    /* Record 200, score au-dessus, pause, reprise, fin : le titre de record reste. */
-    {
-        int depart_avant = bf_linux_creatif_record_depart();
-        const char *titre_pause;
-        check(depart_avant == 200, "record de depart encore 200 avant la pause");
-        check(v.score > 200, "score au-dessus de 200 avant la pause");
-        bf_game_tick(g, 0, 16);
-        bf_game_tick(g, BF_KEY_PAUSE, 40);
-        bf_view(g, &v);
-        check(v.phase == BF_PHASE_PAUSE, "pause apres le record");
-        bf_linux_creatif_tick(g, 0.016f, BF_PHASE_PAUSE);
-        bf_game_tick(g, 0, 16);
-        bf_game_tick(g, BF_KEY_PAUSE, 40);
-        bf_view(g, &v);
-        check(v.phase == BF_PHASE_PLAY, "reprise apres la pause");
-        bf_linux_creatif_tick(g, 0.016f, BF_PHASE_PLAY);
-        check(bf_linux_creatif_record_depart() == 200, "pause : record de depart inchange");
-        check(bf_linux_creatif_record_battu(v.score) == 1, "pause : record toujours battu");
-        titre_pause = bf_over_titre(v.score, v.level, v.lines, v.best,
-                                    bf_linux_creatif_record_battu(v.score));
-        check(dans_pool_titre(titre_pause, 1), "pause : titre de record conserve");
-    }
-
-    /* Écran de fin : même enchaînement que renderer_gl.c (HUD, puis overlay).
-       Le titre et le sous-titre ne doivent être demandés qu'une fois. */
-    {
-        static BfHudVert hud[180000];
-        int x, y, nv;
-        for (y = 0; y < 20; y++) {
-            for (x = 1; x < BF_COLS; x++)
-                bf_debug_set_cell(g, x, y, BF_PIECE_TE);
-        }
-        bf_debug_force_active(g, BF_PIECE_CARRE, 0, 4, 8);
-        bf_debug_frames(g, 1, 0);
-        bf_debug_frames(g, 50, BF_KEY_HARD);
-        bf_debug_frames(g, 80, 0);
-        bf_view(g, &v);
-        check(v.phase == BF_PHASE_OVER, "partie en fin pour le dessin HUD");
-        g_titre_emis = 0;
-        g_sous_emis = 0;
-        nv = bf_hud_build(g, &v, 1280.0f, 720.0f, hud, 180000);
-        nv = bf_linux_creatif_draw(&v, 1280.0f, 720.0f, hud, 180000, nv);
-        check(nv > 0, "HUD de fin construit");
-        if (g_titre_emis != 1)
-            fprintf(stderr, "titre de fin emis %d fois\n", g_titre_emis);
-        if (g_sous_emis != 1)
-            fprintf(stderr, "sous-titre de fin emis %d fois\n", g_sous_emis);
-        check(g_titre_emis == 1, "titre de fin dessine une seule fois");
-        check(g_sous_emis == 1, "sous-titre de fin dessine une seule fois");
-        check(bf_linux_creatif_record_depart() == 200, "fin apres pause : record de depart 200");
-        check(dans_pool_titre(bf_over_titre(v.score, v.level, v.lines, v.best,
-                                            bf_linux_creatif_record_battu(v.score)), 1),
-              "fin apres pause : titre de record");
-    }
 
     /* Toast de succès en fin de partie : sous le bandeau du commentateur. */
     {
@@ -253,6 +329,22 @@ int main(void) {
         check(by1 > by0 && (by1 - by0) > BF_COM_BANDE_H * u - 0.5f &&
               (by1 - by0) < BF_COM_BANDE_H * u + 0.5f,
               "bandeau du commentateur a la hauteur partagee");
+    }
+
+    /* Options ouvertes : pas de surcouche du commentateur. */
+    {
+        static BfHudVert hud[180000];
+        int nv, i, nbande = 0;
+        BfView vo = v;
+        vo.options_open = 1;
+        nv = bf_linux_creatif_draw(&vo, 1280.0f, 800.0f, hud, 180000, 0);
+        for (i = 0; i < nv; i++) {
+            if (hud[i].u < 0.0f && hud[i].r < 0.10f && hud[i].g < 0.09f &&
+                hud[i].b < 0.07f && hud[i].a > 0.6f)
+                nbande++;
+        }
+        check(nv == 0, "options ouvertes : overlay creatif vide");
+        check(nbande == 0, "options ouvertes : pas de bandeau commentateur");
     }
 
     /* MILOU / TOURTE : easter egg (retour 2), joual reste eteint, une lettre = un feed. */

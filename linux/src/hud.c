@@ -489,8 +489,7 @@ static void hud_over(const BfView *v, float W, float H) {
     quad(oc.card.x, oc.card.y, oc.card.w, oc.card.h, panel[0], panel[1], panel[2], 0.96f);
     frame_rect(oc.card.x, oc.card.y, oc.card.w, oc.card.h, 3.0f, 0.72f, 0.52f, 0.38f, 1.0f);
     {
-        int depart = bf_linux_creatif_record_depart();
-        int bat = (depart > 0 && v->score > depart) ? 1 : 0;
+        int bat = bf_linux_creatif_record_battu(v->score);
         const char *titre = bf_over_titre(v->score, v->level, v->lines, v->best, bat);
         const char *sous = bf_over_sous_titre(v->score, v->level, v->lines, bat);
         if (!titre || !titre[0]) titre = bf_ui(BF_UI_OVER);
@@ -568,28 +567,6 @@ static void hud_dropdown(const BfView *v, float W, float H) {
     }
 }
 
-static char g_toast[192];
-static float g_toast_vie;
-
-void bf_linux_hud_toast(const char *text, float life_sec) {
-    if (!text || !text[0] || life_sec <= 0.0f) {
-        g_toast[0] = 0;
-        g_toast_vie = 0.0f;
-        return;
-    }
-    snprintf(g_toast, sizeof(g_toast), "%s", text);
-    g_toast_vie = life_sec;
-}
-
-void bf_linux_hud_toast_tick(float dt_sec) {
-    if (g_toast_vie <= 0.0f) return;
-    g_toast_vie -= dt_sec;
-    if (g_toast_vie <= 0.0f) {
-        g_toast_vie = 0.0f;
-        g_toast[0] = 0;
-    }
-}
-
 int bf_hud_build(const BfGame *g, const BfView *view, float W, float H,
                  BfHudVert *out, int cap) {
     float bg[3], panel[3], accent[3], text[3];
@@ -616,8 +593,6 @@ int bf_hud_build(const BfGame *g, const BfView *view, float W, float H,
 
     if (view->flash > 0.02f)
         quad(0, 0, W, H, 1.0f, 1.0f, 1.0f, view->flash > 1.0f ? 0.55f : view->flash * 0.55f);
-
-    /* Le toast visible passe par bf_linux_creatif_draw, comme Windows. */
 
     return g_nv;
 }

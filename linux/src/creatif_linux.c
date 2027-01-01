@@ -220,6 +220,7 @@ int bf_linux_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, 
     int n;
     char ligne[64];
     if (!g_ready || !view || !out) return nv;
+    if (view->options_open) return nv;
     u = bf_ui_unit(W, H);
     if (u < 0.7f) u = 0.7f;
     if (view->phase == BF_PHASE_TITLE) {
@@ -282,8 +283,8 @@ int bf_linux_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, 
         const char *texte = bf_com_texte(&g_com);
         if (texte && texte[0]) {
             quad(out, cap, &nv, 16.0f * u, BF_COM_BANDE_Y * u, W - 32.0f * u, BF_COM_BANDE_H * u,
-                 0.08f, 0.07f, 0.05f, 0.72f);
-            text(out, cap, &nv, 24.0f * u, 22.0f * u, 1.15f, texte, 1.0f, 0.92f, 0.55f, W - 48.0f * u, 0);
+                 0.08f, 0.07f, 0.05f, 0.82f);
+            text(out, cap, &nv, 26.0f * u, 26.0f * u, 1.15f, texte, 1.0f, 0.92f, 0.55f, W - 52.0f * u, 0);
         }
     }
     if (g_toast_vie > 0.0f && g_toast[0]) {

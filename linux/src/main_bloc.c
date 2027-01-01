@@ -153,7 +153,6 @@ int main(int argc, char **argv) {
         prev = now;
         if (dt < 0) dt = 0;
         if (dt > 0.05f) dt = 0.05f;
-        bf_linux_hud_toast_tick(dt);
         clicked = 0;
         secret_fired = 0;
         while (SDL_PollEvent(&e)) {
