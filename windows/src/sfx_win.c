@@ -61,9 +61,9 @@ static int try_load(SfxClip *clip, const char *path) {
 
 static int load_clip(SfxClip *clip, const char *id) {
     char dir[BF_WIN_PATH];
-    char path[BF_WIN_PATH];
+    char path[BF_WIN_PATH + 64];
     const char *roots[6];
-    int i;
+    int i, n;
     bf_win_exe_dir(dir, (int)sizeof(dir));
     roots[0] = dir;
     roots[1] = ".";
@@ -73,13 +73,13 @@ static int load_clip(SfxClip *clip, const char *id) {
     roots[5] = NULL;
     snprintf(clip->id, sizeof(clip->id), "%s", id);
     for (i = 0; roots[i]; i++) {
-        snprintf(path, sizeof(path), "%s/assets/audio/sfx/%s.wav", roots[i], id);
-        if (try_load(clip, path)) return 1;
-        snprintf(path, sizeof(path), "%s/sfx/%s.wav", roots[i], id);
-        if (try_load(clip, path)) return 1;
+        n = snprintf(path, sizeof(path), "%s/assets/audio/sfx/%s.wav", roots[i], id);
+        if (n > 0 && n < (int)sizeof(path) && try_load(clip, path)) return 1;
+        n = snprintf(path, sizeof(path), "%s/sfx/%s.wav", roots[i], id);
+        if (n > 0 && n < (int)sizeof(path) && try_load(clip, path)) return 1;
     }
-    snprintf(path, sizeof(path), "assets/audio/sfx/%s.wav", id);
-    if (try_load(clip, path)) return 1;
+    n = snprintf(path, sizeof(path), "assets/audio/sfx/%s.wav", id);
+    if (n > 0 && n < (int)sizeof(path) && try_load(clip, path)) return 1;
     return 0;
 }
 
