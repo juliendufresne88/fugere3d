@@ -216,60 +216,15 @@ int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, in
         int na = bf_ambiance_count();
         int si = ((int)(view->time_sec / 5.0f)) % (ns > 0 ? ns : 1);
         int ai = ((int)(view->time_sec / 7.0f)) % (na > 0 ? na : 1);
-        BfTitleChrome tc;
-        float frame = 16.0f * u;
-        float line_h = 22.0f * u;
-        float gap = 8.0f * u;
-        float block_h = line_h * 2.0f + gap;
-        float card_bottom, quit_bottom, safe_top;
-        float x = 12.0f * u, maxw = W - 24.0f * u;
-        float slogan_y, ambiance_y;
-        int center = 1;
-        bf_title_chrome(W, H, &tc);
-        card_bottom = tc.card.y + tc.card.h;
-        quit_bottom = tc.quit.y + tc.quit.h;
-        safe_top = card_bottom;
-        if (quit_bottom > safe_top) safe_top = quit_bottom;
-        safe_top += 10.0f * u;
-        /* Sous la carte seulement s'il reste la place des deux lignes et du cadre. */
-        if (H - frame - safe_top >= block_h) {
-            slogan_y = H - frame - line_h;
-            ambiance_y = slogan_y - gap - line_h;
-        } else {
-            /* La carte descend trop bas : les lignes passent dans la marge latérale,
-               hors du bouton QUITTER et au-dessus du cadre. */
-            float left_w = tc.card.x - 20.0f * u;
-            float right_x = tc.card.x + tc.card.w + 10.0f * u;
-            float right_w = W - right_x - 10.0f * u;
-            center = 0;
-            slogan_y = H - frame - line_h;
-            ambiance_y = slogan_y - gap - line_h;
-            if (left_w >= right_w && left_w > 80.0f * u) {
-                x = 10.0f * u;
-                maxw = left_w;
-            } else if (right_w > 80.0f * u) {
-                x = right_x;
-                maxw = right_w;
-            } else {
-                /* Fenêtre trop étroite : on garde le bas, sous QUITTER, sans toucher le cadre. */
-                center = 1;
-                x = 12.0f * u;
-                maxw = W - 24.0f * u;
-                if (ambiance_y < quit_bottom + 6.0f * u) {
-                    ambiance_y = quit_bottom + 6.0f * u;
-                    slogan_y = ambiance_y + gap + line_h;
-                }
-                if (slogan_y + line_h > H - frame) {
-                    slogan_y = H - frame - line_h;
-                    ambiance_y = slogan_y - gap - line_h;
-                }
-            }
-        }
+        BfRect bande;
+        /* Même bande que le Mac : au-dessus de MODE CHANTIER, centrée. */
+        bf_title_slogan_band(W, H, &bande);
+        quad(out, cap, &nv, bande.x, bande.y, bande.w, bande.h, 0.07f, 0.06f, 0.04f, 0.78f);
+        text(out, cap, &nv, bande.x, bande.y + BF_TITLE_SLOGAN_TEXT0 * u, 1.05f, bf_slogan(si),
+             0.96f, 0.90f, 0.62f, bande.w, 1);
         if (na > 0)
-            text(out, cap, &nv, x, ambiance_y, 0.9f, bf_ambiance(ai),
-                 0.78f, 0.82f, 0.70f, maxw, center);
-        text(out, cap, &nv, x, slogan_y, 1.05f, bf_slogan(si),
-             0.92f, 0.86f, 0.62f, maxw, center);
+            text(out, cap, &nv, bande.x, bande.y + BF_TITLE_SLOGAN_TEXT1 * u, 0.9f, bf_ambiance(ai),
+                 0.82f, 0.78f, 0.68f, bande.w, 1);
     }
     if (bf_com_vie(&g_com) > 0.0f) {
         const char *texte = bf_com_texte(&g_com);
@@ -285,7 +240,7 @@ int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, in
             toast_y = bf_toast_fin_y(u);
         /* Sur le titre, le pied de page occupe le bas : le toast remonte au-dessus. */
         else if (view->phase == BF_PHASE_TITLE && !bf_win_intro_active())
-            toast_y = H - 16.0f * u - 22.0f * u - 8.0f * u - 22.0f * u - 10.0f * u - 26.0f * u;
+            toast_y = bf_title_toast_y(W, H);
         quad(out, cap, &nv, bf_toast_fin_x(W, H), toast_y, bf_toast_fin_w(W, H), BF_TOAST_FIN_H * u, 0.42f, 0.12f, 0.08f, 0.82f);
         text(out, cap, &nv, bf_toast_fin_x(W, H) + 8.0f * u, toast_y + 6.0f * u, 1.1f, g_toast,
              1.0f, 0.95f, 0.88f, bf_toast_fin_w(W, H) - 16.0f * u, 1);

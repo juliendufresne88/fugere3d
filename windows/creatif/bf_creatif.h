@@ -7,6 +7,7 @@
 
 #include "bf_commentateur.h"
 #include "bf_succes.h"
+#include "blocfugeur.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -61,6 +62,27 @@ float bf_toast_fin_y(float u);
 float bf_toast_fin_x(float W, float H);
 float bf_toast_fin_w(float W, float H);
 int bf_toast_fin_sans_chevauchement(void);
+
+/* Pied du menu titre : bande slogan au-dessus de MODE CHANTIER et THÈME.
+   Mêmes cotes Mac / Windows / Linux. y croît vers le bas. */
+#define BF_TITLE_FOOTER_U_MIN 0.7f
+#define BF_TITLE_SLOGAN_H 44.0f
+#define BF_TITLE_SLOGAN_INSET_X 16.0f
+#define BF_TITLE_SLOGAN_TEXT0 6.0f
+#define BF_TITLE_SLOGAN_TEXT1 24.0f
+#define BF_TITLE_FOOTER_GAP 6.0f
+#define BF_TITLE_MODE_W 280.0f
+#define BF_TITLE_MODE_H 44.0f
+#define BF_TITLE_MODE_W_FRAC 0.42f
+#define BF_TITLE_THEME_W 300.0f
+#define BF_TITLE_THEME_H 40.0f
+#define BF_TITLE_THEME_W_FRAC 0.40f
+#define BF_TITLE_BTN_MARGIN 18.0f
+float bf_title_footer_u(float W, float H);
+void bf_title_mode_rect(float W, float H, BfRect *out);
+void bf_title_theme_rect(float W, float H, BfRect *out);
+void bf_title_slogan_band(float W, float H, BfRect *out);
+float bf_title_toast_y(float W, float H);
 
 #ifdef __cplusplus
 }

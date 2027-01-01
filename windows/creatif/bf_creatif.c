@@ -3,6 +3,14 @@
 
 #include <string.h>
 
+static void rect_zero(BfRect *out) {
+    if (!out) return;
+    out->x = 0.0f;
+    out->y = 0.0f;
+    out->w = 0.0f;
+    out->h = 0.0f;
+}
+
 static int letter_up(int letter) {
     if (letter >= 'a' && letter <= 'z') return letter - 32;
     return letter;
@@ -136,6 +144,71 @@ int bf_toast_fin_sans_chevauchement(void) {
     return BF_TOAST_FIN_Y >= BF_COM_BANDE_Y1 &&
            BF_TOAST_FIN_Y + BF_TOAST_FIN_H > BF_TOAST_FIN_Y &&
            BF_COM_BANDE_Y1 > BF_COM_BANDE_Y0;
+}
+
+float bf_title_footer_u(float W, float H) {
+    float u = bf_ui_unit(W, H);
+    if (u < BF_TITLE_FOOTER_U_MIN) u = BF_TITLE_FOOTER_U_MIN;
+    return u;
+}
+
+void bf_title_mode_rect(float W, float H, BfRect *out) {
+    float u, w, h;
+    if (!out) return;
+    rect_zero(out);
+    if (W < 32.0f || H < 32.0f) return;
+    u = bf_title_footer_u(W, H);
+    w = BF_TITLE_MODE_W * u;
+    if (w > W * BF_TITLE_MODE_W_FRAC) w = W * BF_TITLE_MODE_W_FRAC;
+    h = BF_TITLE_MODE_H * u;
+    out->w = w;
+    out->h = h;
+    out->x = W - w - BF_TITLE_BTN_MARGIN * u;
+    out->y = H - h - BF_TITLE_BTN_MARGIN * u;
+}
+
+void bf_title_theme_rect(float W, float H, BfRect *out) {
+    float u, w, h;
+    if (!out) return;
+    rect_zero(out);
+    if (W < 32.0f || H < 32.0f) return;
+    u = bf_title_footer_u(W, H);
+    w = BF_TITLE_THEME_W * u;
+    if (w > W * BF_TITLE_THEME_W_FRAC) w = W * BF_TITLE_THEME_W_FRAC;
+    h = BF_TITLE_THEME_H * u;
+    out->w = w;
+    out->h = h;
+    out->x = BF_TITLE_BTN_MARGIN * u;
+    out->y = H - h - BF_TITLE_BTN_MARGIN * u;
+}
+
+void bf_title_slogan_band(float W, float H, BfRect *out) {
+    BfRect mode, theme;
+    float u, footer_top, gap;
+    if (!out) return;
+    rect_zero(out);
+    if (W < 32.0f || H < 32.0f) return;
+    u = bf_title_footer_u(W, H);
+    bf_title_mode_rect(W, H, &mode);
+    bf_title_theme_rect(W, H, &theme);
+    footer_top = mode.y;
+    if (theme.y < footer_top) footer_top = theme.y;
+    gap = BF_TITLE_FOOTER_GAP * u;
+    out->x = BF_TITLE_SLOGAN_INSET_X * u;
+    out->w = W - 2.0f * BF_TITLE_SLOGAN_INSET_X * u;
+    if (out->w < 8.0f) out->w = 8.0f;
+    out->h = BF_TITLE_SLOGAN_H * u;
+    /* Au-dessus de MODE (et de THÈME) : la bande d'origine collait au bas et les recouvrait. */
+    out->y = footer_top - gap - out->h;
+    if (out->y < 8.0f * u) out->y = 8.0f * u;
+}
+
+float bf_title_toast_y(float W, float H) {
+    BfRect band;
+    float u;
+    bf_title_slogan_band(W, H, &band);
+    u = bf_title_footer_u(W, H);
+    return band.y - BF_TITLE_FOOTER_GAP * u - BF_TOAST_FIN_H * u;
 }
 
 const char *bf_joual_code_fugeur(void) { return "FUGERE"; }

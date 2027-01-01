@@ -141,13 +141,15 @@ final class CreatifPont {
         let slogan = String(cString: bf_slogan(Int32(Int(t / 5.0) % nSlogan)))
         let ambiance = String(cString: bf_ambiance(Int32(Int(t / 7.0) % nAmb)))
         guard !slogan.isEmpty else { return }
-        let bandeH = 44 * u
-        let bande = UIRect(x: 16 * u, y: hauteur - bandeH - 10 * u, w: largeur - 32 * u, h: bandeH)
+        var bandeC = BfRect()
+        bf_title_slogan_band(largeur, hauteur, &bandeC)
+        let bande = UIRect(x: bandeC.x, y: bandeC.y, w: bandeC.w, h: bandeC.h)
         ui.marks.append(.fill(bande, SIMD3<Float>(0.07, 0.06, 0.04), 0.78))
-        ui.marks.append(.text(largeur * 0.5, bande.y + 6 * u, fs(12, px), slogan,
+        /* x = bord gauche de la bande : PixelFont centre dans maxWidth à partir de x. */
+        ui.marks.append(.text(bande.x + 10 * u, bande.y + BF_TITLE_SLOGAN_TEXT0 * u, fs(12, px), slogan,
                               SIMD3<Float>(0.96, 0.90, 0.62), bande.w - 20 * u, true))
         if !ambiance.isEmpty {
-            ui.marks.append(.text(largeur * 0.5, bande.y + 24 * u, fs(10, px), ambiance,
+            ui.marks.append(.text(bande.x + 10 * u, bande.y + BF_TITLE_SLOGAN_TEXT1 * u, fs(10, px), ambiance,
                                   SIMD3<Float>(0.82, 0.78, 0.68), bande.w - 20 * u, true))
         }
     }
@@ -174,8 +176,16 @@ final class CreatifPont {
 
     private func dessinerToast(_ ui: inout InterfaceModel, largeur: Float, hauteur: Float, u: Float, px: Float, phase: Int32) {
         guard toastVie > 0, !toast.isEmpty else { return }
-        /* En fin de partie : y = 56u, sous le bandeau du commentateur (18u à 50u). */
-        let y = phase == BF_PHASE_OVER ? bf_toast_fin_y(u) : hauteur - 64 * u
+        /* En fin de partie : y = 56u, sous le bandeau du commentateur (18u à 50u).
+           Sur le titre, le toast reste au-dessus de la bande slogan. */
+        let y: Float
+        if phase == BF_PHASE_OVER {
+            y = bf_toast_fin_y(u)
+        } else if phase == BF_PHASE_TITLE {
+            y = bf_title_toast_y(largeur, hauteur)
+        } else {
+            y = hauteur - 64 * u
+        }
         let bande = UIRect(x: bf_toast_fin_x(largeur, hauteur), y: y, w: bf_toast_fin_w(largeur, hauteur), h: BF_TOAST_FIN_H * u)
         ui.marks.append(.fill(bande, SIMD3<Float>(0.42, 0.12, 0.08), 0.82))
         ui.marks.append(.text(bande.x + 8 * u, bande.y + 6 * u, fs(12, px), toast,

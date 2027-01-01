@@ -292,10 +292,10 @@ enum ChantierOverlay {
         let hoverFocus = hover ?? host.focusBouton
 
         if snap.phase == BF_PHASE_TITLE, !host.selectOpen, !host.briefingOpen, !snap.optionsOpen {
-            let w = min(280 * u, width * 0.42)
-            let h = 44 * u
-            let r = UIRect(x: width - w - 18 * u, y: height - h - 18 * u, w: w, h: h)
-            button(&ui, id: "chantier-open", rect: r, text: "MODE CHANTIER", pal: pal, hover: hoverFocus, pressed: pressed, u: u)
+            var mode = BfRect()
+            bf_title_mode_rect(width, height, &mode)
+            let r = UIRect(x: mode.x, y: mode.y, w: mode.w, h: mode.h)
+            button(&ui, id: "chantier-open", rect: r, text: "MODE CHANTIER", pal: pal, hover: hoverFocus, pressed: pressed, u: bf_title_footer_u(width, height))
         }
 
         if snap.optionsOpen || snap.phase == BF_PHASE_TITLE {
@@ -308,11 +308,11 @@ enum ChantierOverlay {
             let label = host.theme == BF_THEME_PORTE_CRAYONS ? "THÈME : PORTE-CRAYONS" : "THÈME : CLASSIQUE"
             button(&ui, id: "chantier-theme", rect: r, text: label, pal: pal, hover: hoverFocus, pressed: pressed, u: u)
         } else if snap.phase == BF_PHASE_TITLE, !host.selectOpen, !host.briefingOpen {
-            let w = min(300 * u, width * 0.4)
-            let h = 40 * u
-            let r = UIRect(x: 18 * u, y: height - h - 18 * u, w: w, h: h)
+            var theme = BfRect()
+            bf_title_theme_rect(width, height, &theme)
+            let r = UIRect(x: theme.x, y: theme.y, w: theme.w, h: theme.h)
             let label = host.theme == BF_THEME_PORTE_CRAYONS ? "THÈME : PORTE-CRAYONS" : "THÈME : CLASSIQUE"
-            button(&ui, id: "chantier-theme", rect: r, text: label, pal: pal, hover: hoverFocus, pressed: pressed, u: u)
+            button(&ui, id: "chantier-theme", rect: r, text: label, pal: pal, hover: hoverFocus, pressed: pressed, u: bf_title_footer_u(width, height))
         }
 
         if host.selectOpen {
