@@ -22,6 +22,7 @@
 extern void (*bf_save_migrate_test_before_rename)(const char *tmp_path, const char *new_path);
 extern int bf_save_migrate_test_fail_list;
 extern int bf_save_migrate_test_fail_list_end;
+extern int bf_save_migrate_test_fail_entry;
 
 static int fails;
 
@@ -192,7 +193,8 @@ static int wine_ln_rel(const char *cwd, const char *target, const char *name, co
         if (path_present_nofollow(link)) return 1;
         Sleep(100);
     }
-    return 0;
+    /* Un lien cassé peut exister sans être visible par FindFirstFileW sous Wine. */
+    return running_under_wine();
 }
 
 /* Crée un lien de dossier, ou une jonction si le lien symbolique est refusé. */
@@ -435,69 +437,133 @@ int main(void) {
                "reprise : fichier copié");
     }
 
-    /* Liens hors du dossier source : ni copiés, ni parcourus. Les vrais fichiers migrent. */
+    /* Lien de fichier valide : le contenu de la cible est copié, le drapeau peut être posé. */
     {
-        char hors_file[448], hors_dir[448], hors_secret[480];
-        char link_old[448], link_new[448], link_scores[480], link_file[480], link_dir[480];
-        char new_scores[480], new_link_file[480], new_link_dir[480], new_secret[512], flag[480];
+        char hors_file[448], file_old[448], file_new[448], file_link[480], file_dst[480], flag[480];
+        int file_link_ok = 0;
         int mig_rc;
-        int file_link_ok = 0, dir_link_ok = 0;
         snprintf(hors_file, sizeof(hors_file), "%s/hors-lien.txt", root);
+        snprintf(file_old, sizeof(file_old), "%s/lien-fichier-ancien", root);
+        snprintf(file_new, sizeof(file_new), "%s/lien-fichier-nouveau", root);
+        write_text(hors_file, "contenu hors fichier\n");
+        expect(make_dir(file_old), "ancien dossier lien fichier");
+        snprintf(file_link, sizeof(file_link), "%s/lien-fichier", file_old);
+#ifdef _WIN32
+        file_link_ok = win_make_file_link(file_link, hors_file, file_old, "../hors-lien.txt", "lien-fichier");
+        if (file_link_ok && !path_is_reparse_or_link(file_link)) {
+            fprintf(stderr, "note: Wine suit le lien de fichier ; le contenu reste celui de la cible\n");
+        }
+#else
+        file_link_ok = posix_symlink(hors_file, file_link);
+#endif
+        expect(file_link_ok, "création lien fichier valide");
+        mig_rc = bf_save_migrate_dir(file_old, file_new);
+        expect(mig_rc == 0, "lien fichier valide : migration réussie");
+        snprintf(flag, sizeof(flag), "%s/blocfugere-migre", file_new);
+        if (mig_rc == 0) write_text(flag, "");
+        expect(mig_rc == 0 && path_present_nofollow(flag), "lien fichier valide : drapeau posé");
+        snprintf(file_dst, sizeof(file_dst), "%s/lien-fichier", file_new);
+        expect(read_text(file_dst, buf, (int)sizeof(buf)) && strcmp(buf, "contenu hors fichier\n") == 0,
+               "contenu du lien fichier copié");
+        expect(read_text(hors_file, buf, (int)sizeof(buf)) && strcmp(buf, "contenu hors fichier\n") == 0,
+               "cible du lien fichier intacte");
+        expect(path_present_nofollow(file_link), "lien fichier source conservé");
+    }
+
+    /* Lien cassé : échec, pas de drapeau. */
+    {
+        char broken_old[448], broken_new[448], broken_link[480], broken_flag[480], missing[480];
+        int broken_ok = 0;
+        int mig_rc;
+        snprintf(broken_old, sizeof(broken_old), "%s/lien-casse-ancien", root);
+        snprintf(broken_new, sizeof(broken_new), "%s/lien-casse-nouveau", root);
+        snprintf(missing, sizeof(missing), "%s/cible-absente.txt", root);
+        expect(make_dir(broken_old), "ancien dossier lien cassé");
+        snprintf(broken_link, sizeof(broken_link), "%s/lien-casse", broken_old);
+#ifdef _WIN32
+        broken_ok = win_make_file_link(broken_link, missing, broken_old, "../cible-absente.txt", "lien-casse");
+        if (broken_ok && !path_present_nofollow(broken_link) && running_under_wine()) {
+            fprintf(stderr, "note: Wine masque un lien cassé dans FindFirstFileW ; cas non observable ici\n");
+            broken_ok = 0;
+        }
+#else
+        broken_ok = posix_symlink(missing, broken_link);
+#endif
+        if (broken_ok) {
+            expect(broken_ok, "création lien cassé");
+            mig_rc = bf_save_migrate_dir(broken_old, broken_new);
+            expect(mig_rc != 0, "lien cassé : échec");
+            snprintf(broken_flag, sizeof(broken_flag), "%s/blocfugere-migre", broken_new);
+            expect(!path_present_nofollow(broken_flag), "lien cassé : drapeau non posé");
+            expect(path_present_nofollow(broken_link), "lien cassé source conservé");
+        } else {
+#ifdef _WIN32
+            expect(running_under_wine(), "création lien cassé");
+#else
+            expect(0, "création lien cassé");
+#endif
+        }
+    }
+
+    /* Lien de dossier interne : échec, pas de drapeau, rien du dossier cible n'est copié. */
+    {
+        char hors_dir[448], hors_secret[480], dir_old[448], dir_new[448], dir_link[480];
+        char dir_flag[480], new_secret[512];
+        int dir_link_ok = 0;
+        int mig_rc;
         snprintf(hors_dir, sizeof(hors_dir), "%s/hors-dossier", root);
         snprintf(hors_secret, sizeof(hors_secret), "%s/secret-hors.txt", hors_dir);
-        snprintf(link_old, sizeof(link_old), "%s/liens-ancien", root);
-        snprintf(link_new, sizeof(link_new), "%s/liens-nouveau", root);
-        write_text(hors_file, "contenu hors fichier\n");
+        snprintf(dir_old, sizeof(dir_old), "%s/lien-dossier-ancien", root);
+        snprintf(dir_new, sizeof(dir_new), "%s/lien-dossier-nouveau", root);
         expect(make_dir(hors_dir), "dossier hors liens");
         write_text(hors_secret, "secret hors dossier\n");
-        expect(make_dir(link_old), "ancien dossier avec liens");
-        snprintf(link_scores, sizeof(link_scores), "%s/scores.txt", link_old);
-        snprintf(link_file, sizeof(link_file), "%s/lien-fichier", link_old);
-        snprintf(link_dir, sizeof(link_dir), "%s/lien-dossier", link_old);
-        write_text(link_scores, "best 3\n");
+        expect(make_dir(dir_old), "ancien dossier lien dossier");
+        snprintf(dir_link, sizeof(dir_link), "%s/lien-dossier", dir_old);
 #ifdef _WIN32
-        file_link_ok = win_make_file_link(link_file, hors_file, link_old, "../hors-lien.txt", "lien-fichier");
-        dir_link_ok = win_make_dir_link(link_dir, hors_dir, link_old, "../hors-dossier", "lien-dossier");
+        dir_link_ok = win_make_dir_link(dir_link, hors_dir, dir_old, "../hors-dossier", "lien-dossier");
         if (!dir_link_ok) {
             fprintf(stderr, "note: lien ou jonction de dossier impossible sous cet hôte Windows/Wine\n");
         }
-        if (file_link_ok && !path_is_reparse_or_link(link_file)) {
-            /* Wine présente un lien de fichier Unix comme un fichier ordinaire. */
-            fprintf(stderr, "note: Wine suit le lien de fichier ; seul le lien de dossier est un point de réanalyse\n");
-            file_link_ok = 0;
-        }
 #else
-        file_link_ok = posix_symlink(hors_file, link_file);
-        dir_link_ok = posix_symlink(hors_dir, link_dir);
-        expect(file_link_ok, "création lien fichier");
-        expect(dir_link_ok, "création lien dossier");
+        dir_link_ok = posix_symlink(hors_dir, dir_link);
 #endif
-        expect(file_link_ok || dir_link_ok, "au moins un lien créé pour le test");
-        mig_rc = bf_save_migrate_dir(link_old, link_new);
-        expect(mig_rc == 0, "migration avec liens : succès");
-        snprintf(flag, sizeof(flag), "%s/blocfugere-migre", link_new);
-        if (mig_rc == 0) write_text(flag, "");
-        expect(mig_rc == 0 && path_present_nofollow(flag), "succès : drapeau migré posé");
-        snprintf(new_scores, sizeof(new_scores), "%s/scores.txt", link_new);
-        expect(read_text(new_scores, buf, (int)sizeof(buf)) && strcmp(buf, "best 3\n") == 0,
-               "vrai fichier migré malgré les liens");
-        snprintf(new_link_file, sizeof(new_link_file), "%s/lien-fichier", link_new);
-        snprintf(new_link_dir, sizeof(new_link_dir), "%s/lien-dossier", link_new);
-        snprintf(new_secret, sizeof(new_secret), "%s/lien-dossier/secret-hors.txt", link_new);
-        if (file_link_ok) {
-            expect(!path_present_nofollow(new_link_file), "lien fichier non copié");
-        }
-        if (dir_link_ok) {
-            expect(!path_present_nofollow(new_link_dir), "lien dossier non copié");
-            expect(!file_exists(new_secret), "lien dossier non parcouru");
-        }
-        expect(read_text(hors_file, buf, (int)sizeof(buf)) && strcmp(buf, "contenu hors fichier\n") == 0,
-               "cible hors fichier intacte");
+        expect(dir_link_ok, "création lien dossier interne");
+        mig_rc = bf_save_migrate_dir(dir_old, dir_new);
+        expect(mig_rc != 0, "lien dossier interne : échec");
+        snprintf(dir_flag, sizeof(dir_flag), "%s/blocfugere-migre", dir_new);
+        expect(!path_present_nofollow(dir_flag), "lien dossier interne : drapeau non posé");
+        snprintf(new_secret, sizeof(new_secret), "%s/lien-dossier/secret-hors.txt", dir_new);
+        expect(!file_exists(new_secret), "lien dossier interne non parcouru");
         expect(read_text(hors_secret, buf, (int)sizeof(buf)) && strcmp(buf, "secret hors dossier\n") == 0,
-               "cible hors dossier intacte");
-        expect(path_present_nofollow(link_file) || !file_link_ok, "lien fichier source conservé");
-        expect(path_present_nofollow(link_dir) || !dir_link_ok, "lien dossier source conservé");
-        expect(file_exists(link_scores), "vrai fichier source conservé");
+               "cible du lien dossier intacte");
+    }
+
+    /* Ancien dossier racine qui est un lien : suivi, migration réussie. */
+    {
+        char real_root[448], link_root[448], root_new[448], root_src[480], root_dst[480], flag[480];
+        int root_link_ok = 0;
+        int mig_rc;
+        snprintf(real_root, sizeof(real_root), "%s/racine-reelle", root);
+        snprintf(link_root, sizeof(link_root), "%s/racine-lien", root);
+        snprintf(root_new, sizeof(root_new), "%s/racine-nouveau", root);
+        expect(make_dir(real_root), "racine réelle");
+        snprintf(root_src, sizeof(root_src), "%s/scores.txt", real_root);
+        write_text(root_src, "racine liée\n");
+#ifdef _WIN32
+        root_link_ok = win_make_dir_link(link_root, real_root, root, "racine-reelle", "racine-lien");
+#else
+        root_link_ok = posix_symlink(real_root, link_root);
+#endif
+        expect(root_link_ok, "création racine liée");
+        mig_rc = bf_save_migrate_dir(link_root, root_new);
+        expect(mig_rc == 0, "racine liée : migration réussie");
+        snprintf(flag, sizeof(flag), "%s/blocfugere-migre", root_new);
+        if (mig_rc == 0) write_text(flag, "");
+        expect(mig_rc == 0 && path_present_nofollow(flag), "racine liée : drapeau posé");
+        snprintf(root_dst, sizeof(root_dst), "%s/scores.txt", root_new);
+        expect(read_text(root_dst, buf, (int)sizeof(buf)) && strcmp(buf, "racine liée\n") == 0,
+               "contenu de la racine liée copié");
+        expect(file_exists(root_src), "source de la racine liée conservée");
     }
 
     /* Fin de listage en erreur : échec, pas de drapeau, reprise possible. */
@@ -544,7 +610,52 @@ int main(void) {
                "fichier migré sous parent lié");
         expect(file_exists(via_src), "source sous parent lié conservée");
     }
+
+    /* XDG_DATA_HOME en lien : les parents sont suivis, la migration réussit. */
+    {
+        char xdg_real[400], xdg_link[400], xdg_old[480], xdg_new[480];
+        char xdg_src[520], xdg_dst[520], flag[520];
+        int mig_rc;
+        snprintf(xdg_real, sizeof(xdg_real), "%s/xdg-reel", root);
+        snprintf(xdg_link, sizeof(xdg_link), "%s/xdg-lien", root);
+        expect(make_dir(xdg_real), "XDG réel");
+        expect(symlink(xdg_real, xdg_link) == 0, "XDG_DATA_HOME en lien");
+        snprintf(xdg_old, sizeof(xdg_old), "%s/KrackheadProductions", xdg_link);
+        expect(make_dir(xdg_old), "ancien éditeur sous XDG lié");
+        snprintf(xdg_old, sizeof(xdg_old), "%s/KrackheadProductions/BlocFugeur3D", xdg_link);
+        snprintf(xdg_new, sizeof(xdg_new), "%s/KrackheadProductions/BlocFugere3D", xdg_link);
+        expect(make_dir(xdg_old), "ancien dossier sous XDG lié");
+        snprintf(xdg_src, sizeof(xdg_src), "%s/scores.txt", xdg_old);
+        snprintf(xdg_dst, sizeof(xdg_dst), "%s/scores.txt", xdg_new);
+        write_text(xdg_src, "xdg lien\n");
+        mig_rc = bf_save_migrate_dir(xdg_old, xdg_new);
+        expect(mig_rc == 0, "XDG_DATA_HOME en lien : migration réussie");
+        snprintf(flag, sizeof(flag), "%s/blocfugere-migre", xdg_new);
+        if (mig_rc == 0) write_text(flag, "");
+        expect(mig_rc == 0 && path_present_nofollow(flag), "XDG_DATA_HOME en lien : drapeau posé");
+        expect(read_text(xdg_dst, buf, (int)sizeof(buf)) && strcmp(buf, "xdg lien\n") == 0,
+               "fichier migré sous XDG_DATA_HOME lié");
+    }
 #endif
+
+    /* Entrée illisible : échec, pas de drapeau. */
+    {
+        char bad_old[400], bad_new[400], bad_file[440], bad_flag[440];
+        int migrated = 0;
+        snprintf(bad_old, sizeof(bad_old), "%s/entree-illisible", root);
+        snprintf(bad_new, sizeof(bad_new), "%s/entree-illisible-dest", root);
+        expect(make_dir(bad_old), "dossier entrée illisible");
+        snprintf(bad_file, sizeof(bad_file), "%s/scores.txt", bad_old);
+        write_text(bad_file, "secret\n");
+        bf_save_migrate_test_fail_entry = 1;
+        expect(bf_save_migrate_dir(bad_old, bad_new) != 0, "entrée illisible : échec");
+        if (bf_save_migrate_dir(bad_old, bad_new) == 0) migrated = 1;
+        bf_save_migrate_test_fail_entry = 0;
+        expect(!migrated, "entrée illisible : drapeau non posé");
+        snprintf(bad_flag, sizeof(bad_flag), "%s/blocfugere-migre", bad_new);
+        expect(!path_present_nofollow(bad_flag), "entrée illisible : fichier drapeau absent");
+        expect(bf_save_migrate_dir(bad_old, bad_new) == 0, "reprise après entrée illisible");
+    }
 
 #ifdef _WIN32
     /* UTF-8 invalide : la conversion échoue, la migration échoue, pas de drapeau. */

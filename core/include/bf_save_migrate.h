@@ -1,8 +1,10 @@
 /*
  * Migration des sauvegardes après un changement de nom de dossier.
  * Copie, n'écrase jamais un fichier déjà présent à destination,
- * et ne supprime jamais la source. Les liens et jonctions ne sont
- * ni suivis, ni copiés, ni parcourus.
+ * et ne supprime jamais la source. La racine et ses parents sont
+ * résolus en suivant les liens. Un lien interne vers un fichier
+ * ordinaire est copié par son contenu. Un lien cassé, un lien de
+ * dossier ou une jonction interne fait échouer la migration.
  */
 #ifndef BF_SAVE_MIGRATE_H
 #define BF_SAVE_MIGRATE_H
