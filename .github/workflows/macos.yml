@@ -68,3 +68,8 @@ jobs:
             tests-audio-policy/main.swift \
             -o /tmp/audio-policy-build/audio-policy-tests
           /tmp/audio-policy-build/audio-policy-tests
+
+      - name: Test identifiant Pong embarqué
+        run: |
+          set -euo pipefail
+          bash tests-reembarquer/test_bundle_id.sh
