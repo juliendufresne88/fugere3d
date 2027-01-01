@@ -51,10 +51,10 @@ int main(void) {
     n = bf_menu_fall(5.0f, 1280.0f, 800.0f, 1.0f, 80.0f, tiny, 8);
     CHECK(n == 8);
     CHECK(bf_quads_perdus() > 0);
-    bf_title_art_perdus_reset();
+    bf_logo_art_perdus_reset();
     n = bf_title_art(3.0f, tiny_art, 4);
     CHECK(n == 4);
-    CHECK(bf_title_art_perdus() > 0);
+    CHECK(bf_logo_art_perdus() > 0);
 
     for (r = 0; r < 5; r++) {
         float W = res[r][0], H = res[r][1];
@@ -71,7 +71,7 @@ int main(void) {
             assert(bf_quads_perdus() == 0);
             for (i = 0; i < n; i++)
                 if (!finite_quad(&q[i])) bad++;
-            bf_title_art_perdus_reset();
+            bf_logo_art_perdus_reset();
             nfull = bf_title_art(t, full, 20000);
             n = bf_title_art(t, art, BF_TITLE_ART_MAX);
             if (n > peak_art) peak_art = n;
@@ -79,8 +79,8 @@ int main(void) {
             CHECK(n == nfull);
             CHECK(n < BF_TITLE_ART_MAX);
             CHECK(nfull < 20000);
-            CHECK(bf_title_art_perdus() == 0);
-            assert(bf_title_art_perdus() == 0);
+            CHECK(bf_logo_art_perdus() == 0);
+            assert(bf_logo_art_perdus() == 0);
         }
     }
     CHECK(bad == 0);

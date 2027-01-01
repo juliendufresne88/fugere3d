@@ -821,7 +821,7 @@ final class MetalRenderer {
         texts.removeAll(keepingCapacity: true)
         MetalRenderer.resetUiSommetsPerdus()
         bf_quads_perdus_reset()
-        bf_title_art_perdus_reset()
+        bf_logo_art_perdus_reset()
         titleLogoRect = nil
         for mark in ui.marks {
             if case let .titleArt(r, tm) = mark {
@@ -960,7 +960,7 @@ final class MetalRenderer {
         #if DEBUG
         assert(MetalRenderer.uiSommetsPerdus == 0)
         assert(bf_quads_perdus() == 0)
-        assert(bf_title_art_perdus() == 0)
+        assert(bf_logo_art_perdus() == 0)
         #endif
             texts.withUnsafeBytes { raw in
                 memcpy(uiVerts.contents().advanced(by: off), raw.baseAddress!, MemoryLayout<UIVertex>.stride * count)

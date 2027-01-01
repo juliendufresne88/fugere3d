@@ -30,8 +30,8 @@ typedef struct Art {
 
 static int g_title_art_perdus;
 
-int bf_title_art_perdus(void) { return g_title_art_perdus; }
-void bf_title_art_perdus_reset(void) { g_title_art_perdus = 0; }
+int bf_logo_art_perdus(void) { return g_title_art_perdus; }
+void bf_logo_art_perdus_reset(void) { g_title_art_perdus = 0; }
 
 static float clamp01(float x) { return x < 0.0f ? 0.0f : (x > 1.0f ? 1.0f : x); }
 
