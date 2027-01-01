@@ -166,7 +166,7 @@ final class CreatifPont {
         guard bf_com_vie(&commentateur) > 0 else { return }
         let texte = String(cString: bf_com_texte(&commentateur))
         guard !texte.isEmpty else { return }
-        let bande = UIRect(x: 16 * u, y: 18 * u, w: largeur - 32 * u, h: 32 * u)
+        let bande = UIRect(x: 16 * u, y: BF_COM_BANDE_Y * u, w: largeur - 32 * u, h: BF_COM_BANDE_H * u)
         ui.marks.append(.fill(bande, SIMD3<Float>(0.08, 0.07, 0.05), 0.82))
         ui.marks.append(.text(bande.x + 10 * u, bande.y + 8 * u, fs(13, px), texte,
                               SIMD3<Float>(1.0, 0.92, 0.55), bande.w - 20 * u, false))
@@ -174,9 +174,9 @@ final class CreatifPont {
 
     private func dessinerToast(_ ui: inout InterfaceModel, largeur: Float, hauteur: Float, u: Float, px: Float, phase: Int32) {
         guard toastVie > 0, !toast.isEmpty else { return }
-        /* En fin de partie, le bas porte la réplique d'Hélène. */
-        let y = phase == BF_PHASE_OVER ? 16 * u : hauteur - 64 * u
-        let bande = UIRect(x: largeur * 0.18, y: y, w: largeur * 0.64, h: 26 * u)
+        /* En fin de partie : y = 56u, sous le bandeau du commentateur (18u à 50u). */
+        let y = phase == BF_PHASE_OVER ? bf_toast_fin_y(u) : hauteur - 64 * u
+        let bande = UIRect(x: bf_toast_fin_x(largeur), y: y, w: bf_toast_fin_w(largeur), h: BF_TOAST_FIN_H * u)
         ui.marks.append(.fill(bande, SIMD3<Float>(0.42, 0.12, 0.08), 0.82))
         ui.marks.append(.text(bande.x + 8 * u, bande.y + 6 * u, fs(12, px), toast,
                               SIMD3<Float>(1, 0.95, 0.88), bande.w - 16 * u, true))

@@ -148,6 +148,10 @@ static void test_commentateur(void) {
     CHECK(!contains(bf_com_ligne(BF_COM_LIGNE1, 0, 0), "surement"));
     CHECK(contains(bf_com_ligne(BF_COM_LIGNE1, 1, 2), "Envoye donc"));
     CHECK(!contains(bf_com_ligne(BF_COM_LIGNE1, 1, 2), "Envoyé donc"));
+    CHECK(contains(bf_com_ligne(BF_COM_LIGNE2, 1, 3), "Envoye,"));
+    CHECK(!contains(bf_com_ligne(BF_COM_LIGNE2, 1, 3), "Envoyé"));
+    CHECK(contains(bf_com_ligne(BF_COM_QUADRUPLE, 1, 0), "ENVOYE DONC"));
+    CHECK(!contains(bf_com_ligne(BF_COM_QUADRUPLE, 1, 0), "ENVOYÉ"));
 
     bf_com_session(&c, 1000);
     CHECK(bf_com_event(&c, BF_EVT_CLEAR, 1, 40, 1000, 0, 1) == 1);
@@ -192,7 +196,16 @@ static void test_commentateur(void) {
     CHECK(bf_com_kind(&c) == BF_COM_RECORD);
 
     CHECK(bf_com_event(&c, BF_EVT_GAMEOVER, 140, 140, 140, 2, 8) == 1);
+    CHECK(bf_com_kind(&c) == BF_COM_RECORD);
+    CHECK(contains(bf_com_texte(&c), "Record") || contains(bf_com_texte(&c), "record") ||
+          contains(bf_com_texte(&c), "RECORD"));
+
+    bf_com_session(&c, 200);
+    CHECK(bf_com_event(&c, BF_EVT_GAMEOVER, 105, 105, 200, 1, 4) == 1);
     CHECK(bf_com_kind(&c) == BF_COM_FIN);
+    CHECK(contains(bf_com_texte(&c), "Partie finie") || contains(bf_com_texte(&c), "Fin de chantier") ||
+          contains(bf_com_texte(&c), "pile a gagné") || contains(bf_com_texte(&c), "terminé") ||
+          contains(bf_com_texte(&c), "Défaite"));
     heard_fin = 1;
 
     bf_com_set_joual(&c, 1);
@@ -619,6 +632,21 @@ static void test_pause_record(void) {
     bf_game_destroy(g);
 }
 
+static void test_toast_fin(void) {
+    /* Les sommets réellement dessinés sont vérifiés par linux/src/test_toast.c.
+       Linux, dans cette branche, ne dessine pas le bandeau du commentateur :
+       la zone 18u..50u reste réservée pour Mac et Windows, qui le dessinent. */
+    CHECK(bf_toast_fin_sans_chevauchement() == 1);
+    CHECK(BF_COM_BANDE_Y == 18.0f);
+    CHECK(BF_COM_BANDE_H == 32.0f);
+    CHECK(BF_TOAST_FIN_Y == 56.0f);
+    CHECK(BF_TOAST_FIN_H == 26.0f);
+    CHECK(BF_TOAST_FIN_X_FRAC == 0.18f);
+    CHECK(BF_TOAST_FIN_W_FRAC == 0.64f);
+    CHECK(bf_toast_fin_y(1.0f) == 56.0f);
+    CHECK(bf_toast_fin_y(0.5f) == 56.0f * 0.7f);
+}
+
 int main(void) {
     test_bios_et_textes();
     test_commentateur();
@@ -627,6 +655,7 @@ int main(void) {
     test_coeur_reel();
     test_succes_partie();
     test_pause_record();
+    test_toast_fin();
     printf("%d checks creatif ok, %d echecs\n", oks, fails);
     return fails ? 1 : 0;
 }

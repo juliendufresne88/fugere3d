@@ -45,7 +45,7 @@ final class FileMusicPlayer {
         let fm = FileManager.default
         let base = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? fm.homeDirectoryForCurrentUser
-        let dir = base.appendingPathComponent("BlocFugeur3D", isDirectory: true)
+        let dir = base.appendingPathComponent("Bloc-Fugere3D", isDirectory: true)
             .appendingPathComponent("logs", isDirectory: true)
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir

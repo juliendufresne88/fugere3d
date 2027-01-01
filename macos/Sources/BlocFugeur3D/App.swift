@@ -293,16 +293,9 @@ final class GameView: MTKView {
     }
 
     func bfOptionsPath() -> String {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
-        let dir = base.appendingPathComponent("Bloc-Fugeur3D-complet", isDirectory: true)
-        if !FileManager.default.fileExists(atPath: dir.path) {
-            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            let src = base.appendingPathComponent("Bloc-Fugeur3D", isDirectory: true)
-            for f in ["options.txt", "scores.txt"] {
-                try? FileManager.default.copyItem(at: src.appendingPathComponent(f), to: dir.appendingPathComponent(f))
-            }
-        }
+        BlocFugereSaveMigrate.run()
+        let dir = BlocFugereSaveMigrate.newSupportDir()
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("options.txt").path
     }
 
@@ -1596,7 +1589,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
             backing: .buffered,
             defer: false
         )
-        window.title = stagingCapture ? "Bloc Fugère 3D Staging" : "Bloc Fugère 3D - Gilligan"
+        window.title = stagingCapture ? "Bloc Fugère 3D Staging" : "Bloc Fugère 3D - Tetris Gilligan"
         window.contentView = view
         window.minSize = NSSize(width: 960, height: 640)
         window.collectionBehavior = stagingCapture ? [.ignoresCycle, .stationary, .transient] : [.canJoinAllSpaces, .fullScreenNone]
@@ -1628,7 +1621,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
             }
             installLanceurObserver()
             let startMode = ProcessInfo.processInfo.environment["TG_START"]?.lowercased()
-            if startMode == "guiliam" || startMode == "gilligan" {
+            if startMode == "gilligan" {
                 /* Entrée directe dans Tetris Gilligan, sans simuler 6 appuis M :
                    la simulation peut être cassée par un clic (ex. VOIX) et ouvrir Pong 3D à la place, ce qui saute l'intro. */
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
@@ -1646,7 +1639,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { [weak self] in
                     self?.playCinematicThenStart()
                 }
-            } else if startMode != "guiliam", startMode != "gilligan",
+            } else if startMode != "gilligan",
                       (env["TG_AUTOTEST"] ?? "").isEmpty,
                       env["BF_SKIP_INTRO"] != "1" {
                 DispatchQueue.main.async { [weak self] in
@@ -1967,15 +1960,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
 }
 
 @main
-enum BlocFugeurMain {
+enum BlocFugereMain {
     static func main() {
         MainActor.assumeIsolated {
-            BlocFugeurMain.start()
+            BlocFugereMain.start()
         }
     }
 
     @MainActor
     static func start() {
+        BlocFugereSaveMigrate.run()
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate

@@ -378,7 +378,7 @@ public enum TgOptionsStore {
     /// Chemin proposé après intégration (le prototype de test ne l'utilise pas).
     public static func urlReelPropose() -> URL {
         FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/Bloc-Fugeur3D-Gilligan/\(nomFichier)")
+            .appendingPathComponent("Library/Application Support/Bloc-Fugere3D/\(nomFichier)")
     }
 
     public static func load(from url: URL) throws -> TgOptions {

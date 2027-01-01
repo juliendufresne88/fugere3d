@@ -43,11 +43,11 @@ verifie(proche(GilliganEntry.volume(from: 0.2), 0.2), "entrée Gilligan : pas de
 verifie(GilliganEntry.volume(from: 2) == 1, "entrée Gilligan : clamp haut")
 
 verifie(HostLaunchRequest(mode: "gilligan") == .gilligan, "lanceur gilligan")
-verifie(HostLaunchRequest(mode: " guiliam ") == .gilligan, "lanceur guiliam")
+verifie(HostLaunchRequest(mode: " guiliam ") == nil, "alias guiliam refusé")
 verifie(HostLaunchRequest(mode: "pong") == .pong, "lanceur pong")
 verifie(HostLaunchRequest(mode: "jeu") == .jeu, "lanceur jeu")
 verifie(HostLaunchRequest(mode: "musique") == nil, "mode inconnu ignoré")
-verifie(HostLaunchRequest.notificationName == "ca.blocfugeur.jeu.mode", "nom de notification stable")
+verifie(HostLaunchRequest.notificationName == "ca.krackhead.blocfugere3d.mode", "nom de notification stable")
 
 if echecs == 0 {
     print("OK \(verifs) vérifications")

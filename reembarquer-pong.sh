@@ -25,7 +25,7 @@ if [ -e "$DST" ]; then mv "$DST" "$DIR/.precedents/Pong 3D-$(date +%Y%m%d-%H%M%S
 cp -R "$SRC" "$DST"
 P="$DST/Contents/Info.plist"
 if command -v /usr/libexec/PlistBuddy >/dev/null 2>&1; then
-    /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.crackheads.pong3d.embedded" -c "Set :CFBundleName Pong 3D" -c "Set :CFBundleDisplayName Pong 3D" "$P"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier ca.krackhead.pong3d.embedded" -c "Set :CFBundleName Pong 3D" -c "Set :CFBundleDisplayName Pong 3D" "$P"
 fi
 if command -v codesign >/dev/null 2>&1; then
     codesign --force --sign - "$DST" 2>&1 | tail -1

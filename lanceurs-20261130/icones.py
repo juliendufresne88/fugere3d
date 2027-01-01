@@ -167,5 +167,5 @@ def pong():
 if __name__ == "__main__":
     import sys, os
     out = sys.argv[1]
-    for name, fn in (("blocfugeur", bloc), ("gilligan", gilligan), ("pong", pong)):
+    for name, fn in (("blocfugere", bloc), ("gilligan", gilligan), ("pong", pong)):
         fn().save(os.path.join(out, f"icone-{name}-1024.png"))

@@ -9,7 +9,7 @@ enum MacPleinEcran {
     static let retour: UInt16 = 36
     static let pavéEntrée: UInt16 = 76
     static let toucheF: UInt16 = 3
-    static let cléAligné = "blocfugeur.pleinEcranAligne"
+    static let cléAligné = "blocfugere.pleinEcranAligne"
 
     /// `true` si l'événement doit basculer le plein écran, comme F11 / Alt+Entrée sous Windows.
     /// Ctrl+Cmd+F est l'équivalent Mac courant ; il n'existait pas encore ici.
