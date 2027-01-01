@@ -1,5 +1,6 @@
 Copie figée (30 nov 2026, 13 h) de la WIP Pong 3D avec raquettes texturées (ProcTextures/Rackets), source : ~/Pong3D.
-Identifiant changé en com.crackheads.pong3d.embedded, nom « Pong 3D », re-signée ad hoc. Copiée par build-complet.sh
+Identifiant changé en ca.krackhead.pong3d.embedded, nom « Pong 3D », re-signée ad hoc. Copiée par build-complet.sh
+L'ancien identifiant com.crackheads.pong3d.embedded n'est plus écrit ; les préférences Pong déjà sauvées sous l'ancien nom d'éditeur sont recopiées au lancement du client Linux.
 dans Bloc Fugère 3D.app/Contents/Resources/Pong3D/. Lancée par 5 clics souris consécutifs sur VOIX (PongSecret.swift).
 
 Mise à jour 1er déc 2026, 01 h 52 : réembarqué la WIP Pong 3D du 1er déc 01 h 48 (Tournoi des nations dans le menu, foule/pays, feux d artifice corrigés, 575864 tests verts). Ancienne copie dans .precedents/.

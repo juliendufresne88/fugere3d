@@ -4,7 +4,10 @@ cd ~/TetrisGilligan || exit 1
 LOG="$HOME/TetrisGilligan/contrib/feuilles/logs/rebuild-relance-$(date +%H%M%S).log"
 exec > >(tee "$LOG") 2>&1
 echo "== 1. Fermeture propre de l'app (PID 60961)"
-osascript -e 'tell application id "ca.blocfugeur.jeu.gilligan" to quit'
+# Transition : ancien bundle Gilligan et nouveau ca.krackhead.tetrisgilligan.
+for gid in ca.krackhead.tetrisgilligan ca.blocfugeur.jeu.gilligan; do
+    osascript -e "tell application id \"$gid\" to quit" >/dev/null 2>&1 || true
+done
 for i in $(seq 1 40); do ps -p 60961 >/dev/null || break; sleep 0.25; done
 ps -p 60961 >/dev/null && { echo "PID 60961 TOUJOURS LÀ — arrêt, pas de build"; exit 1; } || echo "PID 60961 parti"
 echo "== 2. ./build-gilligan.sh"

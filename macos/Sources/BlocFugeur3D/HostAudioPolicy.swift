@@ -53,11 +53,11 @@ enum HostLaunchRequest: Equatable {
     case pong
     case jeu
 
-    static let notificationName = "ca.blocfugeur.jeu.mode"
+    static let notificationName = "ca.krackhead.blocfugere3d.mode"
 
     init?(mode: String) {
         switch mode.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
-        case "gilligan", "guiliam": self = .gilligan
+        case "gilligan": self = .gilligan
         case "pong": self = .pong
         case "jeu": self = .jeu
         default: return nil

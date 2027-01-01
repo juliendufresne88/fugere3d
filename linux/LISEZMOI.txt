@@ -43,7 +43,14 @@ Les binaires vont dans ~/.local/share/krackhead-productions/bin/
 Les polices Liberation Sans sont copiées à côté des binaires.
 
 Lancer sans installer :
-  linux/build/bloc-fugeur-3d
+  linux/build/bloc-fugere-3d
+
+Sauvegardes : ~/.local/share/KrackheadProductions/BlocFugere3D
+(ou $XDG_DATA_HOME/KrackheadProductions/BlocFugere3D).
+Au premier lancement, les anciens dossiers (BlocFugeur3D, CrackheadProductions,
+~/.local/share/bloc-fugeur*, ~/.config/...) sont copiés s'ils existent.
+Les fichiers déjà présents dans le nouveau dossier ne sont pas écrasés,
+et l'ancien dossier n'est pas supprimé.
   linux/build/pong-3d
   linux/build/nibbles-3d
   linux/build/tetris-gilligan

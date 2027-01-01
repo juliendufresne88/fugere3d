@@ -1,7 +1,7 @@
 #ifndef BF_WIN_PATHS_H
 #define BF_WIN_PATHS_H
 
-/* Dossier de BlocFugeur3D.exe, sans slash final. */
+/* Dossier de BlocFugere3D.exe, sans slash final. */
 int bf_win_exe_dir(char *out, int cap);
 
 /* Concatène a\\b dans out. 1 = ok. */
