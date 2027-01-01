@@ -20,11 +20,18 @@ static char g_suc_path[1024];
 static int g_phase = -1;
 static int g_record0;
 static int g_ready;
+static int g_sommets_perdus;
+
+int bf_win_creatif_sommets_perdus(void) { return g_sommets_perdus; }
+void bf_win_creatif_sommets_perdus_reset(void) { g_sommets_perdus = 0; }
 
 static void emit(BfHudVert *out, int cap, int *nv, float x, float y, float u, float v,
                  float r, float g, float b, float a) {
     BfHudVert *p;
-    if (*nv >= cap) return;
+    if (*nv >= cap) {
+        g_sommets_perdus++;
+        return;
+    }
     p = &out[(*nv)++];
     p->x = x;
     p->y = y;
@@ -209,6 +216,7 @@ int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, in
     int n;
     char ligne[64];
     if (!g_ready || !view || !out) return nv;
+    g_sommets_perdus = 0;
     u = bf_ui_unit(W, H);
     if (u < 0.7f) u = 0.7f;
     if (view->phase == BF_PHASE_TITLE && !bf_win_intro_active()) {

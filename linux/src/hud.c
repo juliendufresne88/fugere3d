@@ -15,10 +15,17 @@
 static int g_nv;
 static int g_cap;
 static BfHudVert *g_out;
+static int g_sommets_perdus;
+
+int bf_hud_sommets_perdus(void) { return g_sommets_perdus; }
+void bf_hud_sommets_perdus_reset(void) { g_sommets_perdus = 0; }
 
 static void emit(float x, float y, float u, float v, float r, float g, float b, float a) {
     BfHudVert *p;
-    if (g_nv >= g_cap) return;
+    if (g_nv >= g_cap) {
+        g_sommets_perdus++;
+        return;
+    }
     p = &g_out[g_nv++];
     p->x = x;
     p->y = y;
@@ -575,6 +582,7 @@ int bf_hud_build(const BfGame *g, const BfView *view, float W, float H,
     g_out = out;
     g_cap = cap;
     g_nv = 0;
+    g_sommets_perdus = 0;
     pal_level(view->phase, view->level, bg, panel, accent, text);
     (void)panel;
     (void)accent;

@@ -12,6 +12,7 @@
 #include <d3dcompiler.h>
 #include <dxgi.h>
 
+#include <assert.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -890,6 +891,10 @@ static void draw_hud(BfWinRenderer *r, BfGame *g, const BfView *view) {
     if (!r->hud) return;
     nv = bf_hud_build(g, view, (float)r->width, (float)r->height, r->hud, HUD_VERT_CAP);
     nv = bf_win_creatif_draw(view, (float)r->width, (float)r->height, r->hud, HUD_VERT_CAP, nv);
+#ifndef NDEBUG
+    assert(bf_hud_sommets_perdus() == 0);
+    assert(bf_win_creatif_sommets_perdus() == 0);
+#endif
     if (nv < 3) return;
     if (FAILED(ID3D11DeviceContext_Map(r->ctx, (ID3D11Resource *)r->vb_ui, 0,
                                        D3D11_MAP_WRITE_DISCARD, 0, &map)))

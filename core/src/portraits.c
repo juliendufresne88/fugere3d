@@ -689,9 +689,17 @@ static int cmp_face(const void *a, const void *b) {
 static float clamp01(float v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
 static float frac01(float x) { return x - floorf(x); }
 
+static int g_quads_perdus;
+
+int bf_quads_perdus(void) { return g_quads_perdus; }
+void bf_quads_perdus_reset(void) { g_quads_perdus = 0; }
+
 static int emit(BfArtQuad *out, int n, int cap, const float *x, const float *y, float r, float g, float b, float a) {
     int i;
-    if (n >= cap) return n;
+    if (n >= cap) {
+        g_quads_perdus++;
+        return n;
+    }
     /* Les fondus de fumée peuvent passer légèrement sous 0 : un alpha négatif
        inversait le mélange et faisait scintiller les traînées. */
     a = clamp01(a);
@@ -1065,7 +1073,12 @@ static int emit_spin_piece(BfArtQuad *out, int n, int cap, float cx, float cy, f
     Cam c;
     int ci, i;
     float mx = 0, my = 0;
-    if (np <= 0 || cell < 0.4f || n >= cap) return n;
+    if (np <= 0 || cell < 0.4f) return n;
+    if (n >= cap) {
+        /* La pièce entière serait coupée : compter au moins un quad perdu. */
+        g_quads_perdus++;
+        return n;
+    }
     if (squash < 0.55f) squash = 0.55f;
     g_nf = 0;
     c.cy = cosf(yaw);
@@ -1088,7 +1101,7 @@ static int emit_spin_piece(BfArtQuad *out, int n, int cap, float cx, float cy, f
         add_box(&c, x0, y0, -0.5f, x0 + 1.0f, y0 + squash, 0.5f, col, 0);
     }
     qsort(g_faces, (size_t)g_nf, sizeof(Face), cmp_face);
-    for (i = 0; i < g_nf && n < cap; i++)
+    for (i = 0; i < g_nf; i++)
         n = emit(out, n, cap, g_faces[i].x, g_faces[i].y, g_faces[i].r, g_faces[i].g, g_faces[i].b, 1.0f);
     return n;
 }
@@ -1377,7 +1390,6 @@ int bf_menu_fall(float t, float W, float H, float unit, float spawn_y, BfArtQuad
                 }
             }
         }
-        if (n >= cap) break;
     }
 #undef COL_AT
     return n;
@@ -1604,7 +1616,6 @@ int bf_menu_decor(float t, float W, float H, float unit, BfArtQuad *out, int cap
             ys[k] = shape[kind][k][1];
         }
         n = emit_spin_piece(out, n, cap, home_x[id] * W, y, cell0, yaw, pitch, 1.0f, xs, ys, np, pal[kind]);
-        if (n >= cap) break;
     }
     return n;
 }

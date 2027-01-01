@@ -316,6 +316,9 @@ typedef struct BfArtRect {
 /* t = temps en secondes (animation basée sur le temps). Retourne le nombre de rectangles écrits (<= cap). */
 int bf_title_art(float t, BfArtRect *out, int cap);
 void bf_title_art_size(float *w, float *h); /* BF_TITLE_ART_W, BF_TITLE_ART_H (pratique pour Swift) */
+/* Rectangles du logo titre refusés faute de place (cumul depuis reset). */
+int bf_title_art_perdus(void);
+void bf_title_art_perdus_reset(void);
 #include "portraits_api.h" /* portraits pixel art partagés et voxels 3D (menu, orateur) */
 
 int bf_character_parts(int who, int pose, float anim, float local_t, int expression, BfPart *out, int cap);
