@@ -92,6 +92,14 @@ float bf_toast_fin_y(float u) {
     return BF_TOAST_FIN_Y * u;
 }
 
+float bf_toast_fin_x(float W) {
+    return W * BF_TOAST_FIN_X_FRAC;
+}
+
+float bf_toast_fin_w(float W) {
+    return W * BF_TOAST_FIN_W_FRAC;
+}
+
 int bf_toast_fin_sans_chevauchement(void) {
     return BF_TOAST_FIN_Y >= BF_COM_BANDE_Y1 &&
            BF_TOAST_FIN_Y + BF_TOAST_FIN_H > BF_TOAST_FIN_Y &&

@@ -47,12 +47,18 @@ const char *bf_over_sous_titre(int score, int level, int lines, int record_battu
    le record de départ et la session de succès restent ceux du début. */
 int bf_partie_commence(int phase_avant, int phase);
 
-/* Toast de fin : sous le bandeau du commentateur (18u à 50u), hauteur 26u. */
-#define BF_COM_BANDE_Y0 18.0f
-#define BF_COM_BANDE_Y1 50.0f
+/* Toast de fin : sous le bandeau du commentateur, mêmes cotes que le Mac. */
+#define BF_COM_BANDE_Y 18.0f
+#define BF_COM_BANDE_H 32.0f
+#define BF_COM_BANDE_Y0 BF_COM_BANDE_Y
+#define BF_COM_BANDE_Y1 (BF_COM_BANDE_Y + BF_COM_BANDE_H)
 #define BF_TOAST_FIN_Y 56.0f
 #define BF_TOAST_FIN_H 26.0f
+#define BF_TOAST_FIN_X_FRAC 0.18f
+#define BF_TOAST_FIN_W_FRAC 0.64f
 float bf_toast_fin_y(float u);
+float bf_toast_fin_x(float W);
+float bf_toast_fin_w(float W);
 int bf_toast_fin_sans_chevauchement(void);
 
 #ifdef __cplusplus
