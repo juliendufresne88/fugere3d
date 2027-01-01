@@ -3,6 +3,7 @@
 #include "blocfugeur.h"
 #include "bf_save_migrate.h"
 #include "bf_fs_utf8.h"
+#include "save_path_win.h"
 #include "platform.h"
 #include "audio_win.h"
 #include "pad_win.h"
@@ -39,11 +40,10 @@ static int g_saved_over;
 static uint32_t g_prev_keys;
 static HWND g_hwnd;
 static BfOptions g_saved_opt;
-/* APPDATA + suffixe : plus large que MAX_PATH pour éviter la troncature. */
-#define BF_SAVE_PATH 1024
-static char g_opt_path[BF_SAVE_PATH];
-static char g_score_path[BF_SAVE_PATH];
-static char g_save_dir[BF_SAVE_PATH];
+/* Chemins de sauvegarde alloués : pas de plafond à 1023 octets. */
+static char *g_opt_path;
+static char *g_score_path;
+static char *g_save_dir;
 
 static void enable_dpi(void) {
     HMODULE user32 = GetModuleHandleW(L"user32.dll");
@@ -56,92 +56,121 @@ static void enable_dpi(void) {
     SetProcessDPIAware();
 }
 
-static int wide_to_utf8(const wchar_t *w, char *out, int cap) {
-    int n;
-    if (!w || !out || cap < 2) return 0;
-    n = WideCharToMultiByte(CP_UTF8, 0, w, -1, out, cap, NULL, NULL);
-    return n > 0 && n <= cap;
-}
-
-static int known_folder_utf8(const KNOWNFOLDERID *id, const wchar_t *env_name, char *out, int cap) {
+static char *known_folder_utf8_alloc(const KNOWNFOLDERID *id, const wchar_t *env_name) {
     wchar_t *wide = NULL;
-    wchar_t env_buf[BF_SAVE_PATH];
-    DWORD n;
+    wchar_t *env_buf = NULL;
+    DWORD n, cap = 512;
+    char *out = NULL;
     if (SUCCEEDED(SHGetKnownFolderPath(id, 0, NULL, &wide)) && wide && wide[0]) {
-        int ok = wide_to_utf8(wide, out, cap);
+        out = bf_win_wide_to_utf8_alloc(wide);
         CoTaskMemFree(wide);
-        return ok;
+        return out;
     }
     if (wide) CoTaskMemFree(wide);
-    n = GetEnvironmentVariableW(env_name, env_buf, (DWORD)(sizeof(env_buf) / sizeof(env_buf[0])));
-    if (n == 0 || n >= (DWORD)(sizeof(env_buf) / sizeof(env_buf[0]))) return 0;
-    return wide_to_utf8(env_buf, out, cap);
+    for (;;) {
+        env_buf = (wchar_t *)malloc((size_t)cap * sizeof(wchar_t));
+        if (!env_buf) return NULL;
+        n = GetEnvironmentVariableW(env_name, env_buf, cap);
+        if (n == 0) {
+            free(env_buf);
+            return NULL;
+        }
+        if (n < cap) break;
+        free(env_buf);
+        if (cap >= 32768) return NULL;
+        cap *= 2;
+    }
+    out = bf_win_wide_to_utf8_alloc(env_buf);
+    free(env_buf);
+    return out;
 }
 
 static int migrate_old_dir(const char *root, const char *leaf, const char *dest) {
-    char old[BF_SAVE_PATH];
-    int n = snprintf(old, sizeof(old), "%s\\%s", root, leaf);
-    if (n < 0 || n >= (int)sizeof(old)) return 1;
-    return bf_save_migrate_dir(old, dest);
+    char *old = bf_win_path_join_alloc(root, leaf);
+    int rc;
+    if (!old) {
+        fprintf(stderr, "sauvegarde: chemin de migration trop long ou mémoire insuffisante\n");
+        return 1;
+    }
+    rc = bf_save_migrate_dir(old, dest);
+    free(old);
+    return rc;
 }
 
-static void save_dir(char *out, int cap) {
-    char app[BF_SAVE_PATH];
-    char local[BF_SAVE_PATH];
-    char flag[BF_SAVE_PATH];
-    wchar_t wout[BF_SAVE_PATH], wflag[BF_SAVE_PATH];
-    int n, mig = 0;
-    int have_app = known_folder_utf8(&FOLDERID_RoamingAppData, L"APPDATA", app, (int)sizeof(app));
-    int have_local = known_folder_utf8(&FOLDERID_LocalAppData, L"LOCALAPPDATA", local, (int)sizeof(local));
-    if (have_app)
-        n = snprintf(out, (size_t)cap, "%s\\BlocFugere3D", app);
-    else
-        n = snprintf(out, (size_t)cap, ".");
-    if (n < 0 || n >= cap) {
-        snprintf(out, (size_t)cap, ".");
+static int wide_from_utf8(const char *utf8, wchar_t *out, int cap) {
+    return bf_win_utf8_to_wide(utf8, out, cap);
+}
+
+static char *save_dir_alloc(void) {
+    char *app = known_folder_utf8_alloc(&FOLDERID_RoamingAppData, L"APPDATA");
+    char *local = known_folder_utf8_alloc(&FOLDERID_LocalAppData, L"LOCALAPPDATA");
+    char *out = NULL;
+    char *flag = NULL;
+    wchar_t wout[BF_FS_UTF8_PATH], wflag[BF_FS_UTF8_PATH];
+    int mig = 0;
+    if (app)
+        out = bf_win_path_join_alloc(app, "BlocFugere3D");
+    else {
+        out = (char *)malloc(2);
+        if (out) {
+            out[0] = '.';
+            out[1] = 0;
+        }
     }
-    n = snprintf(flag, sizeof(flag), "%s\\blocfugere-migre", out);
-    if (n > 0 && n < (int)sizeof(flag)
-        && bf_win_utf8_to_wide(flag, wflag, BF_SAVE_PATH)
+    if (!out) {
+        fprintf(stderr, "sauvegarde: dossier de profil illisible\n");
+        free(app);
+        free(local);
+        return NULL;
+    }
+    flag = bf_win_path_join_alloc(out, "blocfugere-migre");
+    if (flag && wide_from_utf8(flag, wflag, BF_FS_UTF8_PATH)
         && GetFileAttributesW(wflag) != INVALID_FILE_ATTRIBUTES) {
         /* Déjà migré : on ne relance pas la copie. */
     } else {
-        /* Copie des anciens dossiers %APPDATA% / %LOCALAPPDATA% si le nouveau fichier manque. */
-        if (have_app) {
+        if (app) {
             if (migrate_old_dir(app, "BlocFugeur3D", out) != 0) mig = 1;
             if (migrate_old_dir(app, "Bloc-Fugeur3D", out) != 0) mig = 1;
             if (migrate_old_dir(app, "Bloc-Fugeur3D-complet", out) != 0) mig = 1;
             if (migrate_old_dir(app, "CrackheadProductions\\BlocFugeur3D", out) != 0) mig = 1;
         }
-        if (have_local) {
+        if (local) {
             if (migrate_old_dir(local, "BlocFugeur3D", out) != 0) mig = 1;
             if (migrate_old_dir(local, "Bloc-Fugeur3D", out) != 0) mig = 1;
         }
-        if (mig == 0 && n > 0 && n < (int)sizeof(flag)
-            && bf_win_utf8_to_wide(out, wout, BF_SAVE_PATH)) {
+        if (mig == 0 && flag && wide_from_utf8(out, wout, BF_FS_UTF8_PATH)) {
             HANDLE h;
             CreateDirectoryW(wout, NULL);
-            if (bf_win_utf8_to_wide(flag, wflag, BF_SAVE_PATH)) {
+            if (wide_from_utf8(flag, wflag, BF_FS_UTF8_PATH)) {
                 h = CreateFileW(wflag, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
                 if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
             }
         }
     }
-    if (bf_win_utf8_to_wide(out, wout, BF_SAVE_PATH))
+    if (wide_from_utf8(out, wout, BF_FS_UTF8_PATH))
         CreateDirectoryW(wout, NULL);
+    free(flag);
+    free(app);
+    free(local);
+    return out;
 }
 
 static void persist_load(void) {
     BfOptions o;
     BfScores s;
-    int n_opt, n_sc;
-    save_dir(g_save_dir, BF_SAVE_PATH);
-    n_opt = snprintf(g_opt_path, sizeof(g_opt_path), "%s\\options.txt", g_save_dir);
-    n_sc = snprintf(g_score_path, sizeof(g_score_path), "%s\\scores.txt", g_save_dir);
-    if (n_opt < 0 || n_opt >= (int)sizeof(g_opt_path))
-        snprintf(g_opt_path, sizeof(g_opt_path), "options.txt");
-    if (n_sc < 0 || n_sc >= (int)sizeof(g_score_path))
-        snprintf(g_score_path, sizeof(g_score_path), "scores.txt");
+    free(g_save_dir);
+    free(g_opt_path);
+    free(g_score_path);
+    g_save_dir = save_dir_alloc();
+    g_opt_path = g_save_dir ? bf_win_path_join_alloc(g_save_dir, "options.txt") : NULL;
+    g_score_path = g_save_dir ? bf_win_path_join_alloc(g_save_dir, "scores.txt") : NULL;
+    if (!g_opt_path || !g_score_path) {
+        fprintf(stderr, "sauvegarde: chemins options/scores indisponibles, pas de repli tronqué\n");
+        bf_options_default(&o);
+        bf_game_apply_options(g_game, &o);
+        g_saved_opt = o;
+        return;
+    }
     bf_options_default(&o);
     bf_options_load(g_opt_path, &o);
     bf_game_apply_options(g_game, &o);
@@ -156,6 +185,7 @@ static void persist_save(void) {
     BfScores s;
     if (!g_game) return;
     bf_game_read_options(g_game, &o);
+    if (!g_opt_path || !g_score_path) return;
     bf_options_save(g_opt_path, &o);
     g_saved_opt = o;
     bf_scores_clear(&s);
@@ -394,7 +424,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
         return 1;
     }
     persist_load();
-    bf_win_creatif_start(g_save_dir);
+    bf_win_creatif_start(g_save_dir ? g_save_dir : ".");
     bf_win_secret_reset();
     memset(g_down, 0, sizeof(g_down));
     bf_win_pad_start();

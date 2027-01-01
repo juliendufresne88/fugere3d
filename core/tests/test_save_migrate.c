@@ -752,6 +752,39 @@ int main(void) {
     }
 #endif
 
+    /* Arborescence profonde : la migration ne doit pas déborder la pile. */
+    {
+        char deep_old[BF_FS_UTF8_PATH], deep_new[BF_FS_UTF8_PATH];
+        char cursor[BF_FS_UTF8_PATH], leaf_src[BF_FS_UTF8_PATH], leaf_dst[BF_FS_UTF8_PATH];
+        int depth;
+        snprintf(deep_old, sizeof(deep_old), "%s/profond-ancien", root);
+        snprintf(deep_new, sizeof(deep_new), "%s/profond-nouveau", root);
+        expect(make_dir(deep_old), "racine profonde");
+        memcpy(cursor, deep_old, strlen(deep_old) + 1);
+        for (depth = 0; depth < 200; depth++) {
+            char next[BF_FS_UTF8_PATH];
+            int n = snprintf(next, sizeof(next), "%s/n", cursor);
+            expect(n > 0 && n < (int)sizeof(next), "segment profond");
+            expect(make_dir(next), "création niveau profond");
+            memcpy(cursor, next, strlen(next) + 1);
+        }
+        expect(snprintf(leaf_src, sizeof(leaf_src), "%s/scores.txt", cursor) < (int)sizeof(leaf_src),
+               "chemin feuille source");
+        write_text(leaf_src, "profond\n");
+        expect(bf_save_migrate_dir(deep_old, deep_new) == 0, "migration 200 niveaux");
+        memcpy(cursor, deep_new, strlen(deep_new) + 1);
+        for (depth = 0; depth < 200; depth++) {
+            char next[BF_FS_UTF8_PATH];
+            expect(snprintf(next, sizeof(next), "%s/n", cursor) < (int)sizeof(next),
+                   "segment destination profonde");
+            memcpy(cursor, next, strlen(next) + 1);
+        }
+        expect(snprintf(leaf_dst, sizeof(leaf_dst), "%s/scores.txt", cursor) < (int)sizeof(leaf_dst),
+               "chemin feuille destination");
+        expect(read_text(leaf_dst, buf, (int)sizeof(buf)) && strcmp(buf, "profond\n") == 0,
+               "fichier au fond de l'arbre profond");
+    }
+
     if (fails) {
         fprintf(stderr, "%d échec(s)\n", fails);
         return 1;

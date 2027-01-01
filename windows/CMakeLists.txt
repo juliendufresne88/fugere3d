@@ -70,6 +70,7 @@ add_executable(BlocFugere3D WIN32
     src/audio_dev_win.c
     src/pad_win.c
     src/paths_win.c
+    src/save_path_win.c
     src/font_win.c
     src/music_file_win.c
     src/voice_win.c
