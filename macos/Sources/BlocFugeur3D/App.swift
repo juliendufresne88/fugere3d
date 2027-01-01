@@ -1547,6 +1547,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
     var view: GameView!
     var introReel: IntroReelController?
     var lanceurObserver: NSObjectProtocol?
+    var lanceurObserverHistorique: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let device = MTLCreateSystemDefaultDevice(), let renderer = MetalRenderer(device: device) else {
@@ -1865,18 +1866,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate, NSWin
     }
 
     /// Le lanceur (Gilligan / Pong / jeu) prévient l'instance déjà ouverte au lieu de seulement la mettre devant.
+    /// L'ancien nom `ca.blocfugeur.jeu.mode` reste écouté pendant la transition.
     func installLanceurObserver() {
         if lanceurObserver != nil { return }
-        lanceurObserver = DistributedNotificationCenter.default().addObserver(
-            forName: Notification.Name(HostLaunchRequest.notificationName),
-            object: nil,
-            queue: .main
-        ) { [weak self] note in
+        let recevoir: (Notification) -> Void = { [weak self] note in
             let raw = (note.userInfo?["mode"] as? String) ?? ""
             Task { @MainActor in
                 self?.appliquerModeLanceur(raw)
             }
         }
+        let centre = DistributedNotificationCenter.default()
+        lanceurObserver = centre.addObserver(
+            forName: Notification.Name(HostLaunchRequest.notificationName),
+            object: nil,
+            queue: .main,
+            using: recevoir
+        )
+        lanceurObserverHistorique = centre.addObserver(
+            forName: Notification.Name(HostLaunchRequest.legacyNotificationName),
+            object: nil,
+            queue: .main,
+            using: recevoir
+        )
     }
 
     func appliquerModeLanceur(_ raw: String) {

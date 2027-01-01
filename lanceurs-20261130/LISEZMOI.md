@@ -14,6 +14,9 @@ Après la ligne `cp macos/Info.plist "$APP/Contents/Info.plist"` :
 Au lancement, `~/Library/Application Support/Bloc-Fugere3D` reçoit une copie des anciens dossiers
 (`Bloc-Fugeur3D-complet`, `Bloc-Fugeur3D`, `BlocFugeur3D`, `Bloc-Fugeur3D-Gilligan`, `BlocFugere3D`) si le fichier
 nouveau manque. Rien n'est écrasé, rien n'est supprimé.
-Les clés UserDefaults de l'ancien domaine `ca.blocfugeur.jeu` sont recopiées vers le domaine
+Les clés UserDefaults de l'ancien domaine `ca.blocfugeur.jeu` (et de l'ancien staging
+`ca.blocfugeur.jeu.staging` s'il existe) sont recopiées vers le domaine
 `ca.krackhead.blocfugere3d` sous les clés `blocfugere.*`. Seul le domaine persistant de l'ancienne
-app est lu (`persistentDomain`), jamais NSGlobalDomain.
+app est lu (`persistentDomain`), jamais NSGlobalDomain. Un domaine absent n'est pas une erreur.
+Un domaine illisible ou un échec d'écriture ne pose pas le drapeau, pour retenter au lancement suivant.
+L'ancien domaine n'est pas supprimé.

@@ -42,9 +42,14 @@ let domainePiege: [String: Any] = [
     "AKLastIDMSEnvironment": 1,
     "com.apple.sound.beep.flash": 0,
 ]
+let stagingAncien: [String: Any] = [
+    "blocfugeur.musicStyle": "nes",
+    "blocfugeur.pleinEcranAligne": true,
+]
 
 var domaines: [String: [String: Any]] = [
     "ca.blocfugeur.jeu": oldGame,
+    "ca.blocfugeur.jeu.staging": stagingAncien,
     "ca.blocfugeur.jeu.gilligan": gilliganAvecCles,
     "ca.krackhead.tetrisgilligan": gilliganSansCles,
     "ca.crackhead.blocfugeur3d.staging": domainePiege,
@@ -55,6 +60,7 @@ func lire(_ id: String) -> [String: Any]? { domaines[id] }
 
 let ids = BlocFugereSaveMigrateDefaults.oldBundleIds(readDomain: lire)
 verifie(ids.contains("ca.blocfugeur.jeu"), "domaine jeu historique inclus")
+verifie(ids.contains("ca.blocfugeur.jeu.staging"), "domaine staging historique inclus")
 verifie(ids.contains("ca.blocfugeur.jeu.gilligan"), "Gilligan inclus s'il a des clés blocfugeur.*")
 verifie(!ids.contains("ca.krackhead.tetrisgilligan"), "Gilligan nouveau ignoré sans clés du jeu")
 
@@ -67,6 +73,8 @@ verifie(copie["blocfugere.voice"] as? Bool == false, "blocfugeur.voice devient b
 verifie(copie["blocfugere.music"] as? Bool == true, "clé Gilligan blocfugeur.music migrée")
 verifie(copie["gilligan.custom"] as? String == "garde", "autre clé du domaine de jeu copiée")
 verifie((copie["blocfugere.startLevel"] as? Int) == 3, "startLevel staging migré")
+verifie(copie["blocfugere.musicStyle"] as? String == "nes", "musicStyle du staging historique migré")
+verifie(copie["blocfugere.pleinEcranAligne"] as? Bool == true, "pleinEcranAligne du staging historique migré")
 verifie(copie["AppleLanguages"] == nil, "clé Apple non copiée")
 verifie(copie["NSLanguages"] == nil, "clé NS non copiée")
 verifie(copie["AKLastIDMSEnvironment"] == nil, "clé AK* non copiée")
@@ -87,6 +95,7 @@ BlocFugereSaveMigrateDefaults.migrate(standard: dest2, readDomain: lire)
 verifie((dest2.persistentDomain(forName: dest2Name)?["blocfugere.volume"] as? Double) == 0.77, "clé déjà présente dans le nouveau domaine non écrasée")
 
 verifie(domaines["ca.blocfugeur.jeu"]?["blocfugeur.volume"] as? Double == 0.11, "ancien domaine inchangé")
+verifie(domaines["ca.blocfugeur.jeu.staging"]?["blocfugeur.musicStyle"] as? String == "nes", "ancien domaine staging inchangé")
 
 /* Domaine absent : rien à migrer, le drapeau peut être posé. */
 let destAbsentName = "ca.pr30.migrate.absent.\(UUID().uuidString)"
@@ -104,7 +113,55 @@ let badOk = BlocFugereSaveMigrateDefaults.migrate(standard: destBad, read: { id 
 })
 verifie(!badOk, "domaine illisible : migration refusée")
 verifie(!destBad.bool(forKey: BlocFugereSaveMigrateDefaults.flagKey), "domaine illisible : drapeau non posé")
+
+/* Relance après domaine illisible : la migration reprend dès que le domaine redevient lisible. */
+let relanceOk = BlocFugereSaveMigrateDefaults.migrate(standard: destBad, read: { id in
+    id == "ca.blocfugeur.jeu" ? .present(["blocfugeur.volume": 0.55]) : .absent
+})
+verifie(relanceOk, "relance après domaine illisible : migration réussie")
+verifie((destBad.persistentDomain(forName: destBadName)?["blocfugere.volume"] as? Double) == 0.55, "relance : volume copié")
+verifie(destBad.bool(forKey: BlocFugereSaveMigrateDefaults.flagKey), "relance : drapeau posé après succès")
+destBad.set(0.12, forKey: "blocfugere.volume")
+let relanceEncore = BlocFugereSaveMigrateDefaults.migrate(standard: destBad, read: { id in
+    id == "ca.blocfugeur.jeu" ? .present(["blocfugeur.volume": 0.01]) : .absent
+})
+verifie(relanceEncore, "relance après succès : déjà migré")
+verifie((destBad.persistentDomain(forName: destBadName)?["blocfugere.volume"] as? Double) == 0.12, "relance après succès : clé neuve conservée")
 destBad.removePersistentDomain(forName: destBadName)
+
+/* Staging illisible : même règle, pas de drapeau. */
+let destStagingBadName = "ca.pr30.migrate.stagingbad.\(UUID().uuidString)"
+let destStagingBad = suiteNeuve(destStagingBadName)
+let stagingBadOk = BlocFugereSaveMigrateDefaults.migrate(standard: destStagingBad, read: { id in
+    id == "ca.blocfugeur.jeu.staging" ? .unreadable : .absent
+})
+verifie(!stagingBadOk, "staging illisible : migration refusée")
+verifie(!destStagingBad.bool(forKey: BlocFugereSaveMigrateDefaults.flagKey), "staging illisible : drapeau non posé")
+destStagingBad.removePersistentDomain(forName: destStagingBadName)
+
+/* Échec d'écriture : le drapeau n'est pas posé, la relance peut réessayer. */
+let destWriteName = "ca.pr30.migrate.write.\(UUID().uuidString)"
+let destWrite = suiteNeuve(destWriteName)
+let writeOk = BlocFugereSaveMigrateDefaults.migrate(
+    standard: destWrite,
+    read: { id in
+        id == "ca.blocfugeur.jeu" ? .present(["blocfugeur.volume": 0.64]) : .absent
+    },
+    write: { _, _, _ in false }
+)
+verifie(!writeOk, "échec d'écriture : migration refusée")
+verifie(!destWrite.bool(forKey: BlocFugereSaveMigrateDefaults.flagKey), "échec d'écriture : drapeau non posé")
+verifie(destWrite.object(forKey: "blocfugere.volume") == nil, "échec d'écriture : rien n'est écrit")
+let writeRetry = BlocFugereSaveMigrateDefaults.migrate(
+    standard: destWrite,
+    read: { id in
+        id == "ca.blocfugeur.jeu" ? .present(["blocfugeur.volume": 0.64]) : .absent
+    }
+)
+verifie(writeRetry, "relance après échec d'écriture : migration réussie")
+verifie((destWrite.persistentDomain(forName: destWriteName)?["blocfugere.volume"] as? Double) == 0.64, "relance après échec d'écriture : volume copié")
+verifie(destWrite.bool(forKey: BlocFugereSaveMigrateDefaults.flagKey), "relance après échec d'écriture : drapeau posé")
+destWrite.removePersistentDomain(forName: destWriteName)
 
 /* Lecteur réel : persistentDomain ne doit ramener que le domaine écrit, pas NSGlobalDomain. */
 let liveOld = "ca.pr30.migrate.liveold.\(UUID().uuidString)"
