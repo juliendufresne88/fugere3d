@@ -290,9 +290,12 @@ int bf_linux_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, 
     if (bf_com_vie(&g_com) > 0.0f) {
         const char *texte = bf_com_texte(&g_com);
         if (texte && texte[0]) {
-            quad(out, cap, &nv, 16.0f * u, BF_COM_BANDE_Y * u, W - 32.0f * u, BF_COM_BANDE_H * u,
+            BfRect bande;
+            bf_com_bande_rect(view->phase, W, H, &bande);
+            quad(out, cap, &nv, bande.x, bande.y, bande.w, bande.h,
                  0.08f, 0.07f, 0.05f, 0.82f);
-            text(out, cap, &nv, 26.0f * u, 26.0f * u, 1.15f, texte, 1.0f, 0.92f, 0.55f, W - 52.0f * u, 0);
+            text(out, cap, &nv, bande.x + 10.0f * u, bande.y + 8.0f * u, 1.15f, texte,
+                 1.0f, 0.92f, 0.55f, bande.w - 20.0f * u, 0);
         }
     }
     if (g_toast_vie > 0.0f && g_toast[0]) {

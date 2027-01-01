@@ -195,6 +195,51 @@ int main(void) {
         check(y0 >= by1 - 0.5f, "toast unique sous le bandeau");
     }
 
+    /* Écran titre : le bandeau dessiné ne recouvre pas le logo. */
+    {
+        static const float titres[][2] = {
+            {640.0f, 480.0f}, {960.0f, 640.0f}, {1024.0f, 768.0f}, {1280.0f, 800.0f},
+            {1920.0f, 1080.0f}, {2560.0f, 1440.0f}, {3840.0f, 2160.0f}
+        };
+        int ti;
+        check(nourrir("JOUAL", 80000.0) == 1, "JOUAL fait parler le commentateur");
+        for (ti = 0; ti < 7; ti++) {
+            float W = titres[ti][0], H = titres[ti][1];
+            BfView v;
+            BfTitleChrome tc;
+            BfRect attendu;
+            int nv, i, nbande = 0;
+            float by0 = 1e9f, by1 = -1e9f, bx0 = 1e9f, bx1 = -1e9f;
+            bf_view(g, &v);
+            v.phase = BF_PHASE_TITLE;
+            nv = bf_hud_build(g, &v, W, H, hud, VERT_CAP);
+            nv = bf_linux_creatif_draw(&v, W, H, hud, VERT_CAP, nv);
+            bf_title_chrome(W, H, &tc);
+            bf_com_bande_rect(BF_PHASE_TITLE, W, H, &attendu);
+            for (i = 0; i < nv; i++) {
+                /* Aplat du bandeau seulement (a≈0.82), pas les voxels sombres. */
+                if (!(hud[i].u < 0.0f && hud[i].r > 0.07f && hud[i].r < 0.09f &&
+                      hud[i].g > 0.06f && hud[i].g < 0.08f &&
+                      hud[i].a > 0.80f && hud[i].a < 0.84f))
+                    continue;
+                nbande++;
+                if (hud[i].x < bx0) bx0 = hud[i].x;
+                if (hud[i].x > bx1) bx1 = hud[i].x;
+                if (hud[i].y < by0) by0 = hud[i].y;
+                if (hud[i].y > by1) by1 = hud[i].y;
+            }
+            if (nbande < 6)
+                fprintf(stderr, "bandeau titre absent en %.0fx%.0f\n", W, H);
+            check(nbande >= 6, "bandeau dessine sur le titre");
+            check(proche(by0, attendu.y), "bandeau titre a la cote partagee");
+            check(proche(by1 - by0, attendu.h), "bandeau titre hauteur 32u");
+            check(!chevauche(bx0, by0, bx1 - bx0, by1 - by0,
+                             tc.title.x, tc.title.y, tc.title.w, tc.title.h),
+                  "bandeau titre hors du logo");
+            check(by0 + 0.5f >= tc.title.y + tc.title.h, "bandeau titre sous le logo");
+        }
+    }
+
     bf_linux_creatif_stop();
     bf_game_destroy(g);
     free(hud);

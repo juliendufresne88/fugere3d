@@ -1693,7 +1693,7 @@ float bf_ui_unit(float W, float H) {
 }
 
 void bf_title_chrome(float W, float H, BfTitleChrome *o) {
-    float u, aw = 0, ah = 0, titleH, titleW, refW, sloganH, chrome, minGrid, cardW, gridW, cardH, total, overflow, top, margin, gap, y, half;
+    float u, aw = 0, ah = 0, titleH, titleW, refW, sloganH, comH, chrome, minGrid, cardW, gridW, cardH, total, overflow, top, margin, gap, y, half;
     int i;
     if (!o) return;
     memset(o, 0, sizeof(*o));
@@ -1720,14 +1720,16 @@ void bf_title_chrome(float W, float H, BfTitleChrome *o) {
     /* Slogan : 3 lignes de 18 pt entièrement sous le titre (la broche 3D
        déborde un peu du cadre). Bande 8 + 26 + 26 + 28 = 88 u. */
     sloganH = 88.0f * u;
+    /* Place pour le bandeau du commentateur sous les slogans du logo. */
+    comH = (BF_COM_BANDE_H + BF_COM_BANDE_GAP + 4.0f) * (u < BF_COM_BANDE_U_MIN ? BF_COM_BANDE_U_MIN : u);
     chrome = (12 + 24 + 48 + 36 + 34 + 16 + 46 + 12 + 40 + 16 + 48) * u;
     /* Grille 2x3 + noms : on réserve la place, quitte à réduire le logo. */
     minGrid = 180.0f * u;
     cardH = chrome + minGrid;
     if (cardH > 560.0f * u) cardH = 560.0f * u;
-    total = titleH + sloganH + 8.0f * u + cardH;
+    total = titleH + sloganH + 8.0f * u + comH + cardH;
     if (total > H - margin * 2.0f && titleH > 1.0f) {
-        float maxTitle = (H - margin * 2.0f) - sloganH - 8.0f * u - cardH;
+        float maxTitle = (H - margin * 2.0f) - sloganH - 8.0f * u - comH - cardH;
         /* Garder un titre lisible : le slogan se centre sur la carte, pas sur un logo écrasé. */
         if (maxTitle < 72.0f * u) maxTitle = 72.0f * u;
         if (titleH > maxTitle) {
@@ -1735,14 +1737,14 @@ void bf_title_chrome(float W, float H, BfTitleChrome *o) {
             titleH = maxTitle;
             titleW *= s;
         }
-        total = titleH + sloganH + 8.0f * u + cardH;
+        total = titleH + sloganH + 8.0f * u + comH + cardH;
         if (total > H - margin * 2.0f) {
             overflow = total - (H - margin * 2.0f);
             cardH = cardH - overflow;
             if (cardH < chrome + 140.0f * u) cardH = chrome + 140.0f * u;
         }
     }
-    top = (H - (titleH + sloganH + 8.0f * u + cardH)) * 0.5f;
+    top = (H - (titleH + sloganH + 8.0f * u + comH + cardH)) * 0.5f;
     if (top < margin) top = margin;
     o->title.x = (W - titleW) * 0.5f;
     o->title.y = top;
@@ -1752,7 +1754,7 @@ void bf_title_chrome(float W, float H, BfTitleChrome *o) {
     o->slogan1_y = o->slogan0_y + 26.0f * u;
     o->slogan2_y = o->slogan0_y + 52.0f * u;
     o->card.x = (W - cardW) * 0.5f;
-    o->card.y = o->title.y + o->title.h + sloganH + 8.0f * u;
+    o->card.y = o->title.y + o->title.h + sloganH + 8.0f * u + comH;
     o->card.w = cardW;
     o->card.h = cardH;
     if (o->card.h < chrome + minGrid) o->card.h = chrome + minGrid;

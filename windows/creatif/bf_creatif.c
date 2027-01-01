@@ -138,6 +138,42 @@ int bf_toast_fin_sans_chevauchement(void) {
            BF_COM_BANDE_Y1 > BF_COM_BANDE_Y0;
 }
 
+float bf_com_bande_u(float W, float H) {
+    float u = bf_ui_unit(W, H);
+    if (u < BF_COM_BANDE_U_MIN) u = BF_COM_BANDE_U_MIN;
+    return u;
+}
+
+void bf_com_bande_rect(int phase, float W, float H, BfRect *out) {
+    float u;
+    BfTitleChrome tc;
+    if (!out) return;
+    out->x = 0.0f;
+    out->y = 0.0f;
+    out->w = 0.0f;
+    out->h = 0.0f;
+    if (W < 32.0f || H < 32.0f) return;
+    u = bf_com_bande_u(W, H);
+    out->x = 16.0f * u;
+    out->w = W - 32.0f * u;
+    if (out->w < 8.0f) out->w = 8.0f;
+    out->h = BF_COM_BANDE_H * u;
+    if (phase == BF_PHASE_TITLE) {
+        /* Mac pose le logo via bf_title_chrome ; le bandeau 18u le recouvrait.
+           On le glisse sous les 3 slogans du logo, au-dessus de la carte. */
+        bf_title_chrome(W, H, &tc);
+        out->y = tc.card.y - BF_COM_BANDE_GAP * u - out->h;
+        if (out->y < tc.slogan2_y + 20.0f * tc.u)
+            out->y = tc.slogan2_y + 20.0f * tc.u;
+        if (out->y + out->h > tc.card.y - 2.0f * u)
+            out->y = tc.card.y - 2.0f * u - out->h;
+        if (out->y < tc.title.y + tc.title.h + BF_COM_BANDE_GAP * u)
+            out->y = tc.title.y + tc.title.h + BF_COM_BANDE_GAP * u;
+    } else {
+        out->y = BF_COM_BANDE_Y * u;
+    }
+}
+
 const char *bf_joual_code_fugeur(void) { return "FUGERE"; }
 const char *bf_joual_code_joual(void) { return "JOUAL"; }
 

@@ -116,7 +116,7 @@ final class CreatifPont {
         if phase == BF_PHASE_PLAY || phase == BF_PHASE_PAUSE {
             dessinerAmbiance(&ui, largeur: largeur, hauteur: hauteur, u: u, px: px)
         }
-        dessinerCommentateur(&ui, largeur: largeur, u: u, px: px)
+        dessinerCommentateur(&ui, largeur: largeur, hauteur: hauteur, u: u, px: px, phase: phase)
         dessinerToast(&ui, largeur: largeur, hauteur: hauteur, u: u, px: px, phase: phase)
         if bf_joual_actif(&secret) != 0 {
             let badge = "JOUAL EN FEU"
@@ -162,11 +162,13 @@ final class CreatifPont {
                               SIMD3<Float>(0.78, 0.74, 0.62), largeur - 40 * u, true))
     }
 
-    private func dessinerCommentateur(_ ui: inout InterfaceModel, largeur: Float, u: Float, px: Float) {
+    private func dessinerCommentateur(_ ui: inout InterfaceModel, largeur: Float, hauteur: Float, u: Float, px: Float, phase: Int32) {
         guard bf_com_vie(&commentateur) > 0 else { return }
         let texte = String(cString: bf_com_texte(&commentateur))
         guard !texte.isEmpty else { return }
-        let bande = UIRect(x: 16 * u, y: BF_COM_BANDE_Y * u, w: largeur - 32 * u, h: BF_COM_BANDE_H * u)
+        var rc = BfRect()
+        bf_com_bande_rect(phase, largeur, hauteur, &rc)
+        let bande = UIRect(x: rc.x, y: rc.y, w: rc.w, h: rc.h)
         ui.marks.append(.fill(bande, SIMD3<Float>(0.08, 0.07, 0.05), 0.82))
         ui.marks.append(.text(bande.x + 10 * u, bande.y + 8 * u, fs(13, px), texte,
                               SIMD3<Float>(1.0, 0.92, 0.55), bande.w - 20 * u, false))

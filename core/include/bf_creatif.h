@@ -7,6 +7,7 @@
 
 #include "bf_commentateur.h"
 #include "bf_succes.h"
+#include "blocfugeur.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -52,6 +53,8 @@ int bf_partie_commence(int phase_avant, int phase);
 #define BF_COM_BANDE_H 32.0f
 #define BF_COM_BANDE_Y0 BF_COM_BANDE_Y
 #define BF_COM_BANDE_Y1 (BF_COM_BANDE_Y + BF_COM_BANDE_H)
+#define BF_COM_BANDE_GAP 6.0f
+#define BF_COM_BANDE_U_MIN 0.7f
 #define BF_TOAST_FIN_Y 56.0f
 #define BF_TOAST_FIN_H 26.0f
 #define BF_TOAST_FIN_X_FRAC 0.18f
@@ -61,6 +64,10 @@ float bf_toast_fin_y(float u);
 float bf_toast_fin_x(float W, float H);
 float bf_toast_fin_w(float W, float H);
 int bf_toast_fin_sans_chevauchement(void);
+/* Bandeau du commentateur : 18u en jeu / fin ; sous les slogans du logo
+   sur l'écran titre, pour ne pas recouvrir le logo (Mac = référence). */
+float bf_com_bande_u(float W, float H);
+void bf_com_bande_rect(int phase, float W, float H, BfRect *out);
 
 #ifdef __cplusplus
 }
