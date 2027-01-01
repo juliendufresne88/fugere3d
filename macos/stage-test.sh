@@ -18,7 +18,7 @@ APP="$DIR/Bloc Fugère 3D Staging.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/BlocFugeur3D "$APP/Contents/MacOS/Bloc-Fugere-3D-Staging"
 sed 's#<string>Bloc-Fugere-3D</string>#<string>Bloc-Fugere-3D-Staging</string>#' macos/Info.plist > "$APP/Contents/Info.plist"
-/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier ca.krackhead.blocfugere3d.staging" "$APP/Contents/Info.plist" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier ca.krackhead.blocfugere3d.staging" "$APP/Contents/Info.plist"
 cp -c -R macos/music macos/music-v4 "$APP/Contents/Resources/"  # clone APFS, pas d espace disque en plus
 mkdir -p "$APP/Contents/Resources/voices"; cp -f macos/voices/*.mp3 "$APP/Contents/Resources/voices/"
 if [ -d assets/audio/sfx ]; then mkdir -p "$APP/Contents/Resources/sfx"; cp -R assets/audio/sfx/. "$APP/Contents/Resources/sfx/"; fi
