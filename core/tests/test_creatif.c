@@ -632,10 +632,43 @@ static void test_pause_record(void) {
     bf_game_destroy(g);
 }
 
+static int rects_chevauchent(float ax, float ay, float aw, float ah,
+                             float bx, float by, float bw, float bh) {
+    if (aw <= 0.0f || ah <= 0.0f || bw <= 0.0f || bh <= 0.0f) return 0;
+    if (ax + aw <= bx || bx + bw <= ax) return 0;
+    if (ay + ah <= by || by + bh <= ay) return 0;
+    return 1;
+}
+
+/* Cotes attendues : 18 % / 64 %, puis x mini et largeur réduite pour
+   laisser environ 4u après le panneau gauche et avant le panneau droit. */
+static void toast_fin_attendu(float W, float H, float *x, float *w) {
+    BfPlayChrome pc;
+    float u, gap, x0, x1, xmin, xmax;
+    bf_play_chrome(W, H, &pc);
+    u = bf_ui_unit(W, H);
+    if (u < 0.7f) u = 0.7f;
+    gap = 4.0f * u;
+    xmin = pc.left.x + pc.left.w + gap;
+    xmax = pc.right.x - gap;
+    x0 = W * 0.18f;
+    x1 = x0 + W * 0.64f;
+    if (x0 < xmin) x0 = xmin;
+    if (x1 > xmax) x1 = xmax;
+    if (x1 < x0) x1 = x0;
+    if (x) *x = x0;
+    if (w) *w = x1 - x0;
+}
+
 static void test_toast_fin(void) {
-    /* Les sommets réellement dessinés sont vérifiés par linux/src/test_toast.c.
-       Linux, dans cette branche, ne dessine pas le bandeau du commentateur :
-       la zone 18u..50u reste réservée pour Mac et Windows, qui le dessinent. */
+    /* Mac et Windows appellent ces helpers. Linux vérifie en plus les sommets
+       dessinés dans linux/src/test_toast.c. Le bandeau 18u..50u est la zone
+       du commentateur sur Mac et Windows ; Linux #28 ne le dessine pas. */
+    static const float res[][2] = {
+        {640.0f, 480.0f}, {960.0f, 640.0f}, {1024.0f, 768.0f}, {1280.0f, 800.0f},
+        {1920.0f, 1080.0f}, {2560.0f, 1440.0f}, {3840.0f, 2160.0f}
+    };
+    int i;
     CHECK(bf_toast_fin_sans_chevauchement() == 1);
     CHECK(BF_COM_BANDE_Y == 18.0f);
     CHECK(BF_COM_BANDE_H == 32.0f);
@@ -643,8 +676,47 @@ static void test_toast_fin(void) {
     CHECK(BF_TOAST_FIN_H == 26.0f);
     CHECK(BF_TOAST_FIN_X_FRAC == 0.18f);
     CHECK(BF_TOAST_FIN_W_FRAC == 0.64f);
+    CHECK(BF_TOAST_FIN_GAP == 4.0f);
     CHECK(bf_toast_fin_y(1.0f) == 56.0f);
     CHECK(bf_toast_fin_y(0.5f) == 56.0f * 0.7f);
+    /* 1920×1080 : 18 % / 64 % dégagent déjà les panneaux. */
+    CHECK(bf_toast_fin_x(1920.0f, 1080.0f) == 1920.0f * 0.18f);
+    CHECK(bf_toast_fin_w(1920.0f, 1080.0f) == 1920.0f * 0.64f);
+
+    for (i = 0; i < 7; i++) {
+        float W = res[i][0], H = res[i][1];
+        float u = bf_ui_unit(W, H);
+        float tx, ty, tw, th, ax, aw;
+        BfPlayChrome pc;
+        BfOverChrome oc;
+        if (u < 0.7f) u = 0.7f;
+        toast_fin_attendu(W, H, &ax, &aw);
+        tx = bf_toast_fin_x(W, H);
+        ty = bf_toast_fin_y(u);
+        tw = bf_toast_fin_w(W, H);
+        th = BF_TOAST_FIN_H * u;
+        CHECK(ty == 56.0f * u);
+        CHECK(tx == ax);
+        CHECK(tw == aw);
+        CHECK(th == 26.0f * u);
+        CHECK(tx + 0.01f >= ax);
+        bf_play_chrome(W, H, &pc);
+        CHECK(tx + 0.01f >= pc.left.x + pc.left.w + 4.0f * u);
+        CHECK(tx + tw <= pc.right.x - 4.0f * u + 0.01f);
+        /* Aux résolutions larges, 18 % / 64 % restent inchangés. */
+        if (W >= 1920.0f) {
+            CHECK(tx == W * 0.18f);
+            CHECK(tw == W * 0.64f);
+        }
+        CHECK(!rects_chevauchent(tx, ty, tw, th, 16.0f * u, BF_COM_BANDE_Y * u,
+                                 W - 32.0f * u, BF_COM_BANDE_H * u));
+        CHECK(!rects_chevauchent(tx, ty, tw, th, pc.left.x, pc.left.y, pc.left.w, pc.left.h));
+        CHECK(!rects_chevauchent(tx, ty, tw, th, pc.right.x, pc.right.y, pc.right.w, pc.right.h));
+        bf_over_chrome(W, H, &oc);
+        CHECK(!rects_chevauchent(tx, ty, tw, th, oc.card.x, oc.card.y, oc.card.w, oc.card.h));
+        if (oc.line.w > 0.0f)
+            CHECK(!rects_chevauchent(tx, ty, tw, th, oc.line.x, oc.line.y, oc.line.w, oc.line.h));
+    }
 }
 
 int main(void) {

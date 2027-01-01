@@ -52,3 +52,19 @@ jobs:
           # Pas d'assets privés ni de chemins locaux : la compilation suffit.
           swift build -c release --product BlocFugeur3D
           test -x .build/release/BlocFugeur3D
+
+      - name: Tests migration UserDefaults Mac
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/save-migrate-mac-build
+          swiftc -swift-version 6 -O -module-name SaveMigrateMacTests \
+            macos/Sources/BlocFugeur3D/SaveMigrateDefaults.swift \
+            tests-save-migrate-mac/main.swift \
+            -o /tmp/save-migrate-mac-build/save-migrate-mac-tests
+          /tmp/save-migrate-mac-build/save-migrate-mac-tests
+          mkdir -p /tmp/audio-policy-build
+          swiftc -swift-version 6 -O -module-name AudioPolicyTests \
+            macos/Sources/BlocFugeur3D/HostAudioPolicy.swift \
+            tests-audio-policy/main.swift \
+            -o /tmp/audio-policy-build/audio-policy-tests
+          /tmp/audio-policy-build/audio-policy-tests

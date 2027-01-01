@@ -626,10 +626,10 @@ int bf_hud_build(const BfGame *g, const BfView *view, float W, float H,
         toast_y = 16.0f * u;
         if (view->phase == BF_PHASE_OVER)
             toast_y = bf_toast_fin_y(u);
-        quad(bf_toast_fin_x(W), toast_y, bf_toast_fin_w(W), BF_TOAST_FIN_H * u,
+        quad(bf_toast_fin_x(W, H), toast_y, bf_toast_fin_w(W, H), BF_TOAST_FIN_H * u,
              0.42f, 0.12f, 0.08f, 0.86f);
-        draw_text(bf_toast_fin_x(W) + 8.0f * u, toast_y + 6.0f * u, 1.05f, g_toast,
-                  1.0f, 0.95f, 0.88f, bf_toast_fin_w(W) - 16.0f * u, 1);
+        draw_text(bf_toast_fin_x(W, H) + 8.0f * u, toast_y + 6.0f * u, 1.05f, g_toast,
+                  1.0f, 0.95f, 0.88f, bf_toast_fin_w(W, H) - 16.0f * u, 1);
     }
 
     return g_nv;

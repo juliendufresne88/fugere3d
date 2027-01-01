@@ -176,7 +176,7 @@ final class CreatifPont {
         guard toastVie > 0, !toast.isEmpty else { return }
         /* En fin de partie : y = 56u, sous le bandeau du commentateur (18u à 50u). */
         let y = phase == BF_PHASE_OVER ? bf_toast_fin_y(u) : hauteur - 64 * u
-        let bande = UIRect(x: bf_toast_fin_x(largeur), y: y, w: bf_toast_fin_w(largeur), h: BF_TOAST_FIN_H * u)
+        let bande = UIRect(x: bf_toast_fin_x(largeur, hauteur), y: y, w: bf_toast_fin_w(largeur, hauteur), h: BF_TOAST_FIN_H * u)
         ui.marks.append(.fill(bande, SIMD3<Float>(0.42, 0.12, 0.08), 0.82))
         ui.marks.append(.text(bande.x + 8 * u, bande.y + 6 * u, fs(12, px), toast,
                               SIMD3<Float>(1, 0.95, 0.88), bande.w - 16 * u, true))
