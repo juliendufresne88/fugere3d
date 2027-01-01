@@ -12,7 +12,7 @@ if [ ! -f core/Makefile ] || [ ! -d macos ]; then
 fi
 CHEMINS_SH="$SCRIPT_DIR/scripts/chemins.sh"
 if [ ! -f "$CHEMINS_SH" ]; then
-    echo "fichier de chemins introuvable : $CHEMINS_SH"
+    echo "fichier de chemins introuvable : $CHEMINS_SH" >&2
     exit 1
 fi
 # shellcheck disable=SC1091

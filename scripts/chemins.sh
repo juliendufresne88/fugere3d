@@ -139,34 +139,101 @@ chemin_reel() {
     CHEMIN_CAUSE=""
     CHEMIN_FAUTIF="$cible"
     if command -v python3 >/dev/null 2>&1; then
+        PYERR=$(mktemp) || {
+            noter_echec_chemin absent "$cible"
+            return 1
+        }
+        trap 'rm -f "$PYERR"; trap - RETURN' RETURN
         py=$(python3 -c '
 import errno, os, sys
 p = sys.argv[1]
-try:
-    print(os.path.realpath(p, strict=True))
-except FileNotFoundError:
-    print(os.path.realpath(p, strict=False))
-except OSError as exc:
-    if exc.errno == errno.ELOOP:
+
+def signaler(exc):
+    if getattr(exc, "errno", None) == errno.ELOOP:
         sys.stderr.write("BOUCLE\n")
         sys.exit(40)
-    if exc.errno in (errno.EACCES, errno.EPERM):
+    if getattr(exc, "errno", None) in (errno.EACCES, errno.EPERM):
         sys.stderr.write("PERMISSION\n")
         sys.exit(13)
     sys.exit(1)
-' "$cible" 2>/tmp/chemin-python-err.$$) || py=""
+
+def detecter_boucle(chemin):
+    compteur = [0]
+    def marcher(cible):
+        if not os.path.isabs(cible):
+            cible = os.getcwd() + "/" + cible
+        resolu = "/"
+        reste = cible
+        while reste.startswith("/"):
+            reste = reste[1:]
+        while reste:
+            if "/" in reste:
+                comp, reste = reste.split("/", 1)
+            else:
+                comp, reste = reste, ""
+            if not comp or comp == ".":
+                continue
+            if comp == "..":
+                if resolu != "/":
+                    resolu = resolu.rsplit("/", 1)[0] or "/"
+                continue
+            candidat = "/" + comp if resolu == "/" else resolu + "/" + comp
+            try:
+                os.lstat(candidat)
+            except FileNotFoundError:
+                return candidat if not reste else candidat + "/" + reste
+            except OSError as exc:
+                signaler(exc)
+            if os.path.islink(candidat):
+                compteur[0] += 1
+                if compteur[0] > 40:
+                    sys.stderr.write("BOUCLE\n")
+                    sys.exit(40)
+                try:
+                    lien = os.readlink(candidat)
+                except OSError as exc:
+                    signaler(exc)
+                if os.path.isabs(lien):
+                    resolu = marcher(lien)
+                else:
+                    parent = candidat.rsplit("/", 1)[0] or "/"
+                    resolu = marcher(parent + "/" + lien)
+                continue
+            resolu = candidat
+        return resolu
+    marcher(chemin)
+
+def resoudre_sans_strict(chemin):
+    detecter_boucle(chemin)
+    print(os.path.realpath(chemin))
+
+try:
+    print(os.path.realpath(p, strict=True))
+except TypeError:
+    try:
+        resoudre_sans_strict(p)
+    except OSError as exc:
+        signaler(exc)
+except FileNotFoundError:
+    try:
+        print(os.path.realpath(p, strict=False))
+    except TypeError:
+        try:
+            resoudre_sans_strict(p)
+        except OSError as exc:
+            signaler(exc)
+except OSError as exc:
+    signaler(exc)
+' "$cible" 2>"$PYERR") || py=""
         if [ -n "$py" ]; then
             resolu="$py"
-        elif grep -q BOUCLE /tmp/chemin-python-err.$$ 2>/dev/null; then
+        elif grep -q BOUCLE "$PYERR" 2>/dev/null; then
             noter_echec_chemin boucle "$cible"
-            rm -f /tmp/chemin-python-err.$$
             return 1
-        elif grep -q PERMISSION /tmp/chemin-python-err.$$ 2>/dev/null; then
+        elif grep -q PERMISSION "$PYERR" 2>/dev/null; then
             noter_echec_chemin permission "$cible"
-            rm -f /tmp/chemin-python-err.$$
             return 1
         fi
-        rm -f /tmp/chemin-python-err.$$
     fi
     if [ -z "$resolu" ] && command -v realpath >/dev/null 2>&1; then
         if resolu=$(realpath -- "$cible" 2>/dev/null); then
