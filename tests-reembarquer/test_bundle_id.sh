@@ -209,7 +209,7 @@ else
 fi
 
 racine_intact() {
-    [ ! -e "/Pong 3D.app" ] && [ ! -e "/.precedents" ]
+    [ ! -e "/Pong 3D.app" ] && [ ! -L "/Pong 3D.app" ] && [ ! -e "/.precedents" ] && [ ! -L "/.precedents" ]
 }
 
 refuser_racine() {
@@ -259,12 +259,72 @@ out_build_racine=$(
 )
 rc_build_racine=$?
 set -e
-if [ "$rc_build_racine" -ne 0 ] && printf '%s' "$out_build_racine" | grep -q 'racine du système de fichiers' && racine_intact; then
-    echo "  OK     build-complet refuse PONG_EMB_DIR=/"
+if [ "$rc_build_racine" -ne 0 ] && printf '%s' "$out_build_racine" | grep -q 'racine du système de fichiers' && ! printf '%s' "$out_build_racine" | grep -q 'tests du cœur' && racine_intact; then
+    echo "  OK     build-complet refuse PONG_EMB_DIR=/ avant toute exécution"
     ok=$((ok + 1))
 else
-    echo "  ÉCHEC  build-complet refuse PONG_EMB_DIR=/ (code $rc_build_racine)"
+    echo "  ÉCHEC  build-complet refuse PONG_EMB_DIR=/ avant toute exécution (code $rc_build_racine)"
     printf '%s\n' "$out_build_racine"
+    fail=$((fail + 1))
+fi
+
+# Nom de dossier avec caractères de motif : la comparaison doit rester littérale.
+GLOB_PARENT="$TMP/a[b]*?"
+GLOB_LEURRE="$TMP/abXYZ"
+mkdir -p "$GLOB_PARENT" "$GLOB_LEURRE"
+ecrire_app_factice "$GLOB_LEURRE/Pong 3D WIP.app" "$SOURCE_ID"
+set +e
+out_glob=$(
+    cd "$ROOT"
+    PONG_WIP_SRC="$GLOB_LEURRE/Pong 3D WIP.app" PONG_EMB_DIR="$GLOB_PARENT" ./reembarquer-pong.sh 2>&1
+)
+rc_glob=$?
+set -e
+if [ "$rc_glob" -eq 0 ] && [ -f "$GLOB_PARENT/Pong 3D.app/Contents/Info.plist" ]; then
+    echo "  OK     dossier a[b]*? : comparaison littérale, pas un motif"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  dossier a[b]*? : comparaison littérale, pas un motif (code $rc_glob)"
+    printf '%s\n' "$out_glob"
+    fail=$((fail + 1))
+fi
+
+# Absence de python3 : la vérification de racine ne doit pas être sautée.
+FAKEBIN="$TMP/sans-python"
+mkdir -p "$FAKEBIN"
+printf '#!/bin/sh\nexit 127\n' > "$FAKEBIN/python3"
+chmod +x "$FAKEBIN/python3"
+set +e
+out_nopy=$(
+    cd "$ROOT"
+    PATH="$FAKEBIN:$PATH" PONG_EMB_DIR="/" ./build-complet.sh 2>&1
+)
+rc_nopy=$?
+set -e
+if [ "$rc_nopy" -ne 0 ] && printf '%s' "$out_nopy" | grep -q 'PONG_EMB_DIR refuse' && ! printf '%s' "$out_nopy" | grep -q 'tests du cœur' && racine_intact; then
+    echo "  OK     sans python3 : build-complet refuse encore la racine"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  sans python3 : build-complet refuse encore la racine (code $rc_nopy)"
+    printf '%s\n' "$out_nopy"
+    fail=$((fail + 1))
+fi
+
+printf '#!/bin/sh\nexit 127\n' > "$FAKEBIN/realpath"
+chmod +x "$FAKEBIN/realpath"
+set +e
+out_nores=$(
+    cd "$ROOT"
+    PATH="$FAKEBIN:$PATH" PONG_EMB_DIR="/" ./build-complet.sh 2>&1
+)
+rc_nores=$?
+set -e
+if [ "$rc_nores" -ne 0 ] && printf '%s' "$out_nores" | grep -q 'PONG_EMB_DIR refuse' && ! printf '%s' "$out_nores" | grep -q 'tests du cœur' && racine_intact; then
+    echo "  OK     sans python3 ni realpath : résolution refusée, rien n'est sauté"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  sans python3 ni realpath : résolution refusée, rien n'est sauté (code $rc_nores)"
+    printf '%s\n' "$out_nores"
     fail=$((fail + 1))
 fi
 

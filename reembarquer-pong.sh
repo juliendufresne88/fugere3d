@@ -20,24 +20,20 @@ chemin_reel() {
     python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$1"
 }
 
-# Motif des enfants d'un dossier. Une racine donne /* et non //*.
-motif_enfants() {
-    local parent="$1"
-    if [ "$parent" = "/" ]; then
-        printf '%s\n' '/*'
-    else
-        printf '%s\n' "$parent"'/*'
-    fi
-}
-
 chemin_est_sous() {
     local enfant="$1"
     local parent="$2"
-    local motif
     [ "$enfant" = "$parent" ] && return 1
-    motif=$(motif_enfants "$parent")
+    # Comparaison littérale : le parent reste entre guillemets.
+    # Une racine teste /* et non //*.
+    if [ "$parent" = "/" ]; then
+        case "$enfant" in
+            /*) return 0 ;;
+        esac
+        return 1
+    fi
     case "$enfant" in
-        $motif) return 0 ;;
+        "$parent"/*) return 0 ;;
     esac
     return 1
 }
