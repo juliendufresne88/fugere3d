@@ -91,10 +91,11 @@ chemin_est_sous() {
     return 1
 }
 
-# Résout sans python3 ni realpath. Les .. après un lien restent sur le lien, sans le suivre.
+# Résout sans python3 ni realpath. Chaque lien est suivi avant d'appliquer ...
+# LIENS_SUIVIS est global pour cette résolution : il ne repart pas à zéro en récursion.
 resoudre_sans_outil() {
     local cible="$1"
-    local abs reste comp candidat lien suivant resolu profondeur=0
+    local abs reste comp candidat lien resolu
     case "$cible" in
         /*) abs=$(normaliser_chemin "$cible") ;;
         *) abs=$(normaliser_chemin "$(pwd -P)/$cible") ;;
@@ -115,14 +116,9 @@ resoudre_sans_outil() {
             continue
         fi
         candidat=$(joindre_chemin "$resolu" "$comp")
-        suivant="${reste%%/*}"
-        if [ -L "$candidat" ] && [ "$suivant" = ".." ]; then
-            resolu="$candidat"
-            continue
-        fi
         if [ -L "$candidat" ]; then
-            profondeur=$((profondeur + 1))
-            [ "$profondeur" -le 40 ] || return 1
+            LIENS_SUIVIS=$((LIENS_SUIVIS + 1))
+            [ "$LIENS_SUIVIS" -le 40 ] || return 1
             lien=$(readlink "$candidat") || return 1
             case "$lien" in
                 /*) resolu=$(resoudre_sans_outil "$lien") || return 1 ;;
@@ -150,6 +146,7 @@ chemin_reel() {
         resolu=$(realpath -- "$cible" 2>/dev/null) || resolu=""
     fi
     if [ -z "$resolu" ]; then
+        LIENS_SUIVIS=0
         resolu=$(resoudre_sans_outil "$cible") || resolu=""
     fi
     if [ -z "$resolu" ]; then
@@ -167,11 +164,13 @@ if [ "$PONG_EMB_DIR_REEL" = "/" ]; then
     exit 1
 fi
 PONG_WIP_SRC="${PONG_WIP_SRC:-$HOME/Pong3D/macos/wip/Pong 3D WIP.app}"
-if SRC_REEL=$(chemin_reel "$PONG_WIP_SRC"); then
-    if [ "$PONG_EMB_DIR_REEL" = "$SRC_REEL" ] || chemin_est_sous "$PONG_EMB_DIR_REEL" "$SRC_REEL" || chemin_est_sous "$SRC_REEL" "$PONG_EMB_DIR_REEL"; then
-        echo "PONG_EMB_DIR refuse : la cible résolue recoupe la source ($PONG_EMB_DIR_REEL)."
-        exit 1
-    fi
+if ! SRC_REEL=$(chemin_reel "$PONG_WIP_SRC"); then
+    echo "PONG_EMB_DIR refuse : impossible de résoudre la source ($PONG_WIP_SRC)."
+    exit 1
+fi
+if [ "$PONG_EMB_DIR_REEL" = "$SRC_REEL" ] || chemin_est_sous "$PONG_EMB_DIR_REEL" "$SRC_REEL" || chemin_est_sous "$SRC_REEL" "$PONG_EMB_DIR_REEL"; then
+    echo "PONG_EMB_DIR refuse : la cible résolue recoupe la source ($PONG_EMB_DIR_REEL)."
+    exit 1
 fi
 PONG_EMB_APP="$PONG_EMB_DIR/Pong 3D.app"
 
