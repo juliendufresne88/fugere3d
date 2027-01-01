@@ -211,24 +211,44 @@ int main(void) {
               "fin apres pause : titre de record");
     }
 
-    /* Toast de succès en fin de partie : en haut, pas sur la réplique d'Hélène. */
+    /* Toast de succès en fin de partie : sous le bandeau du commentateur. */
     {
-        static BfHudVert hud[4096];
-        int nv, i, bande = 0;
-        float y_bande = -1.0f;
+        static BfHudVert hud[180000];
+        int nv, i;
+        int ntoast = 0, nbande = 0;
+        float tx0 = 1e9f, ty0 = 1e9f, tx1 = -1e9f, ty1 = -1e9f;
+        float bx0 = 1e9f, by0 = 1e9f, bx1 = -1e9f, by1 = -1e9f;
+        float u = bf_ui_unit(1280.0f, 800.0f);
+        if (u < 0.7f) u = 0.7f;
         bf_linux_creatif_event(g, BF_EVT_GAMEOVER);
-        nv = bf_linux_creatif_draw(&v, 1280.0f, 720.0f, hud, 4096, 0);
-        for (i = 0; i + 5 < nv; i += 6) {
-            if (hud[i].u < 0.0f && hud[i].r > 0.40f && hud[i].r < 0.44f &&
-                hud[i].g > 0.10f && hud[i].g < 0.14f) {
-                bande++;
-                y_bande = hud[i].y;
+        bf_linux_creatif_tick(g, 0.0f, BF_PHASE_OVER);
+        nv = bf_linux_creatif_draw(&v, 1280.0f, 800.0f, hud, 180000, 0);
+        check(nv > 0 && nv < 180000, "overlay de fin dans le tampon");
+        for (i = 0; i < nv; i++) {
+            if (hud[i].u >= 0.0f) continue;
+            if (hud[i].r > 0.40f && hud[i].r < 0.44f && hud[i].g > 0.10f && hud[i].g < 0.14f) {
+                ntoast++;
+                if (hud[i].x < tx0) tx0 = hud[i].x;
+                if (hud[i].y < ty0) ty0 = hud[i].y;
+                if (hud[i].x > tx1) tx1 = hud[i].x;
+                if (hud[i].y > ty1) ty1 = hud[i].y;
+            } else if (hud[i].r < 0.10f && hud[i].g < 0.09f && hud[i].b < 0.07f && hud[i].a > 0.6f) {
+                nbande++;
+                if (hud[i].x < bx0) bx0 = hud[i].x;
+                if (hud[i].y < by0) by0 = hud[i].y;
+                if (hud[i].x > bx1) bx1 = hud[i].x;
+                if (hud[i].y > by1) by1 = hud[i].y;
             }
         }
-        check(bande >= 1, "toast de succes dessine en fin de partie");
-        if (y_bande >= 0.0f && y_bande > 40.0f)
-            fprintf(stderr, "toast de fin a y=%.1f\n", y_bande);
-        check(y_bande >= 0.0f && y_bande <= 40.0f, "toast de succes en haut de l'ecran de fin");
+        check(ntoast >= 6, "toast de succes dessine en fin de partie");
+        check(nbande >= 6, "bandeau du commentateur dessine en fin de partie");
+        if (ty0 < bf_toast_fin_y(u) - 0.5f || ty0 > bf_toast_fin_y(u) + 0.5f)
+            fprintf(stderr, "toast de fin a y=%.1f, attendu %.1f\n", ty0, bf_toast_fin_y(u));
+        check(ty0 > bf_toast_fin_y(u) - 0.5f && ty0 < bf_toast_fin_y(u) + 0.5f,
+              "toast de fin a la hauteur partagee");
+        check(ty0 >= by1, "toast de fin sous le bandeau du commentateur");
+        check(tx0 + 1.0f >= bf_toast_fin_x(1280.0f) && tx1 - 1.0f <= bf_toast_fin_x(1280.0f) + bf_toast_fin_w(1280.0f),
+              "toast de fin dans la largeur partagee");
     }
 
     /* MILOU / TOURTE : easter egg (retour 2), joual reste eteint, une lettre = un feed. */
