@@ -30,7 +30,6 @@ PL
   ditto "$A" "/Applications/$1.app"
   touch "/Applications/$1.app"
 }
-make_app "Bloc Fugère 3D" ca.blocfugeur.lanceur jeu AppIcon-blocfugeur.icns
-make_app "Tetris Gilligan" ca.blocfugeur.lanceur.gilligan gilligan AppIcon-gilligan.icns
-make_app "Tetris Gilligan" ca.blocfugeur.lanceur.guiliam gilligan AppIcon-gilligan.icns
-make_app "Pong 3D" ca.blocfugeur.lanceur.pong pong AppIcon-pong.icns
+make_app "Bloc Fugère 3D" ca.krackhead.blocfugere3d.lanceur jeu AppIcon-blocfugere.icns
+make_app "Tetris Gilligan" ca.krackhead.blocfugere3d.lanceur.gilligan gilligan AppIcon-gilligan.icns
+make_app "Pong 3D" ca.krackhead.blocfugere3d.lanceur.pong pong AppIcon-pong.icns

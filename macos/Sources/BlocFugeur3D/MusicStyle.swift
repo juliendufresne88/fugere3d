@@ -126,11 +126,11 @@ final class PlaySettings {
     private let d = UserDefaults.standard
 
     private enum Key {
-        static let volume = "blocfugeur.volume"
-        static let voice = "blocfugeur.voice"
-        static let music = "blocfugeur.music"
-        static let style = "blocfugeur.musicStyle"
-        static let level = "blocfugeur.startLevel"
+        static let volume = "blocfugere.volume"
+        static let voice = "blocfugere.voice"
+        static let music = "blocfugere.music"
+        static let style = "blocfugere.musicStyle"
+        static let level = "blocfugere.startLevel"
     }
 
     var hasStoredVolume: Bool { d.object(forKey: Key.volume) != nil }

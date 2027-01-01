@@ -1,6 +1,7 @@
 /* Rendu OpenGL 3.3 : puits 3D, pièces, fantôme, aperçu, HUD, effets.
    Même scène que le client Windows D3D11. */
 #include "renderer_gl.h"
+#include "creatif_linux.h"
 #include "fx_linux.h"
 #include "gl_linux.h"
 #include "hud.h"
@@ -506,6 +507,7 @@ static void draw_hud(BfLinuxRenderer *r, BfGame *g, const BfView *view) {
     int nv;
     if (!r->hud) return;
     nv = bf_hud_build(g, view, (float)r->width, (float)r->height, r->hud, HUD_VERT_CAP);
+    nv = bf_linux_creatif_draw(view, (float)r->width, (float)r->height, r->hud, HUD_VERT_CAP, nv);
     bf_linux_draw_hud_quads(r, r->hud, nv);
 }
 

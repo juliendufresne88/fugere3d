@@ -22,7 +22,20 @@ mêmes symboles, même en-tête. Ne pas dupliquer les règles, les répliques ni
 - `bf_view` remplit un `BfView`. Les chaînes sont des littéraux stables, jamais NULL
   (`speech_text` vaut `""` s'il n'y a rien à dire).
 
-`bf_build_id()` vaut `"bloc-fugeur-3d-nes"`.
+`bf_build_id()` vaut `"bloc-fugere-3d-nes"`.
+
+## Migration des sauvegardes
+
+`bf_save_migrate_file` et `bf_save_migrate_dir` (`core/include/bf_save_migrate.h`)
+copient un ancien fichier ou dossier vers le nouvel emplacement seulement si la
+destination manque. Un fichier déjà présent n'est jamais écrasé. La source
+n'est jamais supprimée. Le code de retour est uniforme : `0` = OK, toute autre
+valeur = échec. Les clients vérifient ce code et ne posent le drapeau de
+migration qu'en cas de succès, pour retenter au prochain lancement. Les
+clients macOS, Linux et Windows appellent cette copie au démarrage, avant de
+lire `options.txt`, `scores.txt`, `chantier.txt` ou les autres fichiers du
+dossier utilisateur. Sous Windows, les chemins de migration sont en UTF-8 et
+passent par les API W.
 
 ## Ce qui a disparu du jeu
 
@@ -277,7 +290,8 @@ Modules autonomes, sans effet sur les règles ni la physique :
 - `bf_slogan` / `bf_ambiance` : phrases d'accueil et d'ambiance.
 - `bf_over_titre` / `bf_over_sous_titre` : fin de partie selon score, niveau, lignes, record.
 - `BfCommentateur` : réagit à `BF_EVT_CLEAR`, `LEVEL`, `GAMEOVER`, pile haute, record. Anti-spam et rotation.
-- `BfSucces` : 14 trophées, fichier texte local (`bf_succes_load` / `bf_succes_save`).
+- `BfSucces` : 24 trophées, fichier texte local (`bf_succes_load` / `bf_succes_save`). Voir `succes.md`.
+- `bf_partie_commence` : le record de départ et la session de succès se prennent au vrai début d'une partie, pas au retour de pause.
 - `BfJoualSecret` : taper `FUGERE` ou `JOUAL` bascule le mode « Joual en feu » (répliques plus déjantées).
 
 Le client nourrit les évènements déjà lus par `bf_poll_event`. Le cœur de jeu n'appelle pas ces modules.

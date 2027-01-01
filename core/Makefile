@@ -23,19 +23,20 @@ SHARED_LINK = -dynamiclib
 SHARED_INSTALL = -install_name @rpath/libblocfugeur.dylib
 endif
 
-SRCS = src/game.c src/font.c src/mesh.c src/math3d.c src/music.c src/characters.c src/strings.c src/synth.c src/title_art.c src/portraits.c src/gilligan.c src/bf_commentateur.c src/bf_succes.c src/bf_creatif.c src/chantier.c
-HDRS = include/blocfugeur.h include/portraits_api.h include/gilligan.h
+SRCS = src/game.c src/font.c src/mesh.c src/math3d.c src/music.c src/characters.c src/strings.c src/synth.c src/title_art.c src/portraits.c src/gilligan.c src/bf_commentateur.c src/bf_succes.c src/bf_creatif.c src/chantier.c src/bf_save_migrate.c src/bf_fs_utf8.c
+HDRS = include/blocfugeur.h include/portraits_api.h include/gilligan.h include/bf_save_migrate.h include/bf_fs_utf8.h
 HDRS_CREATIF = include/bf_commentateur.h include/bf_succes.h include/bf_creatif.h
 
-.PHONY: test test-gilligan test-creatif test-chantier test-spawn-rotate test-intro-art test-shared shared clean
+.PHONY: test test-gilligan test-creatif test-chantier test-spawn-rotate test-intro-art test-save-migrate test-shared shared clean
 
-test: build/test_core build/test_gilligan build/test_creatif build/test_chantier build/test_spawn_rotate build/test_intro_art test-shared
+test: build/test_core build/test_gilligan build/test_creatif build/test_chantier build/test_spawn_rotate build/test_intro_art build/test_save_migrate test-shared
 	./build/test_core
 	./build/test_gilligan
 	./build/test_creatif
 	./build/test_chantier
 	./build/test_spawn_rotate
 	./build/test_intro_art
+	./build/test_save_migrate
 
 test-gilligan: build/test_gilligan
 	./build/test_gilligan
@@ -88,6 +89,13 @@ test-intro-art: build/test_intro_art
 build/test_intro_art: tests/test_intro_art.c $(SRCS) $(HDRS) $(HDRS_CREATIF) include/chantier.h
 	mkdir -p build
 	$(CC) $(CFLAGS) -o $@ tests/test_intro_art.c $(SRCS) $(LDFLAGS)
+
+test-save-migrate: build/test_save_migrate
+	./build/test_save_migrate
+
+build/test_save_migrate: tests/test_save_migrate.c $(SRCS) $(HDRS) $(HDRS_CREATIF) include/chantier.h
+	mkdir -p build
+	$(CC) $(CFLAGS) -o $@ tests/test_save_migrate.c $(SRCS) $(LDFLAGS)
 
 build/test_shared: tests/test_shared.c $(SHARED_LIB) $(HDRS)
 	mkdir -p build

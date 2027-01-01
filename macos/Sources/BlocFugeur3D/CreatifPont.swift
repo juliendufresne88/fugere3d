@@ -41,7 +41,8 @@ final class CreatifPont {
         let v = ch.value
         guard (v >= 65 && v <= 90) || (v >= 97 && v <= 122) else { return }
         let maintenant = CACurrentMediaTime() * 1000.0
-        if bf_joual_feed(&secret, Int32(v), maintenant) != 0 {
+        let hit = bf_joual_feed(&secret, Int32(v), maintenant)
+        if hit == 1 {
             let actif = bf_joual_actif(&secret)
             bf_com_set_joual(&commentateur, actif)
             _ = bf_com_annonce_joual(&commentateur)
@@ -50,6 +51,12 @@ final class CreatifPont {
             }
             prendreToast()
             sauverSiBesoin()
+        } else if hit == 2 {
+            let surprise = String(cString: bf_joual_surprise(&secret))
+            if !surprise.isEmpty {
+                toast = surprise
+                toastVie = 3.2
+            }
         }
     }
 
@@ -62,10 +69,14 @@ final class CreatifPont {
         sauverSiBesoin()
     }
 
+    func recordBattu(_ score: Int32) -> Int32 {
+        (recordDepart > 0 && score > recordDepart) ? 1 : 0
+    }
+
     func tic(game: UnsafeMutablePointer<BfGame>, dt: Float, phase: Int32) {
         var vue = BfView()
         bf_view(game, &vue)
-        if phase == BF_PHASE_PLAY, phaseVue != BF_PHASE_PLAY {
+        if bf_partie_commence(phaseVue, phase) != 0 {
             recordDepart = vue.best
             bf_com_session(&commentateur, vue.best)
             bf_succes_session(&succes, vue.best, vue.start_level)
@@ -106,15 +117,14 @@ final class CreatifPont {
             dessinerAmbiance(&ui, largeur: largeur, hauteur: hauteur, u: u, px: px)
         }
         dessinerCommentateur(&ui, largeur: largeur, u: u, px: px)
-        dessinerToast(&ui, largeur: largeur, hauteur: hauteur, u: u, px: px)
+        dessinerToast(&ui, largeur: largeur, hauteur: hauteur, u: u, px: px, phase: phase)
         if bf_joual_actif(&secret) != 0 {
             let badge = "JOUAL EN FEU"
             ui.marks.append(.text(16 * u, hauteur - 22 * u, fs(10, px), badge,
                                   SIMD3<Float>(1.0, 0.45, 0.18), 180 * u, false))
         }
         if phase == BF_PHASE_OVER {
-            dessinerFin(&ui, largeur: largeur, hauteur: hauteur, u: u, px: px,
-                        score: score, niveau: niveau, lignes: lignes, record: record)
+            dessinerFin(&ui, largeur: largeur, hauteur: hauteur, u: u, px: px)
         }
         let n = bf_succes_nb(&succes)
         if n > 0, phase == BF_PHASE_TITLE || phase == BF_PHASE_OVER {
@@ -156,38 +166,26 @@ final class CreatifPont {
         guard bf_com_vie(&commentateur) > 0 else { return }
         let texte = String(cString: bf_com_texte(&commentateur))
         guard !texte.isEmpty else { return }
-        let bande = UIRect(x: 16 * u, y: 18 * u, w: largeur - 32 * u, h: 32 * u)
+        let bande = UIRect(x: 16 * u, y: BF_COM_BANDE_Y * u, w: largeur - 32 * u, h: BF_COM_BANDE_H * u)
         ui.marks.append(.fill(bande, SIMD3<Float>(0.08, 0.07, 0.05), 0.82))
         ui.marks.append(.text(bande.x + 10 * u, bande.y + 8 * u, fs(13, px), texte,
                               SIMD3<Float>(1.0, 0.92, 0.55), bande.w - 20 * u, false))
     }
 
-    private func dessinerToast(_ ui: inout InterfaceModel, largeur: Float, hauteur: Float, u: Float, px: Float) {
+    private func dessinerToast(_ ui: inout InterfaceModel, largeur: Float, hauteur: Float, u: Float, px: Float, phase: Int32) {
         guard toastVie > 0, !toast.isEmpty else { return }
-        let bande = UIRect(x: largeur * 0.18, y: hauteur - 64 * u, w: largeur * 0.64, h: 26 * u)
+        /* En fin de partie : y = 56u, sous le bandeau du commentateur (18u à 50u). */
+        let y = phase == BF_PHASE_OVER ? bf_toast_fin_y(u) : hauteur - 64 * u
+        let bande = UIRect(x: bf_toast_fin_x(largeur, hauteur), y: y, w: bf_toast_fin_w(largeur, hauteur), h: BF_TOAST_FIN_H * u)
         ui.marks.append(.fill(bande, SIMD3<Float>(0.42, 0.12, 0.08), 0.82))
         ui.marks.append(.text(bande.x + 8 * u, bande.y + 6 * u, fs(12, px), toast,
                               SIMD3<Float>(1, 0.95, 0.88), bande.w - 16 * u, true))
     }
 
-    private func dessinerFin(_ ui: inout InterfaceModel, largeur: Float, hauteur: Float, u: Float, px: Float,
-                             score: Int32, niveau: Int32, lignes: Int32, record: Int32) {
-        let bat = (recordDepart > 0 && score > recordDepart) ? 1 : 0
-        let titre = String(cString: bf_over_titre(score, niveau, lignes, record, Int32(bat)))
-        let sous = String(cString: bf_over_sous_titre(score, niveau, lignes, Int32(bat)))
+    private func dessinerFin(_ ui: inout InterfaceModel, largeur: Float, hauteur: Float, u: Float, px: Float) {
+        /* Titre et sous-titre : un seul chemin, la carte de Hud.swift. */
         var oc = BfOverChrome()
         bf_over_chrome(largeur, hauteur, &oc)
-        let pad = bf_frame_pad(8 * u, u)
-        let bande = UIRect(x: oc.card.x + pad, y: oc.card.y + pad, w: max(8, oc.card.w - pad * 2), h: 52 * u)
-        ui.marks.append(.fill(bande, SIMD3<Float>(0.10, 0.08, 0.06), 0.92))
-        if !titre.isEmpty {
-            ui.marks.append(.text(largeur * 0.5, bande.y + 4 * u, fs(14, px), titre,
-                                  SIMD3<Float>(1.0, 0.9, 0.55), bande.w - 8 * u, true))
-        }
-        if !sous.isEmpty {
-            ui.marks.append(.text(largeur * 0.5, bande.y + 26 * u, fs(11, px), sous,
-                                  SIMD3<Float>(0.92, 0.88, 0.78), bande.w - 8 * u, true))
-        }
         if bf_com_vie(&commentateur) > 0 {
             let replique = String(cString: bf_com_texte(&commentateur))
             if !replique.isEmpty {

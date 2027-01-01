@@ -224,54 +224,22 @@ const char *bf_win_qc_speech_affiche(const BfView *v) {
     return v->speech_text ? v->speech_text : "";
 }
 
-int bf_win_qc_slogan_count(void) { return 6; }
+int bf_win_qc_slogan_count(void) { return bf_slogan_count(); }
 
 const char *bf_win_qc_slogan(int index) {
-    static const char *tab[] = {
-        "Des blocs tombent, les assurances paient pas.",
-        "Marcotte creuse, le chantier tient comme il peut.",
-        "Bloc Fugère 3D: le puits, la gang, pis la tourtière.",
-        "Vanier, le casque, pis des lignes à faire partir.",
-        "Ici on empile pas pour le plaisir: on tient le fort.",
-        "Owen fait le suivi. Hélène fait le manger. Toi, tu joues."
-    };
-    if (index < 0 || index >= 6) return "";
-    return tab[index];
+    return bf_slogan(index);
 }
 
-int bf_win_qc_ambiance_count(void) { return 6; }
+int bf_win_qc_ambiance_count(void) { return bf_ambiance_count(); }
 
 const char *bf_win_qc_ambiance(int index) {
-    static const char *tab[] = {
-        "Le puits retient son souffle.",
-        "Les blocs attendent leur tour, pas trop longtemps.",
-        "Casque attaché, la gravité a pas d'ami.",
-        "Une pièce à la fois, comme une journée de shop.",
-        "Si ça monte trop, c'est Marcotte qui a creusé trop creux.",
-        "Record ou pas, le chantier continue demain."
-    };
-    if (index < 0 || index >= 6) return "";
-    return tab[index];
+    return bf_ambiance(index);
 }
 
 const char *bf_win_qc_over_titre(int score, int level, int lines, int best, int record_battu) {
-    if (record_battu || (best > 0 && score > best))
-        return "Record de la shop. Les assurances paient encore pas.";
-    if (lines <= 0 && score < 40)
-        return "Même pas une ligne. Marcotte a gagné cette ronde.";
-    if (level >= 10 || score >= 8000)
-        return "Chantier légendaire. Le puits a plié, pas toi tout de suite.";
-    if (level >= 5 || score >= 2000)
-        return "Belle run. La pile a fini par gagner, le moral reste.";
-    if (lines >= 20)
-        return "Pas mal de coffrage. On ramasse, on recommence.";
-    return "Les blocs ont eu le dernier mot. Hélène sort la tourtière.";
+    return bf_over_titre(score, level, lines, best, record_battu);
 }
 
 const char *bf_win_qc_over_sous_titre(int score, int level, int lines, int record_battu) {
-    (void)score;
-    if (record_battu) return "Owen va le noter. Hélène sort quand même le dessert.";
-    if (level >= 8) return "T'as tenu haut. Mange un peu, on reprend le chantier.";
-    if (lines >= 40) return "Quarante lignes et plus. Le suivi est à jour.";
-    return "C'est correct. Les p'tits plats sont chauds.";
+    return bf_over_sous_titre(score, level, lines, record_battu);
 }

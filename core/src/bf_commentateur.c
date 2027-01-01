@@ -4,41 +4,45 @@
 #include <string.h>
 
 static const char *k_ligne1[] = {
-    "Une ligne. Le chantier avance, doucement mais surement.",
-    "Hop, une rangee de partie. On continue, la gang.",
+    "Une ligne. Le chantier avance, doucement mais sûrement.",
+    "Hop, une rangée de partie. On continue, la gang.",
     "C'est pas un palace, mais c'est une ligne propre.",
-    "Marcotte a vu ca. Il a rien dit, mais il a vu."
+    "Marcotte a vu ça. Il a rien dit, mais il a vu.",
+    "Une ligne de plus. Le chantier dit merci, tout bas."
 };
 static const char *k_ligne1_j[] = {
-    "Une ligne, tabarouette, on lache pas la pelle.",
+    "Une ligne, tabarouette, on lâche pas la pelle.",
     "C't'une p'tite ligne, mais c'est notre p'tite ligne.",
-    "Envoye donc, une rangee dans face de Marcotte.",
-    "Le puits a rote une ligne. On reprend notre souffle."
+    "Envoye donc, une rangée dans face de Marcotte.",
+    "Le puits a roté une ligne. On reprend notre souffle.",
+    "Une p'tite ligne, crime, on est encore en business."
 };
 
 static const char *k_ligne2[] = {
-    "Deux lignes d'un coup. Les assurances commencent a suer.",
-    "Double pelletée. Le contremaitre hoche la tete.",
+    "Deux lignes d'un coup. Les assurances commencent à suer.",
+    "Double pelletée. Le contremaître hoche la tête.",
     "Deux d'un coup. Vanier serait fier, en tout cas Hugo.",
-    "Ca derape plus: deux lignes, propre comme un plancher de shop."
+    "Ça dérape plus: deux lignes, propre comme un plancher de shop."
 };
 static const char *k_ligne2_j[] = {
     "Deux lignes, crime, t'es en feu mon homme.",
-    "Double, pis pas a peu pres. La pile a baisse les oreilles.",
-    "Deux d'un coup, c'est pas de la petite biere.",
-    "Envoye, deux rangees. Marcotte creuse, nous on remplit pas."
+    "Double, pis pas à peu près. La pile a baissé les oreilles.",
+    "Deux d'un coup, c'est pas de la petite bière.",
+    "Envoye, deux rangées. Marcotte creuse, nous on remplit pas.",
+    "Deux lignes, tabarouette, ça sent la bonne shop."
 };
 
 static const char *k_ligne3[] = {
     "Trois lignes. Le puits respire, le chantier aussi.",
-    "Triple. Owen va fermer un dossier de fierte.",
-    "Trois d'un coup. Sam a du sentir le gaz de joie.",
-    "Belle ouvrage: trois lignes, pis le moral remonte."
+    "Triple. Owen va fermer un dossier de fierté.",
+    "Trois d'un coup. Sam a dû sentir le gaz de joie.",
+    "Belle ouvrage: trois lignes, pis le moral remonte.",
+    "Trois lignes. Même Marcotte aurait hoché du casque."
 };
 static const char *k_ligne3_j[] = {
     "Trois lignes, bout d'ciarge de joie, c'est malade.",
     "Triple, la gang. Le chantier tremble de bonheur.",
-    "Trois d'un coup. Hélène peut garder sa tourtiere au chaud.",
+    "Trois d'un coup. Hélène peut garder sa tourtière au chaud.",
     "C't'un triple de bûcheron, pas de jaloux."
 };
 
@@ -46,111 +50,138 @@ static const char *k_quad[] = {
     "Quatre lignes. Milou hurle, le voisinage aussi.",
     "Quadruple de bûcheron. Les assurances paient toujours pas.",
     "Quatre d'un coup. Le chantier vient de changer de ton.",
-    "La barre a fait le menage. Quatre lignes, net et clair."
+    "La barre a fait le ménage. Quatre lignes, net et clair.",
+    "Quatre d'un coup. Le voisinage a compris le message."
 };
 static const char *k_quad_j[] = {
     "QUATRE LIGNES, ENVOYE DONC, MILOU EST PLUS CAPABLE.",
     "Quadruple, crime que c'est beau. Joual en feu dans le puits.",
     "Quatre d'un coup. Marcotte peut aller se rhabiller.",
-    "Le puits a crache quatre rangees. On est plus en business."
+    "Le puits a craché quatre rangées. On est plus en business.",
+    "QUATRE, CRIME. C'est un vrai quadruple de shop, la gang."
 };
 
 static const char *k_combo[] = {
-    "Combo. Les lignes s'enchainent, le chantier s'emballe.",
-    "Encore une coupe. La serie tient, lache pas.",
+    "Combo. Les lignes s'enchaînent, le chantier s'emballe.",
+    "Encore une coupe. La série tient, lâche pas.",
     "Combo de coffrage. Le rythme est bon, continue.",
-    "Ca s'empile plus, ca se vide. Belle serie."
+    "Ça s'empile plus, ça se vide. Belle série.",
+    "Combo. Les coupes s'enchaînent comme une bonne journée."
 };
 static const char *k_combo_j[] = {
-    "Combo, crime, t'arretes plus. Le puits a peur.",
-    "Serie en feu. Joual, sueur, pis des lignes qui partent.",
+    "Combo, crime, t'arrêtes plus. Le puits a peur.",
+    "Série en feu. Joual, sueur, pis des lignes qui partent.",
     "Encore. Encore. Le commentateur a plus de salive.",
-    "Combo de chantier. On dirait que Marcotte a perdu sa pelle."
+    "Combo de chantier. On dirait que Marcotte a perdu sa pelle.",
+    "Combo, envoyé. Le puits sait plus où donner de la tête."
 };
 
 static const char *k_niveau[] = {
     "Niveau suivant. Owen ferme le dossier: beau travail.",
-    "Palier monte. La gravite se fache, reste calme.",
+    "Palier monte. La gravité se fâche, reste calme.",
     "Nouveau niveau. Le chantier change de cadence.",
-    "On monte d'un cran. Les blocs tombent plus vite, toi aussi tu suis."
+    "On monte d'un cran. Les blocs tombent plus vite, toi aussi tu suis.",
+    "Palier neuf. Les blocs ont pris un café trop fort."
 };
 static const char *k_niveau_j[] = {
     "Niveau plus haut, crime. Accroche-toi au casque.",
-    "Owen a signe. Prochain palier, mes enfants, en joual.",
-    "Ca accelere. Si tu paniques, Hélène a encore de la tourtiere.",
+    "Owen a signé. Prochain palier, mes enfants, en joual.",
+    "Ça accélère. Si tu paniques, Hélène a encore de la tourtière.",
     "Palier suivant. Le chantier est plus rough, toi aussi."
 };
 
 static const char *k_danger[] = {
-    "Pile en danger. Marcotte a creuse trop creux.",
-    "Ca monte haut. Une erreur, pis les assurances rient.",
-    "Attention, le plafond approche. Respire, place la piece.",
-    "Le puits etouffe. Faut une ligne, la, maintenant."
+    "Pile en danger. Marcotte a creusé trop creux.",
+    "Ça monte haut. Une erreur, pis les assurances rient.",
+    "Attention, le plafond approche. Respire, place la pièce.",
+    "Le puits étouffe. Faut une ligne, là, maintenant.",
+    "Presque game over. Une ligne, pis on respire encore."
 };
 static const char *k_danger_j[] = {
     "C'est plein jusqu'au casque, crime, bouge-toi.",
-    "Marcotte a creuse trop creux, pis la pile touche le ciel.",
-    "Danger, danger. Si ca deborde, Hélène arrive avec la fourchette.",
-    "Le puits va peter. Une ligne, s'il vous plait, une p'tite ligne."
+    "Marcotte a creusé trop creux, pis la pile touche le ciel.",
+    "Danger, danger. Si ça déborde, Hélène arrive avec la fourchette.",
+    "Le puits va péter. Une ligne, s'il vous plaît, une p'tite ligne.",
+    "C'est presque fini, crime. Place la pièce, là, là."
 };
 
 static const char *k_record[] = {
     "Record battu. La shop a un nouveau champion.",
     "Nouveau record. Les assurances vont devoir rappeler.",
-    "Tu viens de depasser l'ancien score. Continue, c'est vivant.",
-    "Record de chantier. Owen va le noter dans le dossier."
+    "Tu viens de dépasser l'ancien score. Continue, c'est vivant.",
+    "Record de chantier. Owen va le noter dans le dossier.",
+    "Record battu. Le tableau de la shop a un nouveau nom."
 };
 static const char *k_record_j[] = {
     "RECORD, CRIME. T'as pété le plafond de la shop.",
     "Nouveau record en joual. Marcotte peut aller se cacher.",
-    "T'as battu le score. Le chantier leve son casque.",
-    "Record. Hélène sort le dessert avant meme la defaite."
+    "T'as battu le score. Le chantier lève son casque.",
+    "Record. Hélène sort le dessert avant même la défaite.",
+    "T'as pété le record, crime. Owen va manquer d'encre."
 };
 
 static const char *k_fin[] = {
     "Partie finie. Les blocs ont eu le dernier mot.",
     "Fin de chantier pour cette ronde. On ramasse, on recommence.",
-    "La pile a gagne. Hélène arrive, les p'tits plats sont chauds.",
-    "C'est termine. Pas grave: le suivi d'Owen continue."
+    "La pile a gagné. Hélène arrive, les p'tits plats sont chauds.",
+    "C'est terminé. Pas grave: le suivi d'Owen continue.",
+    "Défaite, correct. Hélène a déjà mis la table."
 };
 static const char *k_fin_j[] = {
     "C'est fini, crime. La pile nous a eus.",
     "Game over en joual. Mange un peu, on reprend le chantier.",
     "Les assurances rient. Nous autres, on rit moins, mais on revient.",
-    "Fin de la run. Marcotte a creuse, nous on a trop rempli."
+    "Fin de la run. Marcotte a creusé, nous on a trop rempli.",
+    "On a perdu, mais le dessert est encore gagnant."
 };
 
 static const char *k_joual[] = {
     "Commentateur de chantier: mode joual en feu.",
     "Le micro du chantier passe en joual. Accroche-toi.",
-    "Joual en feu. Les repliques vont etre plus rough.",
-    "Code du chantier accepte. Le commentateur lache son fou."
+    "Joual en feu. Les répliques vont être plus rough.",
+    "Code du chantier accepté. Le commentateur lâche son fou."
 };
 static const char *k_joual_off[] = {
     "Commentateur de chantier: retour au ton de shop.",
-    "Mode joual coupe. On reste Quebecois, juste moins fort.",
+    "Mode joual coupé. On reste Québécois, juste moins fort.",
     "Le micro se calme. Les blocs, eux, se calment pas.",
     "Fin du joual en feu. Le chantier reprend son souffle."
 };
 
-static int count_tab(const char **tab, int n) {
-    (void)tab;
-    return n;
-}
+#define BF_TAB_N(t) ((int)(sizeof(t) / sizeof((t)[0])))
 
 static const char **pick_tab(int kind, int joual, int *n) {
-    *n = 4;
     switch (kind) {
-    case BF_COM_LIGNE1: return joual ? k_ligne1_j : k_ligne1;
-    case BF_COM_LIGNE2: return joual ? k_ligne2_j : k_ligne2;
-    case BF_COM_LIGNE3: return joual ? k_ligne3_j : k_ligne3;
-    case BF_COM_QUADRUPLE: return joual ? k_quad_j : k_quad;
-    case BF_COM_COMBO: return joual ? k_combo_j : k_combo;
-    case BF_COM_NIVEAU: return joual ? k_niveau_j : k_niveau;
-    case BF_COM_DANGER: return joual ? k_danger_j : k_danger;
-    case BF_COM_RECORD: return joual ? k_record_j : k_record;
-    case BF_COM_FIN: return joual ? k_fin_j : k_fin;
-    case BF_COM_JOUAL: return joual ? k_joual : k_joual_off;
+    case BF_COM_LIGNE1:
+        *n = joual ? BF_TAB_N(k_ligne1_j) : BF_TAB_N(k_ligne1);
+        return joual ? k_ligne1_j : k_ligne1;
+    case BF_COM_LIGNE2:
+        *n = joual ? BF_TAB_N(k_ligne2_j) : BF_TAB_N(k_ligne2);
+        return joual ? k_ligne2_j : k_ligne2;
+    case BF_COM_LIGNE3:
+        *n = joual ? BF_TAB_N(k_ligne3_j) : BF_TAB_N(k_ligne3);
+        return joual ? k_ligne3_j : k_ligne3;
+    case BF_COM_QUADRUPLE:
+        *n = joual ? BF_TAB_N(k_quad_j) : BF_TAB_N(k_quad);
+        return joual ? k_quad_j : k_quad;
+    case BF_COM_COMBO:
+        *n = joual ? BF_TAB_N(k_combo_j) : BF_TAB_N(k_combo);
+        return joual ? k_combo_j : k_combo;
+    case BF_COM_NIVEAU:
+        *n = joual ? BF_TAB_N(k_niveau_j) : BF_TAB_N(k_niveau);
+        return joual ? k_niveau_j : k_niveau;
+    case BF_COM_DANGER:
+        *n = joual ? BF_TAB_N(k_danger_j) : BF_TAB_N(k_danger);
+        return joual ? k_danger_j : k_danger;
+    case BF_COM_RECORD:
+        *n = joual ? BF_TAB_N(k_record_j) : BF_TAB_N(k_record);
+        return joual ? k_record_j : k_record;
+    case BF_COM_FIN:
+        *n = joual ? BF_TAB_N(k_fin_j) : BF_TAB_N(k_fin);
+        return joual ? k_fin_j : k_fin;
+    case BF_COM_JOUAL:
+        *n = joual ? BF_TAB_N(k_joual) : BF_TAB_N(k_joual_off);
+        return joual ? k_joual : k_joual_off;
     default:
         *n = 0;
         return 0;
@@ -160,7 +191,7 @@ static const char **pick_tab(int kind, int joual, int *n) {
 int bf_com_ligne_count(int kind, int joual) {
     int n = 0;
     const char **tab = pick_tab(kind, joual ? 1 : 0, &n);
-    return tab ? count_tab(tab, n) : 0;
+    return tab ? n : 0;
 }
 
 const char *bf_com_ligne(int kind, int joual, int index) {
@@ -267,6 +298,9 @@ int bf_com_event(BfCommentateur *c, int evt, int a, int score, int best, int lev
     if (evt == BF_EVT_LEVEL) return speak(c, BF_COM_NIVEAU);
     if (evt == BF_EVT_GAMEOVER) {
         c->streak = 0;
+        /* Même règle que le titre : record de départ > 0 et score au-dessus. */
+        if (c->best_ref > 0 && score > c->best_ref)
+            return speak(c, BF_COM_RECORD);
         return speak(c, BF_COM_FIN);
     }
     return 0;

@@ -83,6 +83,7 @@ struct Snap {
     var skipHint = ""
     var pauseTitle = ""
     var overTitle = ""
+    var overSous = ""
     var tempete: Bool = false
     var musicStyle: Int32 = 0
     var musicPlaying: Int32 = 0
@@ -354,6 +355,9 @@ func buildInterface(
         pen.marks.append(.brickFill(card, thick, pal.panel, 0.96))
         pen.frame(card, thick, pal)
         pen.label(card.x + pad, card.y + pad, 26, snap.overTitle, pal.accent, card.w - pad * 2, true)
+        if !snap.overSous.isEmpty {
+            pen.label(card.x + pad, card.y + pad + 26 * u, 16, snap.overSous, pal.frame, card.w - pad * 2, true)
+        }
         pen.label(card.x + pad, card.y + pad + 48 * u, 18, "SCORE  \(snap.score)", pal.text, card.w - pad * 2, true)
         pen.label(card.x + pad, card.y + pad + 78 * u, 16, "RECORD  \(snap.best)", pal.frame, card.w - pad * 2, true)
         /* Passage Hélène, entre RECORD et REJOUER — rien d'autre ne change sur cette carte. */

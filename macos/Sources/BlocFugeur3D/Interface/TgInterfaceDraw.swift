@@ -108,7 +108,7 @@ public enum TgInterfaceDraw {
     }
 
     /// Mot « GILLIGAN » façon naufragé : veste rouge en haut, pantalon bleu en bas, petit chapeau blanc de marin, palmier.
-    public static func drawMotGuiliam(_ ctx: CGContext, centre: CGPoint, taille: CGFloat, t: Double = 0) {
+    public static func drawMotGilligan(_ ctx: CGContext, centre: CGPoint, taille: CGFloat, t: Double = 0) {
         let font = NSFont.systemFont(ofSize: taille, weight: .black)
         let s = "GILLIGAN"
         let sz = (s as NSString).size(withAttributes: [.font: font])
@@ -450,7 +450,7 @@ public enum TgInterfaceDraw {
         let f = facteurTexte(state)
         let dalton = state.options.paletteDaltonienne
         drawMotBlocs(ctx, "TETRIS", centre: CGPoint(x: b.midX, y: b.height * 0.16), cell: cs * 0.30 * f, t: t, daltonien: dalton)
-        drawMotGuiliam(ctx, centre: CGPoint(x: b.midX, y: b.height * 0.285), taille: cs * 1.9 * f, t: t)
+        drawMotGilligan(ctx, centre: CGPoint(x: b.midX, y: b.height * 0.285), taille: cs * 1.9 * f, t: t)
         TgCG.text(textes.slogan, at: CGPoint(x: b.midX, y: b.height * 0.40), size: cs * 0.50 * f, color: .white, bold: false)
         TgCG.text(textes.sousTitre, at: CGPoint(x: b.midX, y: b.height * 0.40 + cs * 0.85), size: cs * 0.42 * f, color: TgCG.ns(TgIslandColor.gold), bold: false)
         /* Pièces décoratives sur les côtés du logo, pour laisser de la place aux 4 boutons. */

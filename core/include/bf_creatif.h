@@ -21,16 +21,18 @@ typedef struct BfJoualSecret {
     double last_ms;
     int joual;
     int toggles;
+    int surprise;
 } BfJoualSecret;
 
 void bf_joual_reset(BfJoualSecret *s);
-/* Lettre A-Z ou a-z. Renvoie 1 si le mode vient de basculer. */
+/* Lettre A-Z ou a-z. Renvoie 1 si le joual bascule, 2 si un easter egg parle. */
 int bf_joual_feed(BfJoualSecret *s, int letter, double now_ms);
 int bf_joual_actif(const BfJoualSecret *s);
 void bf_joual_set(BfJoualSecret *s, int on);
 const char *bf_joual_annonce(int actif);
 const char *bf_joual_code_fugeur(void);
 const char *bf_joual_code_joual(void);
+const char *bf_joual_surprise(const BfJoualSecret *s);
 
 int bf_slogan_count(void);
 const char *bf_slogan(int index);
@@ -40,6 +42,25 @@ const char *bf_ambiance(int index);
 /* Titre de fin selon score, niveau, lignes, record. */
 const char *bf_over_titre(int score, int level, int lines, int best, int record_battu);
 const char *bf_over_sous_titre(int score, int level, int lines, int record_battu);
+
+/* 1 seulement au vrai début d'une partie. Le retour de PAUSE renvoie 0 :
+   le record de départ et la session de succès restent ceux du début. */
+int bf_partie_commence(int phase_avant, int phase);
+
+/* Toast de fin : sous le bandeau du commentateur, mêmes cotes que le Mac. */
+#define BF_COM_BANDE_Y 18.0f
+#define BF_COM_BANDE_H 32.0f
+#define BF_COM_BANDE_Y0 BF_COM_BANDE_Y
+#define BF_COM_BANDE_Y1 (BF_COM_BANDE_Y + BF_COM_BANDE_H)
+#define BF_TOAST_FIN_Y 56.0f
+#define BF_TOAST_FIN_H 26.0f
+#define BF_TOAST_FIN_X_FRAC 0.18f
+#define BF_TOAST_FIN_W_FRAC 0.64f
+#define BF_TOAST_FIN_GAP 4.0f
+float bf_toast_fin_y(float u);
+float bf_toast_fin_x(float W, float H);
+float bf_toast_fin_w(float W, float H);
+int bf_toast_fin_sans_chevauchement(void);
 
 #ifdef __cplusplus
 }

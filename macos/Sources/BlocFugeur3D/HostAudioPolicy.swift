@@ -53,14 +53,57 @@ enum HostLaunchRequest: Equatable {
     case pong
     case jeu
 
-    static let notificationName = "ca.blocfugeur.jeu.mode"
+    static let notificationName = "ca.krackhead.blocfugere3d.mode"
+    /// Ancien nom dérivé de `ca.blocfugeur.jeu`. Écouté pendant la transition.
+    static let legacyNotificationName = "ca.blocfugeur.jeu.mode"
 
     init?(mode: String) {
         switch mode.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
-        case "gilligan", "guiliam": self = .gilligan
+        case "gilligan": self = .gilligan
         case "pong": self = .pong
         case "jeu": self = .jeu
         default: return nil
         }
+    }
+}
+
+/// Origine d'une notification `.mode` : nouveau nom ou ancien nom de transition.
+enum HostLaunchOrigin: Equatable {
+    case current
+    case legacy
+}
+
+/// Le lanceur publie le même `.mode` sous l'ancien et le nouveau nom.
+/// Seul le doublon venu de l'autre nom, pour le même mode, dans la fenêtre,
+/// et seulement si le premier a bien été appliqué, est ignoré.
+struct HostLaunchDeduper {
+    static let window: TimeInterval = 1.0
+
+    private var lastMode: String?
+    private var lastOrigin: HostLaunchOrigin?
+    private var lastAt: TimeInterval?
+    private var duplicatePending = false
+
+    mutating func shouldAccept(mode: String, origin: HostLaunchOrigin, at now: TimeInterval) -> Bool {
+        let normalized = mode.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard HostLaunchRequest(mode: normalized) != nil else { return false }
+        if duplicatePending,
+           let lastMode, let lastOrigin, let lastAt,
+           lastMode == normalized,
+           lastOrigin != origin,
+           now - lastAt < Self.window {
+            duplicatePending = false
+            return false
+        }
+        return true
+    }
+
+    mutating func noteApplied(mode: String, origin: HostLaunchOrigin, at now: TimeInterval) {
+        let normalized = mode.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard HostLaunchRequest(mode: normalized) != nil else { return }
+        lastMode = normalized
+        lastOrigin = origin
+        lastAt = now
+        duplicatePending = true
     }
 }
