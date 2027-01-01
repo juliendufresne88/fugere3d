@@ -503,11 +503,11 @@ static void draw_intro_actor(BfLinuxRenderer *r, const BfView *view) {
 }
 
 static void draw_title_apartments(BfLinuxRenderer *r, const BfView *view) {
-    BfMenuBox boxes[256];
+    BfMenuBox boxes[BF_MENU_APARTMENT_MAX];
     int n, i;
     float m[16];
     if (!r || !view) return;
-    n = bf_menu_apartments(view->time_sec, (float)r->width, (float)r->height, boxes, 256);
+    n = bf_menu_apartments(view->time_sec, (float)r->width, (float)r->height, boxes, BF_MENU_APARTMENT_MAX);
     for (i = 0; i < n; i++) {
         bf_mat4_trs(m, boxes[i].x, boxes[i].y, boxes[i].z,
                     boxes[i].rx, boxes[i].ry, boxes[i].rz,

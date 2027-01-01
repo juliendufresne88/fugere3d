@@ -18,6 +18,9 @@ struct BfView;
 #define BF_PIXEL_ADVANCE 6
 #define BF_PIXEL_LINE_ROWS 12
 #define BF_BRICK_THICK_U 11.0f
+/* 7 tours × (socle + toit + 7 étages × (corps + dalle + 5 fenêtres)) + 12 briques.
+   Le pire cas théorique est 334 ; 512 laisse une marge. */
+#define BF_MENU_APARTMENT_MAX 512
 
 typedef void (*BfLookQuadFn)(void *ctx, float x, float y, float w, float h,
                              float r, float g, float b, float a);
@@ -51,7 +54,7 @@ int bf_pixel_has_accent(uint32_t cp);
 const char *bf_ui_start_level_label(void); /* "NIVEAU DE DÉPART" */
 
 /* STYLE :  Puce  Korobeiniki   ou   STYLE :  Aléatoire (Puce)  Fée Dragée
-   Mac : Hud.swift:819-825. Sans fichier, le morceau choisi par défaut est Korobeiniki. */
+   Mac : Hud.swift:819-825. Sans fichier (index -1), le morceau s'écrit « -- ». */
 void bf_title_style_label(const struct BfGame *g, const struct BfView *v, char *buf, int cap);
 
 /* Cadre de briques terre cuite, épaisseur `thick` (titre : 11 u). */
