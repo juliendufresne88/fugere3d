@@ -7,6 +7,7 @@
 
 #include <errno.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #ifdef _WIN32
@@ -434,22 +435,58 @@ int bf_save_migrate_file(const char *old_path, const char *new_path) {
     return BF_MIG_FAIL;
 }
 
-int bf_save_migrate_dir(const char *old_dir, const char *new_dir) {
-    int rc = BF_MIG_OK;
-    if (!old_dir || !new_dir || !old_dir[0] || !new_dir[0]) return BF_MIG_FAIL;
-#ifdef _WIN32
-    {
-        DWORD attr = 0;
-        int q = win_query_nofollow(old_dir, &attr, NULL);
-        /* Conversion UTF-8 impossible : échec. Racine absente : rien à migrer. */
-        if (q < 0) return BF_MIG_FAIL;
-        if (q == 0) return BF_MIG_OK;
-    }
-#endif
-    /* Racine ancienne : stat suit un lien (/tmp, home relocalisé, dossier racine lié). */
-    if (!path_is_resolved_dir(old_dir)) return BF_MIG_OK;
-    if (!make_dir_parents(new_dir)) return BF_MIG_FAIL;
+typedef struct {
+    char *src;
+    char *dst;
+} MigJob;
 
+static char *mig_dup(const char *s) {
+    size_t n;
+    char *p;
+    if (!s) return NULL;
+    n = strlen(s) + 1;
+    p = (char *)malloc(n);
+    if (p) memcpy(p, s, n);
+    return p;
+}
+
+static int mig_push(MigJob **jobs, int *n, int *cap, const char *src, const char *dst) {
+    MigJob *grown;
+    char *sd, *dd;
+    if (*n >= *cap) {
+        int next = *cap ? *cap * 2 : 8;
+        grown = (MigJob *)realloc(*jobs, (size_t)next * sizeof(MigJob));
+        if (!grown) return 0;
+        *jobs = grown;
+        *cap = next;
+    }
+    sd = mig_dup(src);
+    dd = mig_dup(dst);
+    if (!sd || !dd) {
+        free(sd);
+        free(dd);
+        return 0;
+    }
+    (*jobs)[*n].src = sd;
+    (*jobs)[*n].dst = dd;
+    (*n)++;
+    return 1;
+}
+
+static void mig_free_jobs(MigJob *jobs, int n) {
+    int i;
+    for (i = 0; i < n; i++) {
+        free(jobs[i].src);
+        free(jobs[i].dst);
+    }
+    free(jobs);
+}
+
+/* Copie le contenu d'un seul dossier. Les sous-dossiers sont empilés, pas rappelés. */
+static int migrate_one_dir(const char *old_dir, const char *new_dir,
+                           MigJob **jobs, int *jn, int *jcap) {
+    int rc = BF_MIG_OK;
+    if (!make_dir_parents(new_dir)) return BF_MIG_FAIL;
 #ifdef _WIN32
     {
         char pattern[BF_MIG_PATH];
@@ -463,7 +500,6 @@ int bf_save_migrate_dir(const char *old_dir, const char *new_dir) {
         h = FindFirstFileW(wpattern, &fd);
         if (h == INVALID_HANDLE_VALUE) {
             err = GetLastError();
-            /* Dossier vide : rien à copier. Tout autre échec de listage est une erreur. */
             if (err == ERROR_FILE_NOT_FOUND) return BF_MIG_OK;
             return BF_MIG_FAIL;
         }
@@ -474,11 +510,8 @@ int bf_save_migrate_dir(const char *old_dir, const char *new_dir) {
                 rc = BF_MIG_FAIL;
                 continue;
             }
-            if (!join_path(src, (int)sizeof(src), old_dir, name)) {
-                rc = BF_MIG_FAIL;
-                continue;
-            }
-            if (!join_path(dst, (int)sizeof(dst), new_dir, name)) {
+            if (!join_path(src, (int)sizeof(src), old_dir, name)
+                || !join_path(dst, (int)sizeof(dst), new_dir, name)) {
                 rc = BF_MIG_FAIL;
                 continue;
             }
@@ -497,19 +530,17 @@ int bf_save_migrate_dir(const char *old_dir, const char *new_dir) {
                     rc = BF_MIG_FAIL;
                     continue;
                 }
-                /* Lien de fichier vers un fichier ordinaire : copier le contenu. */
                 if (bf_save_migrate_file(src, dst) != BF_MIG_OK) rc = BF_MIG_FAIL;
                 continue;
             }
             if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-                if (bf_save_migrate_dir(src, dst) != BF_MIG_OK) rc = BF_MIG_FAIL;
+                if (!mig_push(jobs, jn, jcap, src, dst)) rc = BF_MIG_FAIL;
             } else if (bf_save_migrate_file(src, dst) != BF_MIG_OK) {
                 rc = BF_MIG_FAIL;
             }
         } while (FindNextFileW(h, &fd));
         err = GetLastError();
         if (bf_save_migrate_test_fail_list_end) err = ERROR_ACCESS_DENIED;
-        /* Fin normale seulement si ERROR_NO_MORE_FILES. Toute autre erreur : échec, à retenter. */
         if (err != ERROR_NO_MORE_FILES) rc = BF_MIG_FAIL;
         FindClose(h);
     }
@@ -527,20 +558,15 @@ int bf_save_migrate_dir(const char *old_dir, const char *new_dir) {
             if (!ent) {
                 int list_errno = errno;
                 if (bf_save_migrate_test_fail_list_end) list_errno = EIO;
-                /* NULL + errno 0 : fin normale. NULL + errno ≠ 0 : échec, à retenter. */
                 if (list_errno != 0) rc = BF_MIG_FAIL;
                 break;
             }
             if (strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0) continue;
-            if (!join_path(src, (int)sizeof(src), old_dir, ent->d_name)) {
+            if (!join_path(src, (int)sizeof(src), old_dir, ent->d_name)
+                || !join_path(dst, (int)sizeof(dst), new_dir, ent->d_name)) {
                 rc = BF_MIG_FAIL;
                 continue;
             }
-            if (!join_path(dst, (int)sizeof(dst), new_dir, ent->d_name)) {
-                rc = BF_MIG_FAIL;
-                continue;
-            }
-            /* lstat sur l'élément interne seulement. Un échec n'est pas un saut. */
             if (path_entry_readable(src) < 0) {
                 log_entry_error(src);
                 rc = BF_MIG_FAIL;
@@ -552,12 +578,11 @@ int bf_save_migrate_dir(const char *old_dir, const char *new_dir) {
                     rc = BF_MIG_FAIL;
                     continue;
                 }
-                /* Lien de fichier valide : copier le contenu de la cible. */
                 if (bf_save_migrate_file(src, dst) != BF_MIG_OK) rc = BF_MIG_FAIL;
                 continue;
             }
             if (path_is_dir(src)) {
-                if (bf_save_migrate_dir(src, dst) != BF_MIG_OK) rc = BF_MIG_FAIL;
+                if (!mig_push(jobs, jn, jcap, src, dst)) rc = BF_MIG_FAIL;
             } else if (path_is_file(src)) {
                 if (bf_save_migrate_file(src, dst) != BF_MIG_OK) rc = BF_MIG_FAIL;
             }
@@ -565,5 +590,31 @@ int bf_save_migrate_dir(const char *old_dir, const char *new_dir) {
         closedir(d);
     }
 #endif
+    return rc;
+}
+
+int bf_save_migrate_dir(const char *old_dir, const char *new_dir) {
+    int rc = BF_MIG_OK;
+    MigJob *jobs = NULL;
+    int jn = 0, jcap = 0, i;
+    if (!old_dir || !new_dir || !old_dir[0] || !new_dir[0]) return BF_MIG_FAIL;
+#ifdef _WIN32
+    {
+        DWORD attr = 0;
+        int q = win_query_nofollow(old_dir, &attr, NULL);
+        /* Conversion UTF-8 impossible : échec. Racine absente : rien à migrer. */
+        if (q < 0) return BF_MIG_FAIL;
+        if (q == 0) return BF_MIG_OK;
+    }
+#endif
+    /* Racine ancienne : stat suit un lien (/tmp, home relocalisé, dossier racine lié). */
+    if (!path_is_resolved_dir(old_dir)) return BF_MIG_OK;
+    if (!mig_push(&jobs, &jn, &jcap, old_dir, new_dir)) return BF_MIG_FAIL;
+    /* Pile explicite sur le tas : la profondeur ne consomme plus la pile d'appel. */
+    for (i = 0; i < jn; i++) {
+        if (migrate_one_dir(jobs[i].src, jobs[i].dst, &jobs, &jn, &jcap) != BF_MIG_OK)
+            rc = BF_MIG_FAIL;
+    }
+    mig_free_jobs(jobs, jn);
     return rc;
 }

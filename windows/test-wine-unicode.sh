@@ -82,6 +82,10 @@ mkdir -p "$ROOT/core/build"
     -o "$GAME_UNIX/test_playsound_path.exe" \
     windows/tests/test_playsound_path.c windows/src/paths_win.c \
     core/src/bf_fs_utf8.c -lwinmm
+"$MINGW_CC" -std=c11 -Wall -Wextra -Werror -O1 -g -Icore/include -Iwindows/src \
+    -o "$GAME_UNIX/test_save_path.exe" \
+    windows/tests/test_save_path.c windows/src/save_path_win.c \
+    core/src/bf_fs_utf8.c
 
 echo "=== test_fs_utf8.exe sous Wine, profil ${ACC} ==="
 if ! wine "$ROOT/core/build/test_fs_utf8.exe"; then
@@ -104,6 +108,12 @@ fi
 echo "=== garde PlaySoundW, bornes 255 / 256 / 257, dossier « ${ACC} » ==="
 if ! (cd "$GAME_UNIX" && wine ./test_playsound_path.exe); then
     echo "ÉCHEC test_playsound_path.exe"
+    FAIL=1
+fi
+
+echo "=== chemin de sauvegarde > 1023 octets, dossier « ${ACC} » ==="
+if ! (cd "$GAME_UNIX" && wine ./test_save_path.exe); then
+    echo "ÉCHEC test_save_path.exe"
     FAIL=1
 fi
 

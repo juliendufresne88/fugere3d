@@ -136,6 +136,59 @@ int main(void) {
         expect(bf_win_utf8_to_wide("ok", wok, 1) == 0, "conversion capacité 1");
     }
 
+    /* « . » et « .. » : Windows ne les résout pas derrière \\?\. */
+    {
+        wchar_t w[BF_FS_UTF8_PATH];
+        char longdot[BF_FS_UTF8_PATH];
+        int i, n;
+        expect(bf_win_utf8_to_wide("C:\\Bloc\\jeu\\.\\scores.txt", w, BF_FS_UTF8_PATH), "conversion point");
+        expect(wcsstr(w, L"\\.") == NULL && wcsstr(w, L"\\..") == NULL, "point retiré");
+        expect(wcsstr(w, L"C:\\Bloc\\jeu\\scores.txt") != NULL, "point : chemin conservé");
+
+        expect(bf_win_utf8_to_wide("C:\\Bloc\\jeu\\..\\scores.txt", w, BF_FS_UTF8_PATH), "conversion deux-points");
+        expect(wcsstr(w, L"\\..") == NULL, "deux-points retirés");
+        expect(wcsstr(w, L"C:\\Bloc\\scores.txt") != NULL, "deux-points : un niveau");
+
+        expect(bf_win_utf8_to_wide("C:\\Bloc\\a\\b\\..\\..\\scores.txt", w, BF_FS_UTF8_PATH),
+               "conversion plusieurs deux-points");
+        expect(wcsstr(w, L"C:\\Bloc\\scores.txt") != NULL, "plusieurs deux-points");
+
+        expect(bf_win_utf8_to_wide("C:\\..\\..\\Windows", w, BF_FS_UTF8_PATH), "conversion racine");
+        expect(wcsstr(w, L"\\..") == NULL, "racine : pas de remontée");
+        expect(wcsncmp(w[0] == L'\\' && w[1] == L'\\' && w[2] == L'?' ? w + 4 : w, L"C:\\Windows", 10) == 0
+               || wcsstr(w, L"C:\\Windows") != NULL,
+               "racine lecteur conservée");
+
+        expect(bf_win_utf8_to_wide("\\\\serveur\\partage\\a\\..\\b", w, BF_FS_UTF8_PATH), "conversion UNC");
+        expect(wcsstr(w, L"\\..") == NULL, "UNC : deux-points retirés");
+        expect(wcsstr(w, L"serveur\\partage\\b") != NULL, "UNC : partage conservé");
+        expect(wcsstr(w, L"serveur\\b") == NULL, "UNC : partage non sauté");
+
+        expect(bf_win_utf8_to_wide("\\\\serveur\\partage\\..\\..\\x", w, BF_FS_UTF8_PATH),
+               "conversion UNC racine");
+        expect(wcsstr(w, L"serveur\\partage") != NULL, "UNC : racine de partage conservée");
+        expect(wcsstr(w, L"\\x") != NULL, "UNC : segment après racine");
+
+        n = snprintf(longdot, sizeof(longdot), "%s", root);
+        expect(n > 0, "racine chemin long point");
+        for (i = 0; i < 12; i++) {
+            char piece[40];
+            snprintf(piece, sizeof(piece), "\\dotseg-%02d-xxxxxxxx", i);
+            n = (int)strlen(longdot);
+            expect(n + (int)strlen(piece) < (int)sizeof(longdot), "assemblage long point");
+            memcpy(longdot + n, piece, strlen(piece) + 1);
+        }
+        n = (int)strlen(longdot);
+        expect(n > 260, "chemin point dépasse 260");
+        snprintf(longdot + n, sizeof(longdot) - (size_t)n, "\\.");
+        expect(bf_win_utf8_to_wide(longdot, w, BF_FS_UTF8_PATH), "conversion long avec point");
+        expect(wcsstr(w, L"\\.") == NULL, "chemin long : point retiré");
+        longdot[n] = 0;
+        snprintf(longdot + n, sizeof(longdot) - (size_t)n, "\\..\\dotseg-11-xxxxxxxx");
+        expect(bf_win_utf8_to_wide(longdot, w, BF_FS_UTF8_PATH), "conversion long avec deux-points");
+        expect(wcsstr(w, L"\\..") == NULL, "chemin long : deux-points retirés");
+    }
+
     /* Chemin plus long que MAX_PATH : ouvert grâce au préfixe \\?\ sous Windows natif. */
     {
         char deep[BF_FS_UTF8_PATH];

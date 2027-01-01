@@ -23,8 +23,10 @@ FILE *bf_fopen_utf8(const char *path, const char *mode);
 int bf_rename_utf8(const char *from, const char *to);
 
 #ifdef _WIN32
-/* UTF-8 vers UTF-16. 1 = ok. Sous Windows natif, préfixe \\?\ si le chemin
- * dépasse MAX_PATH. Wine n'ajoute pas ce préfixe. */
+/* UTF-8 vers UTF-16. 1 = ok. Les chemins absolus perdent « . » et « .. »
+ * sans remonter au-delà de la racine du lecteur ni du partage UNC.
+ * Sous Windows natif, préfixe \\?\ si le chemin dépasse MAX_PATH.
+ * Wine n'ajoute pas ce préfixe. */
 int bf_win_utf8_to_wide(const char *utf8, wchar_t *out, int cap);
 #endif
 

@@ -70,3 +70,13 @@ jobs:
             core/src/portraits.c core/src/gilligan.c core/src/bf_commentateur.c core/src/bf_succes.c \
             core/src/chantier.c core/src/bf_save_migrate.c core/src/bf_fs_utf8.c -lm
           /tmp/test_toast_fin
+      - name: Chemin de sauvegarde Windows plus long que 1023 octets
+        run: |
+          if ! command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then
+            echo "mingw-w64 indisponible : test de chemin ignoré."
+            exit 0
+          fi
+          x86_64-w64-mingw32-gcc -std=c11 -Wall -Wextra -Werror -O1 -Icore/include -Iwindows/src \
+            -o /tmp/test_save_path.exe windows/tests/test_save_path.c windows/src/save_path_win.c \
+            core/src/bf_fs_utf8.c
+          test -f /tmp/test_save_path.exe
