@@ -3,6 +3,8 @@
 #define _DEFAULT_SOURCE
 #endif
 #include "bf_save_migrate.h"
+#include "blocfugeur.h"
+#include "bf_fs_utf8.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -48,15 +50,20 @@ static int make_dir(const char *path) {
 
 static int make_unique_root(char *out, int cap) {
 #ifdef _WIN32
-    char base[MAX_PATH];
+    wchar_t wbase[MAX_PATH];
+    char base[MAX_PATH * 3];
     unsigned i;
-    DWORD n = GetTempPathA((DWORD)sizeof(base), base);
-    if (n == 0 || n >= sizeof(base)) return 0;
+    DWORD n = GetTempPathW((DWORD)(sizeof(wbase) / sizeof(wbase[0])), wbase);
+    if (n == 0 || n >= (DWORD)(sizeof(wbase) / sizeof(wbase[0]))) return 0;
+    if (WideCharToMultiByte(CP_UTF8, 0, wbase, -1, base, (int)sizeof(base), NULL, NULL) <= 0)
+        return 0;
     for (i = 0; i < 10000; i++) {
-        int w = snprintf(out, (size_t)cap, "%sbf-save-migrate-%lu-%u",
-                         base, (unsigned long)GetCurrentProcessId(), i);
-        if (w < 0 || w >= cap) return 0;
-        if (_mkdir(out) == 0) return 1;
+        wchar_t wout[640];
+        int len = snprintf(out, (size_t)cap, "%sbf-save-migrate-%lu-%u",
+                           base, (unsigned long)GetCurrentProcessId(), i);
+        if (len < 0 || len >= cap) return 0;
+        if (!utf8_to_wide(out, wout, 640)) return 0;
+        if (_wmkdir(wout) == 0) return 1;
     }
     return 0;
 #else
@@ -293,6 +300,27 @@ int main(void) {
         expect(read_text(acc_dst, buf, (int)sizeof(buf)) && strcmp(buf, "best 7\n") == 0,
                "fichier migré sous le profil accentué");
         expect(file_exists(acc_src), "source accentuée conservée");
+        snprintf(acc_src, sizeof(acc_src), "%s/options.txt", acc_old);
+        write_text(acc_src, "music 1\nstyle 0\nvoice 1\nvolume 6\nfull 0\ncharacter 0\n");
+        expect(bf_save_migrate_dir(acc_old, acc_new) == 0, "migration options profil accentué");
+        {
+            BfScores sc;
+            BfOptions opt;
+            char acc_opt[520];
+            snprintf(acc_opt, sizeof(acc_opt), "%s/options.txt", acc_new);
+            bf_scores_clear(&sc);
+            expect(bf_scores_load(acc_dst, &sc) == 1 && sc.best == 7, "relecture scores migrés");
+            bf_options_default(&opt);
+            expect(bf_options_load(acc_opt, &opt) == 1 && opt.volume == 6, "relecture options migrées");
+            sc.best = 42;
+            expect(bf_scores_save(acc_dst, &sc) == 1, "écriture scores profil accentué");
+            opt.volume = 9;
+            expect(bf_options_save(acc_opt, &opt) == 1, "écriture options profil accentué");
+            bf_scores_clear(&sc);
+            expect(bf_scores_load(acc_dst, &sc) == 1 && sc.best == 42, "relecture scores écrits");
+            bf_options_default(&opt);
+            expect(bf_options_load(acc_opt, &opt) == 1 && opt.volume == 9, "relecture options écrites");
+        }
     }
 
     /* Échec de listage : code non nul, le client ne doit pas poser le drapeau migré. */

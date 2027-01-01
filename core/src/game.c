@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "bf_fs_utf8.h"
 
 _Static_assert(BF_DD_COUNT == BF_MUSIC_STYLE_COUNT, "liste STYLE = catalogue");
 _Static_assert(BF_DD_VISIBLE >= 2 && BF_DD_VISIBLE <= BF_DD_COUNT, "fenetre de la liste");
@@ -1164,7 +1165,7 @@ int bf_options_load(const char *path, BfOptions *o) {
     int val;
     bf_options_default(o);
     if (!path || !o) return 0;
-    f = fopen(path, "r");
+    f = bf_fopen_utf8(path, "r");
     if (!f) return 0;
     /* Ligne par ligne : une entrée illisible n'empêche plus de lire la suite. */
     while (fgets(line, (int)sizeof(line), f)) {
@@ -1191,7 +1192,7 @@ int bf_options_save(const char *path, const BfOptions *o) {
     if (!path || !o) return 0;
     n = snprintf(tmp, sizeof(tmp), "%s.tmp", path);
     if (n < 0 || (size_t)n >= sizeof(tmp)) {
-        f = fopen(path, "w");
+        f = bf_fopen_utf8(path, "w");
         if (!f) return 0;
         if (fprintf(f, "music %d\nstyle %d\nvoice %d\nvolume %d\nfull %d\ncharacter %d\n", o->music_on, o->style, o->voice_on, o->volume,
                     o->fullscreen, bf_clamp_character(o->selected_character)) < 0) {
@@ -1200,7 +1201,7 @@ int bf_options_save(const char *path, const BfOptions *o) {
         }
         return fclose(f) == 0;
     }
-    f = fopen(tmp, "w");
+    f = bf_fopen_utf8(tmp, "w");
     if (!f) return 0;
     if (fprintf(f, "music %d\nstyle %d\nvoice %d\nvolume %d\nfull %d\ncharacter %d\n", o->music_on, o->style, o->voice_on, o->volume,
                 o->fullscreen, bf_clamp_character(o->selected_character)) < 0) {
@@ -1208,7 +1209,7 @@ int bf_options_save(const char *path, const BfOptions *o) {
         return 0;
     }
     if (fclose(f) != 0) return 0;
-    if (rename(tmp, path) != 0) return 0;
+    if (bf_rename_utf8(tmp, path) != 0) return 0;
     return 1;
 }
 
@@ -1280,7 +1281,7 @@ int bf_scores_load(const char *path, BfScores *s) {
     int val;
     bf_scores_clear(s);
     if (!path || !s) return 0;
-    f = fopen(path, "r");
+    f = bf_fopen_utf8(path, "r");
     if (!f) return 0;
     while (fgets(line, (int)sizeof(line), f)) {
         if (sscanf(line, "%31s %d", key, &val) != 2) continue;
@@ -1303,9 +1304,9 @@ int bf_scores_save(const char *path, const BfScores *s) {
     n = snprintf(tmp, sizeof(tmp), "%s.tmp", path);
     if (n < 0 || (size_t)n >= sizeof(tmp)) {
         direct = 1;
-        f = fopen(path, "w");
+        f = bf_fopen_utf8(path, "w");
     } else {
-        f = fopen(tmp, "w");
+        f = bf_fopen_utf8(tmp, "w");
     }
     if (!f) return 0;
     if (fprintf(f, "best %d\n", s->best) < 0) {
@@ -1319,7 +1320,7 @@ int bf_scores_save(const char *path, const BfScores *s) {
         }
     }
     if (fclose(f) != 0) return 0;
-    if (!direct && rename(tmp, path) != 0) return 0;
+    if (!direct && bf_rename_utf8(tmp, path) != 0) return 0;
     return 1;
 }
 

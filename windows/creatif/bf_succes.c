@@ -1,5 +1,6 @@
 #include "bf_succes.h"
 #include "blocfugeur.h"
+#include "bf_fs_utf8.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -185,7 +186,7 @@ int bf_succes_load(const char *path, BfSucces *s) {
     if (!s) return 0;
     bits = 0;
     if (!path) return 0;
-    f = fopen(path, "r");
+    f = bf_fopen_utf8(path, "r");
     if (!f) return 0;
     while (fscanf(f, "%31s %u", key, &val) == 2) {
         if (!strcmp(key, "bits")) bits = (uint32_t)val;
@@ -202,7 +203,7 @@ int bf_succes_save(const char *path, const BfSucces *s) {
     FILE *f;
     int i;
     if (!path || !s) return 0;
-    f = fopen(path, "w");
+    f = bf_fopen_utf8(path, "w");
     if (!f) return 0;
     fprintf(f, "bits %u\n", (unsigned)s->bits);
     for (i = 1; i <= BF_SUC_COUNT; i++) {
