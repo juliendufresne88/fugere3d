@@ -67,21 +67,39 @@ enum HostLaunchRequest: Equatable {
     }
 }
 
+/// Origine d'une notification `.mode` : nouveau nom ou ancien nom de transition.
+enum HostLaunchOrigin: Equatable {
+    case current
+    case legacy
+}
+
 /// Le lanceur publie le même `.mode` sous l'ancien et le nouveau nom.
-/// Un doublon identique reçu dans une courte fenêtre n'est appliqué qu'une fois.
+/// Seul le doublon venu de l'autre nom, pour le même mode, dans la fenêtre,
+/// et seulement si le premier a bien été appliqué, est ignoré.
 struct HostLaunchDeduper {
     static let window: TimeInterval = 1.0
 
     private var lastMode: String?
+    private var lastOrigin: HostLaunchOrigin?
     private var lastAt: TimeInterval?
 
-    mutating func shouldAccept(_ mode: String, at now: TimeInterval) -> Bool {
+    func shouldAccept(mode: String, origin: HostLaunchOrigin, at now: TimeInterval) -> Bool {
         let normalized = mode.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        if let lastMode, let lastAt, lastMode == normalized, now - lastAt < Self.window {
+        guard HostLaunchRequest(mode: normalized) != nil else { return false }
+        if let lastMode, let lastOrigin, let lastAt,
+           lastMode == normalized,
+           lastOrigin != origin,
+           now - lastAt < Self.window {
             return false
         }
-        lastMode = normalized
-        lastAt = now
         return true
+    }
+
+    mutating func noteApplied(mode: String, origin: HostLaunchOrigin, at now: TimeInterval) {
+        let normalized = mode.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard HostLaunchRequest(mode: normalized) != nil else { return }
+        lastMode = normalized
+        lastOrigin = origin
+        lastAt = now
     }
 }

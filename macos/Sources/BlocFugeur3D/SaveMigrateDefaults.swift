@@ -6,6 +6,8 @@ import Foundation
 /// L'ancien domaine n'est jamais supprimé.
 enum BlocFugereSaveMigrateDefaults {
     static let flagKey = "blocfugere.saveMigrateDefaults"
+    static let migratedPrefix = "blocfugere.saveMigrateDone."
+    static let failedPrefix = "blocfugere.saveMigrateFailed."
 
     static let keyMap: [(old: String, new: String)] = [
         ("blocfugeur.volume", "blocfugere.volume"),
@@ -38,6 +40,31 @@ enum BlocFugereSaveMigrateDefaults {
             || key.hasPrefix("Apple")
             || key.hasPrefix("AK")
             || key.hasPrefix("com.apple.")
+    }
+
+    static func isInternalKey(_ key: String) -> Bool {
+        key == flagKey
+            || key.hasPrefix(migratedPrefix)
+            || key.hasPrefix(failedPrefix)
+    }
+
+    static func migratedMarker(_ key: String) -> String { migratedPrefix + key }
+    static func failedMarker(_ key: String) -> String { failedPrefix + key }
+
+    /// Une clé déjà présente n'est réécrite que si elle vient d'une migration échouée.
+    /// Une valeur écrite par l'utilisateur dans le nouveau domaine n'est jamais écrasée.
+    static func keyNeedsWrite(_ standard: UserDefaults, _ key: String) -> Bool {
+        if standard.bool(forKey: failedMarker(key)) { return true }
+        return standard.object(forKey: key) == nil
+    }
+
+    static func noteWriteResult(_ standard: UserDefaults, key: String, ok: Bool) {
+        if ok {
+            standard.set(true, forKey: migratedMarker(key))
+            standard.removeObject(forKey: failedMarker(key))
+        } else if standard.object(forKey: key) != nil {
+            standard.set(true, forKey: failedMarker(key))
+        }
     }
 
     static func domainHoldsGameKeys(_ domain: [String: Any]) -> Bool {
@@ -96,16 +123,20 @@ enum BlocFugereSaveMigrateDefaults {
         let writer = write ?? persist
         var ok = true
         for pair in keyMap {
-            if standard.object(forKey: pair.new) != nil { continue }
+            if !keyNeedsWrite(standard, pair.new) { continue }
             if let value = domain[pair.new] ?? domain[pair.old] {
-                if !writer(standard, value, pair.new) { ok = false }
+                let wrote = writer(standard, value, pair.new)
+                noteWriteResult(standard, key: pair.new, ok: wrote)
+                if !wrote { ok = false }
             }
         }
         for (key, value) in domain {
-            if isForbiddenKey(key) { continue }
+            if isForbiddenKey(key) || isInternalKey(key) { continue }
             let destKey = mappedKey(key)
-            if standard.object(forKey: destKey) == nil {
-                if !writer(standard, value, destKey) { ok = false }
+            if keyNeedsWrite(standard, destKey) {
+                let wrote = writer(standard, value, destKey)
+                noteWriteResult(standard, key: destKey, ok: wrote)
+                if !wrote { ok = false }
             }
         }
         return ok
@@ -157,10 +188,15 @@ enum BlocFugereSaveMigrateDefaults {
     ) -> Bool {
         if standard.bool(forKey: flagKey) { return true }
 
-        let writer = write ?? persist
+        let baseWriter = write ?? persist
+        let writer: (UserDefaults, Any, String) -> Bool = { defaults, value, key in
+            let wrote = baseWriter(defaults, value, key)
+            noteWriteResult(defaults, key: key, ok: wrote)
+            return wrote
+        }
 
         for pair in keyMap {
-            if standard.object(forKey: pair.new) != nil { continue }
+            if !keyNeedsWrite(standard, pair.new) { continue }
             if let value = standard.object(forKey: pair.old) {
                 if !writer(standard, value, pair.new) { return false }
             }
