@@ -16,8 +16,122 @@ DIR="${PONG_EMB_DIR:-macos/pong3d-embarque}"
 DST="$DIR/Pong 3D.app"
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 
+normaliser_chemin() {
+    local p="$1"
+    local reste="$1"
+    [ -n "$p" ] || { printf '\n'; return; }
+    while [ "${reste#/}" != "$reste" ]; do
+        reste="${reste#/}"
+    done
+    if [ -z "$reste" ]; then
+        printf '/\n'
+        return
+    fi
+    while [ "$p" != "/" ] && [ "${p%/}" != "$p" ]; do
+        p="${p%/}"
+    done
+    case "$p" in
+        //*)
+            while [ "${p#//}" != "$p" ]; do
+                p="/${p#//}"
+            done
+            ;;
+    esac
+    printf '%s\n' "$p"
+}
+
+joindre_chemin() {
+    local base="$1"
+    local nom="$2"
+    if [ "$base" = "/" ]; then
+        printf '/%s\n' "$nom"
+    else
+        printf '%s/%s\n' "$base" "$nom"
+    fi
+}
+
+parent_chemin() {
+    local p="$1"
+    p=$(normaliser_chemin "$p")
+    if [ "$p" = "/" ]; then
+        printf '/\n'
+        return
+    fi
+    p="${p%/*}"
+    [ -n "$p" ] || p="/"
+    normaliser_chemin "$p"
+}
+
+# Résout sans python3 ni realpath. Les .. après un lien restent sur le lien, sans le suivre.
+resoudre_sans_outil() {
+    local cible="$1"
+    local abs reste comp candidat lien suivant resolu profondeur=0
+    case "$cible" in
+        /*) abs=$(normaliser_chemin "$cible") ;;
+        *) abs=$(normaliser_chemin "$(pwd -P)/$cible") ;;
+    esac
+    resolu="/"
+    reste="${abs#/}"
+    while [ -n "$reste" ]; do
+        comp="${reste%%/*}"
+        if [ "$reste" = "$comp" ]; then
+            reste=""
+        else
+            reste="${reste#*/}"
+        fi
+        [ -n "$comp" ] || continue
+        [ "$comp" = "." ] && continue
+        if [ "$comp" = ".." ]; then
+            resolu=$(parent_chemin "$resolu")
+            continue
+        fi
+        candidat=$(joindre_chemin "$resolu" "$comp")
+        suivant="${reste%%/*}"
+        if [ -L "$candidat" ] && [ "$suivant" = ".." ]; then
+            # Ne pas suivre le lien : le .. suivant remonte depuis le lien lui-même.
+            resolu="$candidat"
+            continue
+        fi
+        if [ -L "$candidat" ]; then
+            profondeur=$((profondeur + 1))
+            [ "$profondeur" -le 40 ] || return 1
+            lien=$(readlink "$candidat") || return 1
+            case "$lien" in
+                /*) resolu=$(resoudre_sans_outil "$lien") || return 1 ;;
+                *) resolu=$(resoudre_sans_outil "$(joindre_chemin "$(parent_chemin "$candidat")" "$lien")") || return 1 ;;
+            esac
+            continue
+        fi
+        if [ -d "$candidat" ]; then
+            resolu=$(cd -P -- "$candidat" && pwd -P) || return 1
+            resolu=$(normaliser_chemin "$resolu")
+            continue
+        fi
+        if [ -e "$candidat" ]; then
+            resolu="$candidat"
+            continue
+        fi
+        resolu="$candidat"
+    done
+    normaliser_chemin "$resolu"
+}
+
 chemin_reel() {
-    python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$1"
+    local cible="$1"
+    local resolu=""
+    if command -v python3 >/dev/null 2>&1; then
+        resolu=$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$cible" 2>/dev/null) || resolu=""
+    fi
+    if [ -z "$resolu" ] && command -v realpath >/dev/null 2>&1; then
+        resolu=$(realpath -- "$cible" 2>/dev/null) || resolu=""
+    fi
+    if [ -z "$resolu" ]; then
+        resolu=$(resoudre_sans_outil "$cible") || resolu=""
+    fi
+    if [ -z "$resolu" ]; then
+        return 1
+    fi
+    normaliser_chemin "$resolu"
 }
 
 chemin_est_sous() {
@@ -117,8 +231,14 @@ precedent_unique() {
 
 [ -x "$SRC/Contents/MacOS/Pong-3D" ] || { echo "app WIP introuvable : $SRC"; exit 1; }
 
-SRC_REEL=$(chemin_reel "$SRC")
-DIR_REEL=$(chemin_reel "$DIR")
+if ! SRC_REEL=$(chemin_reel "$SRC"); then
+    echo "source refuse : impossible de résoudre le chemin ($SRC)." >&2
+    exit 1
+fi
+if ! DIR_REEL=$(chemin_reel "$DIR"); then
+    echo "PONG_EMB_DIR refuse : impossible de résoudre la cible ($DIR)." >&2
+    exit 1
+fi
 if [ "$DIR_REEL" = "/" ]; then
     echo "PONG_EMB_DIR refuse : la cible résolue est la racine du système de fichiers (/)." >&2
     exit 1

@@ -328,6 +328,94 @@ else
     fail=$((fail + 1))
 fi
 
+# PATH restreint : python3 et realpath réellement absents, pas seulement en échec.
+PATH_RESTREINT="$TMP/path-restreint"
+mkdir -p "$PATH_RESTREINT"
+for outil in bash dirname uname stat mkdir cp mv chmod cat grep readlink ln rm; do
+    if command -v "$outil" >/dev/null 2>&1; then
+        ln -s "$(command -v "$outil")" "$PATH_RESTREINT/$outil"
+    fi
+done
+
+refuser_racine_build() {
+    local label="$1"
+    local dir="$2"
+    local out rc
+    set +e
+    out=$(
+        cd "$ROOT"
+        PATH="$PATH_RESTREINT" PONG_EMB_DIR="$dir" ./build-complet.sh 2>&1
+    )
+    rc=$?
+    set -e
+    if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -q 'racine du système de fichiers' && ! printf '%s' "$out" | grep -q 'tests du cœur' && racine_intact; then
+        echo "  OK     $label"
+        ok=$((ok + 1))
+    else
+        echo "  ÉCHEC  $label (code $rc)"
+        printf '%s\n' "$out"
+        fail=$((fail + 1))
+    fi
+}
+
+refuser_racine_build "repli cd -P seul : // reconnu comme /" "//"
+refuser_racine_build "repli cd -P seul : /// reconnu comme /" "///"
+
+MANQUANT="$TMP/dossier-pas-encore-cree"
+set +e
+out_manquant=$(
+    cd "$ROOT"
+    PATH="$PATH_RESTREINT" PONG_WIP_SRC="$SRC" PONG_EMB_DIR="$MANQUANT" ./reembarquer-pong.sh --dry-run 2>&1
+)
+rc_manquant=$?
+set -e
+if [ "$rc_manquant" -eq 0 ] && ! printf '%s' "$out_manquant" | grep -q 'PONG_EMB_DIR refuse'; then
+    echo "  OK     sans python3 : dossier inexistant valide accepté"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  sans python3 : dossier inexistant valide accepté (code $rc_manquant)"
+    printf '%s\n' "$out_manquant"
+    fail=$((fail + 1))
+fi
+
+set +e
+out_sous=$(
+    cd "$ROOT"
+    PATH="$PATH_RESTREINT" PONG_WIP_SRC="$SRC" PONG_EMB_DIR="$SRC/pas-encore" ./build-complet.sh 2>&1
+)
+rc_sous=$?
+set -e
+if [ "$rc_sous" -ne 0 ] && printf '%s' "$out_sous" | grep -q 'PONG_EMB_DIR refuse' && ! printf '%s' "$out_sous" | grep -q 'tests du cœur'; then
+    echo "  OK     sans python3 : dossier inexistant sous la source refusé"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  sans python3 : dossier inexistant sous la source refusé (code $rc_sous)"
+    printf '%s\n' "$out_sous"
+    fail=$((fail + 1))
+fi
+
+refuser_racine_build "sans python3 : /chemin-inexistant/.. résolu en /" "/chemin-inexistant-reembarquer/.."
+
+CIBLE_TIRET="$ROOT/-embarque-repli-test"
+rm -rf -- "$CIBLE_TIRET"
+mkdir -p -- "$CIBLE_TIRET"
+set +e
+out_tiret=$(
+    cd "$ROOT"
+    PATH="$PATH_RESTREINT" PONG_WIP_SRC="$SRC" PONG_EMB_DIR="-embarque-repli-test" ./reembarquer-pong.sh --dry-run 2>&1
+)
+rc_tiret=$?
+set -e
+rm -rf -- "$CIBLE_TIRET"
+if [ "$rc_tiret" -eq 0 ] && ! printf '%s' "$out_tiret" | grep -q 'refuse'; then
+    echo "  OK     chemin commençant par - accepté grâce à --"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  chemin commençant par - accepté grâce à -- (code $rc_tiret)"
+    printf '%s\n' "$out_tiret"
+    fail=$((fail + 1))
+fi
+
 # Copie présente avec plist illisible : build-complet refuse.
 EMB_ILLISIBLE="$TMP/embarque-plist-illisible"
 ecrire_app_factice "$EMB_ILLISIBLE/Pong 3D.app" "$ATTENDU"
