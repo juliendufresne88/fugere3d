@@ -1183,6 +1183,16 @@ final class GameView: MTKView {
             speechRate: snap.speechRate,
             speechLife: snap.voiceBusy ? 1 : 0
         )
+        if gilligan == nil, iceIntro?.active != true, !introHold {
+            creatif.tic(game: game, dt: dt, phase: snap.phase)
+            if snap.phase == BF_PHASE_OVER {
+                let bat = creatif.recordBattu(snap.score)
+                var titre = String(cString: bf_over_titre(snap.score, snap.level, snap.lines, snap.best, bat))
+                if titre.isEmpty { titre = String(cString: bf_ui(Int32(BF_UI_OVER))) }
+                snap.overTitle = titre
+                snap.overSous = String(cString: bf_over_sous_titre(snap.score, snap.level, snap.lines, bat))
+            }
+        }
         var ui = buildInterface(
             snap: snap, stats: stats, mood: mood, settings: settings, sheet: sheet,
             width: Float(drawableSize.width), height: Float(drawableSize.height),

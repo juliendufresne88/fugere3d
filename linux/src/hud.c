@@ -2,6 +2,8 @@
    Texte : Liberation Sans si l'atlas est prêt, sinon police bitmap du cœur. */
 #include "hud.h"
 #include "font_linux.h"
+#include "creatif_linux.h"
+#include "bf_creatif.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -486,13 +488,22 @@ static void hud_over(const BfView *v, float W, float H) {
     pad = bf_frame_pad(8.0f * oc.u, oc.u);
     quad(oc.card.x, oc.card.y, oc.card.w, oc.card.h, panel[0], panel[1], panel[2], 0.96f);
     frame_rect(oc.card.x, oc.card.y, oc.card.w, oc.card.h, 3.0f, 0.72f, 0.52f, 0.38f, 1.0f);
-    draw_text(oc.card.x + pad, oc.card.y + pad, 1.5f, bf_ui(BF_UI_OVER),
-              accent[0], accent[1], accent[2], oc.card.w - pad * 2.0f, 1);
+    {
+        int bat = bf_linux_creatif_record_battu(v->score);
+        const char *titre = bf_over_titre(v->score, v->level, v->lines, v->best, bat);
+        const char *sous = bf_over_sous_titre(v->score, v->level, v->lines, bat);
+        if (!titre || !titre[0]) titre = bf_ui(BF_UI_OVER);
+        draw_text(oc.card.x + pad, oc.card.y + pad, 1.15f, titre,
+                  accent[0], accent[1], accent[2], oc.card.w - pad * 2.0f, 1);
+        if (sous && sous[0])
+            draw_text(oc.card.x + pad, oc.card.y + pad + 26.0f * oc.u, 1.0f, sous,
+                      0.90f, 0.86f, 0.78f, oc.card.w - pad * 2.0f, 1);
+    }
     snprintf(buf, sizeof(buf), "SCORE  %d", v->score);
-    draw_text(oc.card.x + pad, oc.card.y + pad + 36.0f * oc.u, 1.2f, buf,
+    draw_text(oc.card.x + pad, oc.card.y + pad + 48.0f * oc.u, 1.2f, buf,
               text[0], text[1], text[2], oc.card.w - pad * 2.0f, 1);
     snprintf(buf, sizeof(buf), "RECORD  %d", v->best);
-    draw_text(oc.card.x + pad, oc.card.y + pad + 58.0f * oc.u, 1.1f, buf,
+    draw_text(oc.card.x + pad, oc.card.y + pad + 78.0f * oc.u, 1.1f, buf,
               0.78f, 0.82f, 0.88f, oc.card.w - pad * 2.0f, 1);
     if (oc.narration.w > 8.0f)
         draw_text(oc.narration.x, oc.narration.y, 1.0f, bf_over_narration(),

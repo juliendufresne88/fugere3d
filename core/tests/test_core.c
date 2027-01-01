@@ -85,7 +85,8 @@ static void test_strings(void) {
         const char *p;
         CHECK(s != 0);
         if (!s) continue;
-        CHECK(!contains_ci(s, "tetris"));
+        /* Le nom officiel du jeu caché peut apparaître; l'ancien branding seul reste interdit. */
+        CHECK(!contains_ci(s, "tetris") || contains(s, "Tetris Gilligan"));
         CHECK(!contains_ci(s, "tintin"));
         CHECK(!contains_ci(s, "snowy"));
         p = s;

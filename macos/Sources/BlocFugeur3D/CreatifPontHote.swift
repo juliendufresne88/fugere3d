@@ -21,7 +21,6 @@ extension GameView {
     func creatifDecor(ui: inout InterfaceModel, game: UnsafeMutablePointer<BfGame>, snap: Snap, dt: Float) {
         if gilligan != nil { return }
         if iceIntro?.active == true || introHold { return }
-        creatif.tic(game: game, dt: dt, phase: snap.phase)
         creatif.decorer(&ui, largeur: Float(drawableSize.width), hauteur: Float(drawableSize.height),
                         phase: snap.phase, score: snap.score, niveau: snap.level,
                         lignes: snap.lines, record: snap.best, pointScale: pointScale(),

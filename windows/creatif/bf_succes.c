@@ -20,7 +20,17 @@ static const char *k_nom[BF_SUC_COUNT + 1] = {
     "Joual en feu",
     "Cent lignes de coffrage",
     "Dossier ferme par Owen",
-    "Parti trop vite"
+    "Parti trop vite",
+    "Double de shop",
+    "Triple honnête",
+    "Cinquante rangées",
+    "Mille dans la poche",
+    "Deux fois quatre",
+    "Série de cinq",
+    "Vingt coffrages posés",
+    "Palier trois",
+    "Dix lignes quand même",
+    "Deux mille piasses"
 };
 
 static const char *k_desc[BF_SUC_COUNT + 1] = {
@@ -38,7 +48,17 @@ static const char *k_desc[BF_SUC_COUNT + 1] = {
     "Tape FUGERE ou JOUAL pour allumer le joual en feu.",
     "Efface 100 lignes dans une seule partie.",
     "Fais monter le niveau: Owen ferme le dossier.",
-    "Lance une partie au niveau de depart 9."
+    "Lance une partie au niveau de depart 9.",
+    "Fais partir deux lignes d'un seul coup.",
+    "Fais partir trois lignes d'un seul coup.",
+    "Efface 50 lignes dans une seule partie.",
+    "Atteins 1000 points pendant une partie.",
+    "Fais deux quadruples dans la même partie.",
+    "Enchaîne cinq coupes de lignes sans pause.",
+    "Pose vingt pièces dans une seule partie.",
+    "Atteins le niveau 3 pendant une partie.",
+    "Termine avec au moins 10 lignes au compteur.",
+    "Atteins 2000 points pendant une partie."
 };
 
 static int valid_id(int id) {
@@ -112,9 +132,19 @@ int bf_succes_event(BfSucces *s, int evt, int a, int score, int best, int level,
         s->pending_lock = 0;
         s->streak++;
         if (bf_succes_unlock(s, BF_SUC_PREMIERE)) last = BF_SUC_PREMIERE;
+        if (n >= 2 && bf_succes_unlock(s, BF_SUC_DOUBLE)) last = BF_SUC_DOUBLE;
+        if (n >= 3 && bf_succes_unlock(s, BF_SUC_TRIPLE)) last = BF_SUC_TRIPLE;
         if (n >= 4 && bf_succes_unlock(s, BF_SUC_QUADRUPLE)) last = BF_SUC_QUADRUPLE;
+        if (n >= 4) {
+            s->quad_n++;
+            if (s->quad_n >= 2 && bf_succes_unlock(s, BF_SUC_DEUX_QUAD)) last = BF_SUC_DEUX_QUAD;
+        }
         if (s->streak >= 3 && bf_succes_unlock(s, BF_SUC_COMBO)) last = BF_SUC_COMBO;
+        if (s->streak >= 5 && bf_succes_unlock(s, BF_SUC_SERIE5)) last = BF_SUC_SERIE5;
+        if (lines >= 50 && bf_succes_unlock(s, BF_SUC_CINQUANTE)) last = BF_SUC_CINQUANTE;
         if (lines >= 100 && bf_succes_unlock(s, BF_SUC_CENT_LIGNES)) last = BF_SUC_CENT_LIGNES;
+        if (score >= 1000 && bf_succes_unlock(s, BF_SUC_MILLE)) last = BF_SUC_MILLE;
+        if (score >= 2000 && bf_succes_unlock(s, BF_SUC_DEUX_MILLE)) last = BF_SUC_DEUX_MILLE;
         if (s->best_ref > 0 && score > s->best_ref && bf_succes_unlock(s, BF_SUC_RECORD)) last = BF_SUC_RECORD;
         (void)best;
         return last;
@@ -122,10 +152,13 @@ int bf_succes_event(BfSucces *s, int evt, int a, int score, int best, int level,
     if (evt == BF_EVT_LOCK) {
         if (s->pending_lock) s->streak = 0;
         s->pending_lock = 1;
-        return 0;
+        s->lock_n++;
+        if (s->lock_n >= 20 && bf_succes_unlock(s, BF_SUC_VINGT)) last = BF_SUC_VINGT;
+        return last;
     }
     if (evt == BF_EVT_LEVEL) {
         if (bf_succes_unlock(s, BF_SUC_OWEN)) last = BF_SUC_OWEN;
+        if (level >= 3 && bf_succes_unlock(s, BF_SUC_PALIER3)) last = BF_SUC_PALIER3;
         if (level >= 5 && bf_succes_unlock(s, BF_SUC_CONTREMAITRE)) last = BF_SUC_CONTREMAITRE;
         if (level >= 10 && bf_succes_unlock(s, BF_SUC_ROI)) last = BF_SUC_ROI;
         return last;
@@ -134,10 +167,15 @@ int bf_succes_event(BfSucces *s, int evt, int a, int score, int best, int level,
         s->streak = 0;
         if (bf_succes_unlock(s, BF_SUC_ASSURANCES)) last = BF_SUC_ASSURANCES;
         if (score >= 500 && bf_succes_unlock(s, BF_SUC_TOURTIERE)) last = BF_SUC_TOURTIERE;
+        if (score >= 1000 && bf_succes_unlock(s, BF_SUC_MILLE)) last = BF_SUC_MILLE;
+        if (score >= 2000 && bf_succes_unlock(s, BF_SUC_DEUX_MILLE)) last = BF_SUC_DEUX_MILLE;
         if (s->best_ref > 0 && score > s->best_ref && bf_succes_unlock(s, BF_SUC_RECORD)) last = BF_SUC_RECORD;
+        if (lines >= 10 && bf_succes_unlock(s, BF_SUC_DIX_LIGNES)) last = BF_SUC_DIX_LIGNES;
+        if (lines >= 50 && bf_succes_unlock(s, BF_SUC_CINQUANTE)) last = BF_SUC_CINQUANTE;
         if (lines >= 100 && bf_succes_unlock(s, BF_SUC_CENT_LIGNES)) last = BF_SUC_CENT_LIGNES;
         return last;
     }
+    /* BF_EVT_HARDDROP et BF_EVT_HOLD ne sont plus émis par game.c. */
     return 0;
 }
 
@@ -153,8 +191,12 @@ int bf_succes_pulse(BfSucces *s, int stack_high, int score, int best, int level,
         s->recovered = 1;
         if (bf_succes_unlock(s, BF_SUC_SURVIVANT)) last = BF_SUC_SURVIVANT;
     }
+    if (level >= 3 && bf_succes_unlock(s, BF_SUC_PALIER3)) last = BF_SUC_PALIER3;
     if (level >= 5 && bf_succes_unlock(s, BF_SUC_CONTREMAITRE)) last = BF_SUC_CONTREMAITRE;
     if (level >= 10 && bf_succes_unlock(s, BF_SUC_ROI)) last = BF_SUC_ROI;
+    if (score >= 1000 && bf_succes_unlock(s, BF_SUC_MILLE)) last = BF_SUC_MILLE;
+    if (score >= 2000 && bf_succes_unlock(s, BF_SUC_DEUX_MILLE)) last = BF_SUC_DEUX_MILLE;
+    if (lines >= 50 && bf_succes_unlock(s, BF_SUC_CINQUANTE)) last = BF_SUC_CINQUANTE;
     if (lines >= 100 && bf_succes_unlock(s, BF_SUC_CENT_LIGNES)) last = BF_SUC_CENT_LIGNES;
     if (s->best_ref > 0 && score > s->best_ref && bf_succes_unlock(s, BF_SUC_RECORD)) last = BF_SUC_RECORD;
     (void)best;

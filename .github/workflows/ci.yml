@@ -24,6 +24,18 @@ jobs:
           gcc -std=c11 -Wall -Wextra -Werror -O1 -Iwindows/src -o /tmp/test_wav_pcm tests-assets/test_wav_pcm.c windows/src/wav_pcm.c
           /tmp/test_wav_pcm
 
+  linux:
+    name: Tests Linux
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Dépendances
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc make pkg-config libsdl2-dev
+      - name: Tests Linux
+        run: make -C linux test
+
   windows:
     name: Cross-compilation Windows MinGW
     runs-on: ubuntu-latest
@@ -49,3 +61,12 @@ jobs:
           test -f dist/Bloc-Fugere-3D-win64/voices/hugo_intro_0.mp3
           test -f dist/Bloc-Fugere-3D-win64/assets/audio/sfx/manifest_sfx.json
           test "$(find dist/Bloc-Fugere-3D-win64/voices -name '*.mp3' | wc -l)" -eq 53
+      - name: Géométrie du toast de fin Windows
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -O1 -Icore/include -Iwindows/creatif \
+            -o /tmp/test_toast_fin windows/creatif/test_toast_fin.c windows/creatif/bf_creatif.c \
+            core/src/game.c core/src/font.c core/src/mesh.c core/src/math3d.c core/src/music.c \
+            core/src/characters.c core/src/strings.c core/src/synth.c core/src/title_art.c \
+            core/src/portraits.c core/src/gilligan.c core/src/bf_commentateur.c core/src/bf_succes.c \
+            core/src/chantier.c core/src/bf_save_migrate.c core/src/bf_fs_utf8.c -lm
+          /tmp/test_toast_fin

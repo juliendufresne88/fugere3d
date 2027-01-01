@@ -1,4 +1,5 @@
 #include "bf_creatif.h"
+#include "blocfugeur.h"
 
 #include <string.h>
 
@@ -51,8 +52,19 @@ int bf_joual_feed(BfJoualSecret *s, int letter, double now_ms) {
     if (buf_eq(s, "FUGERE") || buf_eq(s, "FUGEUR") || buf_eq(s, "JOUAL")) {
         s->joual = s->joual ? 0 : 1;
         s->toggles++;
+        s->surprise = 0;
         s->n = 0;
         return 1;
+    }
+    if (buf_eq(s, "MILOU")) {
+        s->surprise = 1;
+        s->n = 0;
+        return 2;
+    }
+    if (buf_eq(s, "TOURTE")) {
+        s->surprise = 2;
+        s->n = 0;
+        return 2;
     }
     return 0;
 }
@@ -71,5 +83,69 @@ const char *bf_joual_annonce(int actif) {
                  : "Commentateur de chantier: ton de shop.";
 }
 
+int bf_partie_commence(int phase_avant, int phase) {
+    return phase == BF_PHASE_PLAY && phase_avant != BF_PHASE_PLAY && phase_avant != BF_PHASE_PAUSE;
+}
+
+float bf_toast_fin_y(float u) {
+    if (u < 0.7f) u = 0.7f;
+    return BF_TOAST_FIN_Y * u;
+}
+
+/* 18 % / 64 % tant que ça dégage les panneaux ; sinon x mini et largeur réduite. */
+static void toast_fin_boite(float W, float H, float *x, float *w) {
+    BfPlayChrome pc;
+    float u, gap, x0, x1, xmin, xmax;
+    if (W < 8.0f) W = 8.0f;
+    if (H < 8.0f) H = 8.0f;
+    bf_play_chrome(W, H, &pc);
+    u = bf_ui_unit(W, H);
+    if (u < 0.7f) u = 0.7f;
+    gap = BF_TOAST_FIN_GAP * u;
+    xmin = pc.left.x + pc.left.w + gap;
+    xmax = pc.right.x - gap;
+    x0 = W * BF_TOAST_FIN_X_FRAC;
+    x1 = x0 + W * BF_TOAST_FIN_W_FRAC;
+    /* Sans contrainte, garder 18 % / 64 % tels quels : (x+w)-x peut
+       s'écarter de w selon l'arrondi flottant. */
+    if (x0 >= xmin && x1 <= xmax) {
+        if (x) *x = x0;
+        if (w) *w = W * BF_TOAST_FIN_W_FRAC;
+        return;
+    }
+    if (x0 < xmin) x0 = xmin;
+    if (x1 > xmax) x1 = xmax;
+    if (x1 < x0) x1 = x0;
+    if (x) *x = x0;
+    if (w) *w = x1 - x0;
+}
+
+float bf_toast_fin_x(float W, float H) {
+    float x = 0.0f;
+    toast_fin_boite(W, H, &x, 0);
+    return x;
+}
+
+float bf_toast_fin_w(float W, float H) {
+    float w = 0.0f;
+    toast_fin_boite(W, H, 0, &w);
+    return w;
+}
+
+int bf_toast_fin_sans_chevauchement(void) {
+    return BF_TOAST_FIN_Y >= BF_COM_BANDE_Y1 &&
+           BF_TOAST_FIN_Y + BF_TOAST_FIN_H > BF_TOAST_FIN_Y &&
+           BF_COM_BANDE_Y1 > BF_COM_BANDE_Y0;
+}
+
 const char *bf_joual_code_fugeur(void) { return "FUGERE"; }
 const char *bf_joual_code_joual(void) { return "JOUAL"; }
+
+const char *bf_joual_surprise(const BfJoualSecret *s) {
+    if (!s) return "";
+    if (s->surprise == 1)
+        return "Milou a entendu le code. Il hurle de joie, sans même une ligne.";
+    if (s->surprise == 2)
+        return "Code tourtière. Hélène dit: mange un peu, le chantier attend.";
+    return "";
+}

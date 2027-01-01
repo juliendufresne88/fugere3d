@@ -27,10 +27,20 @@ enum {
     BF_SUC_CENT_LIGNES = 12,
     BF_SUC_OWEN = 13,
     BF_SUC_DEPART = 14,
-    BF_SUC_COUNT = 14
+    BF_SUC_DOUBLE = 15,
+    BF_SUC_TRIPLE = 16,
+    BF_SUC_CINQUANTE = 17,
+    BF_SUC_MILLE = 18,
+    BF_SUC_DEUX_QUAD = 19,
+    BF_SUC_SERIE5 = 20,
+    BF_SUC_VINGT = 21,
+    BF_SUC_PALIER3 = 22,
+    BF_SUC_DIX_LIGNES = 23,
+    BF_SUC_DEUX_MILLE = 24,
+    BF_SUC_COUNT = 24
 };
 
-#define BF_SUC_TOAST_CAP 8
+#define BF_SUC_TOAST_CAP 16
 
 typedef struct BfSucces {
     uint32_t bits;
@@ -43,6 +53,8 @@ typedef struct BfSucces {
     int toast[BF_SUC_TOAST_CAP];
     int toast_n;
     int dirty;
+    int quad_n;
+    int lock_n;
 } BfSucces;
 
 void bf_succes_clear(BfSucces *s);

@@ -147,14 +147,22 @@ int bf_win_creatif_record_battu(int score) {
 void bf_win_creatif_letter(int letter, double now_ms) {
     if (!g_ready) return;
     if (!((letter >= 65 && letter <= 90) || (letter >= 97 && letter <= 122))) return;
-    if (!bf_joual_feed(&g_secret, letter, now_ms)) return;
     {
-        int actif = bf_joual_actif(&g_secret);
-        bf_com_set_joual(&g_com, actif);
-        bf_com_annonce_joual(&g_com);
-        if (actif) bf_succes_unlock(&g_suc, BF_SUC_JOUAL);
-        prendre_toast();
-        sauver_si_besoin();
+        int hit = bf_joual_feed(&g_secret, letter, now_ms);
+        if (hit == 1) {
+            int actif = bf_joual_actif(&g_secret);
+            bf_com_set_joual(&g_com, actif);
+            bf_com_annonce_joual(&g_com);
+            if (actif) bf_succes_unlock(&g_suc, BF_SUC_JOUAL);
+            prendre_toast();
+            sauver_si_besoin();
+        } else if (hit == 2) {
+            const char *surprise = bf_joual_surprise(&g_secret);
+            if (surprise && surprise[0]) {
+                snprintf(g_toast, sizeof(g_toast), "%s", surprise);
+                g_toast_vie = 3.2f;
+            }
+        }
     }
 }
 
@@ -175,7 +183,7 @@ void bf_win_creatif_tick(BfGame *game, float dt_sec, int phase) {
     if (!g_ready || !game) return;
     memset(&v, 0, sizeof(v));
     bf_view(game, &v);
-    if (phase == BF_PHASE_PLAY && g_phase != BF_PHASE_PLAY) {
+    if (bf_partie_commence(g_phase, phase)) {
         g_record0 = v.best;
         bf_com_session(&g_com, v.best);
         bf_succes_session(&g_suc, v.best, v.start_level);
@@ -266,17 +274,21 @@ int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, in
     if (bf_com_vie(&g_com) > 0.0f) {
         const char *texte = bf_com_texte(&g_com);
         if (texte && texte[0]) {
-            quad(out, cap, &nv, 16.0f * u, 18.0f * u, W - 32.0f * u, 28.0f * u, 0.08f, 0.07f, 0.05f, 0.72f);
+            quad(out, cap, &nv, 16.0f * u, BF_COM_BANDE_Y * u, W - 32.0f * u, BF_COM_BANDE_H * u, 0.08f, 0.07f, 0.05f, 0.72f);
             text(out, cap, &nv, 24.0f * u, 22.0f * u, 1.15f, texte, 1.0f, 0.92f, 0.55f, W - 48.0f * u, 0);
         }
     }
     if (g_toast_vie > 0.0f && g_toast[0]) {
         float toast_y = H - 64.0f * u;
+        /* En fin de partie : y = 56u, sous le bandeau du commentateur (18u à 50u). */
+        if (view->phase == BF_PHASE_OVER)
+            toast_y = bf_toast_fin_y(u);
         /* Sur le titre, le pied de page occupe le bas : le toast remonte au-dessus. */
-        if (view->phase == BF_PHASE_TITLE && !bf_win_intro_active())
+        else if (view->phase == BF_PHASE_TITLE && !bf_win_intro_active())
             toast_y = H - 16.0f * u - 22.0f * u - 8.0f * u - 22.0f * u - 10.0f * u - 26.0f * u;
-        quad(out, cap, &nv, W * 0.18f, toast_y, W * 0.64f, 26.0f * u, 0.42f, 0.12f, 0.08f, 0.82f);
-        text(out, cap, &nv, W * 0.18f, toast_y + 4.0f * u, 1.1f, g_toast, 1.0f, 0.95f, 0.88f, W * 0.64f, 1);
+        quad(out, cap, &nv, bf_toast_fin_x(W, H), toast_y, bf_toast_fin_w(W, H), BF_TOAST_FIN_H * u, 0.42f, 0.12f, 0.08f, 0.82f);
+        text(out, cap, &nv, bf_toast_fin_x(W, H) + 8.0f * u, toast_y + 6.0f * u, 1.1f, g_toast,
+             1.0f, 0.95f, 0.88f, bf_toast_fin_w(W, H) - 16.0f * u, 1);
     }
     if (bf_joual_actif(&g_secret))
         text(out, cap, &nv, 16.0f * u, 14.0f * u, 1.0f, "JOUAL EN FEU", 1.0f, 0.45f, 0.18f, 180.0f * u, 0);
@@ -285,15 +297,7 @@ int bf_win_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, in
         quad(out, cap, &nv, W * 0.12f, H * 0.42f, W * 0.76f, 32.0f * u, 0.10f, 0.08f, 0.06f, 0.88f);
         text(out, cap, &nv, W * 0.12f, H * 0.42f + 8.0f * u, 1.05f, msg, 1.0f, 0.92f, 0.55f, W * 0.76f, 1);
     }
-    if (view->phase == BF_PHASE_OVER) {
-        int bat = bf_win_creatif_record_battu(view->score);
-        text(out, cap, &nv, W * 0.5f, 52.0f * u, 1.25f,
-             bf_over_titre(view->score, view->level, view->lines, view->best, bat),
-             1.0f, 0.9f, 0.55f, W - 40.0f * u, 1);
-        text(out, cap, &nv, W * 0.5f, 70.0f * u, 1.05f,
-             bf_over_sous_titre(view->score, view->level, view->lines, bat),
-             0.9f, 0.86f, 0.78f, W - 40.0f * u, 1);
-    }
+    /* Titre et sous-titre de fin : un seul chemin, hud_over() dans hud.c. */
     n = bf_succes_nb(&g_suc);
     if (n > 0 && (view->phase == BF_PHASE_TITLE || view->phase == BF_PHASE_OVER)) {
         snprintf(ligne, sizeof(ligne), "Succès %d/%d", n, bf_succes_count());
