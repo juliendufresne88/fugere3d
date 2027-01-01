@@ -1,1 +1,1 @@
-Tests de `reembarquer-pong.sh` : `bash tests-reembarquer/test_bundle_id.sh` vérifie que l’Info.plist réembarqué porte `CFBundleIdentifier = ca.krackhead.pong3d.embedded`.
+Tests de `reembarquer-pong.sh` : `bash tests-reembarquer/test_bundle_id.sh` vérifie que l’Info.plist réembarqué porte `CFBundleIdentifier = ca.krackhead.pong3d.embedded`, que `build-complet.sh` refuse un identifiant incorrect ou un plist illisible, et les garde-fous de chemins (espaces, cible = source) ainsi que les sauvegardes uniques.

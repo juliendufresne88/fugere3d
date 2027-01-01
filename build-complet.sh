@@ -26,14 +26,77 @@ for arg in "$@"; do
         *) echo "option inconnue : $arg (attendu --strict)"; exit 2 ;;
     esac
 done
+PONG_BUNDLE_ID_ATTENDU="ca.krackhead.pong3d.embedded"
+PONG_EMB_DIR="${PONG_EMB_DIR:-macos/pong3d-embarque}"
+PONG_EMB_APP="$PONG_EMB_DIR/Pong 3D.app"
+
+lire_cfbundleidentifier() {
+    local plist="$1" id=""
+    if [ ! -f "$plist" ]; then
+        echo "Info.plist introuvable : $plist" >&2
+        return 1
+    fi
+    if command -v plutil >/dev/null 2>&1; then
+        id=$(plutil -extract CFBundleIdentifier raw "$plist") || return 1
+    elif [ -x /usr/libexec/PlistBuddy ]; then
+        id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$plist") || return 1
+    elif command -v python3 >/dev/null 2>&1; then
+        id=$(python3 - "$plist" <<'PY'
+import plistlib, sys
+try:
+    with open(sys.argv[1], "rb") as fh:
+        data = plistlib.load(fh)
+except Exception as exc:
+    print(f"Info.plist illisible : {exc}", file=sys.stderr)
+    sys.exit(1)
+value = data.get("CFBundleIdentifier")
+if not isinstance(value, str) or not value:
+    print("CFBundleIdentifier absent ou invalide", file=sys.stderr)
+    sys.exit(1)
+print(value)
+PY
+) || return 1
+    else
+        echo "impossible de lire Info.plist : plutil, PlistBuddy et python3 absents" >&2
+        return 1
+    fi
+    printf '%s\n' "$id"
+}
+
+# Échoue si l'app embarquée est présente mais n'a pas exactement ca.krackhead.pong3d.embedded.
+verifier_identifiant_pong_embarque() {
+    local plist="$PONG_EMB_APP/Contents/Info.plist"
+    local obtenu=""
+    if [ ! -d "$PONG_EMB_APP" ]; then
+        return 0
+    fi
+    if ! obtenu=$(lire_cfbundleidentifier "$plist"); then
+        echo "Pong 3D embarqué : Info.plist illisible ou absent ($plist)."
+        echo "CFBundleIdentifier attendu : $PONG_BUNDLE_ID_ATTENDU"
+        echo "Relancer ./reembarquer-pong.sh avant d'intégrer l'app."
+        return 1
+    fi
+    if [ "$obtenu" != "$PONG_BUNDLE_ID_ATTENDU" ]; then
+        echo "Pong 3D embarqué : CFBundleIdentifier incorrect ($obtenu)."
+        echo "Attendu exactement : $PONG_BUNDLE_ID_ATTENDU"
+        echo "Relancer ./reembarquer-pong.sh avant d'intégrer l'app."
+        return 1
+    fi
+    return 0
+}
+
+# Option : REEMBARQUER_PONG=1 ./build-complet.sh  → recopie d'abord la dernière WIP Pong 3D (voir reembarquer-pong.sh).
+if [ "${REEMBARQUER_PONG:-0}" = "1" ]; then ./reembarquer-pong.sh || exit 1; fi
+# Les deux chemins (avec ou sans réembarquement) vérifient l'identifiant avant toute intégration.
+if [ -d "$PONG_EMB_APP" ]; then
+    verifier_identifiant_pong_embarque || exit 1
+fi
 # Hors macOS : les tests du cœur restent exécutables ; l'assemblage .app attend Swift/AppKit.
 if [ "$(uname -s)" != "Darwin" ]; then
     echo "=== tests du cœur (hôte non-macOS) ==="
     (cd core && make test)
     exit $?
 fi
-# Option : REEMBARQUER_PONG=1 ./build-complet.sh  → recopie d'abord la dernière WIP Pong 3D (voir reembarquer-pong.sh).
-if [ "${REEMBARQUER_PONG:-0}" = "1" ]; then ./reembarquer-pong.sh || exit 1; fi
 mkdir -p logs
 LOG="logs/build-$(date +%Y%m%d-%H%M%S).log"
 APP="macos/staging-complet/Bloc Fugère 3D.app"
@@ -52,7 +115,7 @@ diagnose_optional_assets() {
     HAVE_MUSIC=0; HAVE_MUSIC_V4=0; HAVE_PONG=0
     dir_has_audio macos/music && HAVE_MUSIC=1
     dir_has_audio macos/music-v4 && HAVE_MUSIC_V4=1
-    if [ -d "macos/pong3d-embarque/Pong 3D.app" ] && [ -f "macos/pong3d-embarque/Pong 3D.app/Contents/MacOS/Pong-3D" ]; then
+    if [ -d "${PONG_EMB_APP:-macos/pong3d-embarque/Pong 3D.app}" ] && [ -f "${PONG_EMB_APP:-macos/pong3d-embarque/Pong 3D.app}/Contents/MacOS/Pong-3D" ]; then
         HAVE_PONG=1
     fi
     if [ "$HAVE_MUSIC" = 1 ] && [ "$HAVE_MUSIC_V4" = 1 ] && [ "$HAVE_PONG" = 1 ]; then
@@ -217,8 +280,9 @@ build() {
     mkdir -p "$APP/Contents/Resources/camera-gags-3d"; cp -f macos/camera-gags-3d-assets/* "$APP/Contents/Resources/camera-gags-3d/"
     python3 tools-gilligan/elevenlabs-integrer.py --review audio-review --app "$APP" || { echo "ElevenLabs : copie échouée"; exit 1; }
     if [ "$HAVE_PONG" = 1 ]; then
+        verifier_identifiant_pong_embarque || exit 1
         mkdir -p "$APP/Contents/Resources/Pong3D"
-        cp -R "macos/pong3d-embarque/Pong 3D.app" "$APP/Contents/Resources/Pong3D/"
+        cp -R "$PONG_EMB_APP" "$APP/Contents/Resources/Pong3D/"
         ./logs/pong-secret-build/pong-secret-tests "$PWD/$APP/Contents/Resources"
     elif [ "${BF_REQUIRE_PONG:-0}" = "1" ]; then
         echo "Pong 3D requis (BF_REQUIRE_PONG=1) mais absent."; exit 1

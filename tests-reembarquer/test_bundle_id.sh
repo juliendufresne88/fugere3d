@@ -1,10 +1,12 @@
 #!/bin/bash
-# Vérifie que reembarquer-pong.sh réécrit CFBundleIdentifier en ca.krackhead.pong3d.embedded.
-# Construit une fausse Pong3D.app minimale, lance le script sur des dossiers temporaires,
+# Vérifie que reembarquer-pong.sh réécrit CFBundleIdentifier en ca.krackhead.pong3d.embedded,
+# que build-complet.sh refuse un identifiant incorrect, et les garde-fous de chemins / sauvegarde.
+# Construit une fausse Pong3D.app minimale, lance les scripts sur des dossiers temporaires,
 # puis lit le plist (plutil si présent, sinon python3 plistlib).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SCRIPT="$ROOT/reembarquer-pong.sh"
+BUILD="$ROOT/build-complet.sh"
 ATTENDU="ca.krackhead.pong3d.embedded"
 SOURCE_ID="ca.krackhead.pong3d"
 
@@ -34,22 +36,12 @@ PY
     fi
 }
 
-echo "=== réembarquement Pong : identifiant embarqué ==="
-bash -n "$SCRIPT"
-bash -n "$0"
-check "syntaxe bash des scripts touchés" "true"
-check "le script écrit $ATTENDU" "grep -q 'CFBundleIdentifier $ATTENDU' '$SCRIPT'"
-check "le script n'écrit plus com.crackheads.pong3d.embedded" "! grep -q 'Set :CFBundleIdentifier com.crackheads.pong3d.embedded' '$SCRIPT'"
-
-TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
-
-SRC="$TMP/Pong3D.app"
-EMB="$TMP/embarque"
-mkdir -p "$SRC/Contents/MacOS" "$EMB"
-printf '#!/bin/sh\nexit 0\n' > "$SRC/Contents/MacOS/Pong-3D"
-chmod +x "$SRC/Contents/MacOS/Pong-3D"
-python3 - "$SRC/Contents/Info.plist" "$SOURCE_ID" <<'PY'
+ecrire_app_factice() {
+    local app="$1" bundle_id="$2"
+    mkdir -p "$app/Contents/MacOS"
+    printf '#!/bin/sh\nexit 0\n' > "$app/Contents/MacOS/Pong-3D"
+    chmod +x "$app/Contents/MacOS/Pong-3D"
+    python3 - "$app/Contents/Info.plist" "$bundle_id" <<'PY'
 import plistlib, sys
 path, bundle_id = sys.argv[1], sys.argv[2]
 data = {
@@ -62,6 +54,24 @@ data = {
 with open(path, "wb") as fh:
     plistlib.dump(data, fh)
 PY
+}
+
+echo "=== réembarquement Pong : identifiant embarqué ==="
+bash -n "$SCRIPT"
+bash -n "$BUILD"
+bash -n "$0"
+check "syntaxe bash des scripts touchés" "true"
+check "le script écrit $ATTENDU" "grep -q '$ATTENDU' '$SCRIPT'"
+check "le script n'écrit plus com.crackheads.pong3d.embedded" "! grep -q 'Set :CFBundleIdentifier com.crackheads.pong3d.embedded' '$SCRIPT'"
+check "build-complet vérifie $ATTENDU" "grep -q '$ATTENDU' '$BUILD'"
+
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+
+SRC="$TMP/Pong3D.app"
+EMB="$TMP/embarque"
+ecrire_app_factice "$SRC" "$SOURCE_ID"
+mkdir -p "$EMB"
 
 check "fausse app source : identifiant $SOURCE_ID" "[ \"\$(lire_bundle_id '$SRC/Contents/Info.plist')\" = '$SOURCE_ID' ]"
 
@@ -75,6 +85,148 @@ check "copie embarquée présente" "[ -f '$PLIST' ]"
 OBTENU="$(lire_bundle_id "$PLIST")"
 check "CFBundleIdentifier réécrit en $ATTENDU (obtenu : $OBTENU)" "[ '$OBTENU' = '$ATTENDU' ]"
 check "l'identifiant source n'est plus celui de la copie" "[ '$OBTENU' != '$SOURCE_ID' ]"
+
+# Chemin avec espaces.
+SRC_ESP="$TMP/Pong 3D WIP.app"
+EMB_ESP="$TMP/dossier embarque"
+ecrire_app_factice "$SRC_ESP" "$SOURCE_ID"
+mkdir -p "$EMB_ESP"
+(
+    cd "$ROOT"
+    PONG_WIP_SRC="$SRC_ESP" PONG_EMB_DIR="$EMB_ESP" ./reembarquer-pong.sh
+)
+PLIST_ESP="$EMB_ESP/Pong 3D.app/Contents/Info.plist"
+if [ -f "$PLIST_ESP" ] && [ "$(lire_bundle_id "$PLIST_ESP")" = "$ATTENDU" ]; then
+    echo "  OK     chemin avec espaces : identifiant $ATTENDU"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  chemin avec espaces : identifiant $ATTENDU"
+    fail=$((fail + 1))
+fi
+
+# Deux lancements dans la même seconde : deux sauvegardes distinctes, rien d'écrasé.
+(
+    cd "$ROOT"
+    PONG_WIP_SRC="$SRC" PONG_EMB_DIR="$EMB" ./reembarquer-pong.sh
+    PONG_WIP_SRC="$SRC" PONG_EMB_DIR="$EMB" ./reembarquer-pong.sh
+)
+NB_PREC=$(find "$EMB/.precedents" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')
+if [ "$NB_PREC" -ge 2 ]; then
+    echo "  OK     sauvegardes uniques dans la même seconde ($NB_PREC dossiers)"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  sauvegardes uniques dans la même seconde ($NB_PREC dossiers)"
+    fail=$((fail + 1))
+fi
+
+# PONG_EMB_DIR qui pointe sur la source, après résolution réelle.
+set +e
+out_src=$(
+    cd "$ROOT"
+    PONG_WIP_SRC="$SRC" PONG_EMB_DIR="$SRC" ./reembarquer-pong.sh 2>&1
+)
+rc_src=$?
+set -e
+if [ "$rc_src" -ne 0 ] && printf '%s' "$out_src" | grep -q 'PONG_EMB_DIR refuse'; then
+    echo "  OK     PONG_EMB_DIR égal à la source : refus"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  PONG_EMB_DIR égal à la source : refus (code $rc_src)"
+    fail=$((fail + 1))
+fi
+
+set +e
+out_in=$(
+    cd "$ROOT"
+    PONG_WIP_SRC="$SRC" PONG_EMB_DIR="$SRC/Contents" ./reembarquer-pong.sh 2>&1
+)
+rc_in=$?
+set -e
+if [ "$rc_in" -ne 0 ] && printf '%s' "$out_in" | grep -q 'PONG_EMB_DIR refuse'; then
+    echo "  OK     PONG_EMB_DIR dans la source : refus"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  PONG_EMB_DIR dans la source : refus (code $rc_in)"
+    fail=$((fail + 1))
+fi
+
+PARENT_SRC="$TMP/contient-source"
+mkdir -p "$PARENT_SRC"
+ecrire_app_factice "$PARENT_SRC/Pong 3D WIP.app" "$SOURCE_ID"
+set +e
+out_cont=$(
+    cd "$ROOT"
+    PONG_WIP_SRC="$PARENT_SRC/Pong 3D WIP.app" PONG_EMB_DIR="$PARENT_SRC" ./reembarquer-pong.sh 2>&1
+)
+rc_cont=$?
+set -e
+if [ "$rc_cont" -ne 0 ] && printf '%s' "$out_cont" | grep -q 'PONG_EMB_DIR refuse'; then
+    echo "  OK     PONG_EMB_DIR contient la source : refus"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  PONG_EMB_DIR contient la source : refus (code $rc_cont)"
+    fail=$((fail + 1))
+fi
+
+# Plist illisible : réécriture impossible, exit non zéro.
+SRC_BAD="$TMP/Pong illisible.app"
+EMB_BAD="$TMP/embarque-illisible"
+ecrire_app_factice "$SRC_BAD" "$SOURCE_ID"
+printf 'ceci n est pas un plist\n' > "$SRC_BAD/Contents/Info.plist"
+mkdir -p "$EMB_BAD"
+set +e
+out_bad=$(
+    cd "$ROOT"
+    PONG_WIP_SRC="$SRC_BAD" PONG_EMB_DIR="$EMB_BAD" ./reembarquer-pong.sh 2>&1
+)
+rc_bad=$?
+set -e
+if [ "$rc_bad" -ne 0 ]; then
+    echo "  OK     plist illisible : reembarquer-pong.sh exit non zéro"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  plist illisible : reembarquer-pong.sh exit non zéro"
+    fail=$((fail + 1))
+fi
+
+# Copie déjà présente avec le mauvais identifiant : build-complet refuse, sans REEMBARQUER_PONG.
+EMB_MAUVAIS="$TMP/embarque-mauvais-id"
+ecrire_app_factice "$EMB_MAUVAIS/Pong 3D.app" "$SOURCE_ID"
+set +e
+out_build=$(
+    cd "$ROOT"
+    PONG_EMB_DIR="$EMB_MAUVAIS" ./build-complet.sh 2>&1
+)
+rc_build=$?
+set -e
+if [ "$rc_build" -ne 0 ] && printf '%s' "$out_build" | grep -q 'CFBundleIdentifier incorrect'; then
+    echo "  OK     build-complet refuse un identifiant incorrect"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  build-complet refuse un identifiant incorrect (code $rc_build)"
+    printf '%s\n' "$out_build"
+    fail=$((fail + 1))
+fi
+
+# Copie présente avec plist illisible : build-complet refuse.
+EMB_ILLISIBLE="$TMP/embarque-plist-illisible"
+ecrire_app_factice "$EMB_ILLISIBLE/Pong 3D.app" "$ATTENDU"
+printf 'plist cassé\n' > "$EMB_ILLISIBLE/Pong 3D.app/Contents/Info.plist"
+set +e
+out_build_bad=$(
+    cd "$ROOT"
+    PONG_EMB_DIR="$EMB_ILLISIBLE" ./build-complet.sh 2>&1
+)
+rc_build_bad=$?
+set -e
+if [ "$rc_build_bad" -ne 0 ] && printf '%s' "$out_build_bad" | grep -q 'Info.plist illisible'; then
+    echo "  OK     build-complet refuse un plist illisible"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  build-complet refuse un plist illisible (code $rc_build_bad)"
+    printf '%s\n' "$out_build_bad"
+    fail=$((fail + 1))
+fi
 
 echo
 if [ "$fail" -eq 0 ]; then
