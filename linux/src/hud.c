@@ -609,8 +609,10 @@ int bf_hud_build(const BfGame *g, const BfView *view, float W, float H,
         float u = bf_ui_unit(W, H);
         float toast_y;
         if (u < 0.7f) u = 0.7f;
-        /* En haut : le bas de l'écran de fin porte déjà la réplique d'Hélène. */
+        /* Hors fin de partie : en haut. En OVER : y = 56u, sous le bandeau (18u à 50u). */
         toast_y = 16.0f * u;
+        if (view->phase == BF_PHASE_OVER)
+            toast_y = bf_toast_fin_y(u);
         quad(W * 0.12f, toast_y, W * 0.76f, 28.0f * u, 0.42f, 0.12f, 0.08f, 0.86f);
         draw_text(W * 0.12f, toast_y + 5.0f * u, 1.05f, g_toast,
                   1.0f, 0.95f, 0.88f, W * 0.76f, 1);

@@ -632,6 +632,20 @@ static void test_pause_record(void) {
     bf_game_destroy(g);
 }
 
+static void test_toast_fin(void) {
+    float y = bf_toast_fin_y(1.0f);
+    CHECK(bf_toast_fin_sans_chevauchement() == 1);
+    CHECK(y == 56.0f);
+    CHECK(BF_TOAST_FIN_Y == 56.0f);
+    CHECK(BF_TOAST_FIN_H == 26.0f);
+    CHECK(BF_COM_BANDE_Y0 == 18.0f);
+    CHECK(BF_COM_BANDE_Y1 == 50.0f);
+    /* Le toast commence à 56u, le bandeau finit à 50u : aucun recouvrement. */
+    CHECK(BF_TOAST_FIN_Y >= BF_COM_BANDE_Y1);
+    CHECK(BF_TOAST_FIN_Y + BF_TOAST_FIN_H > BF_COM_BANDE_Y1);
+    CHECK(bf_toast_fin_y(0.5f) == 56.0f * 0.7f);
+}
+
 int main(void) {
     test_bios_et_textes();
     test_commentateur();
@@ -640,6 +654,7 @@ int main(void) {
     test_coeur_reel();
     test_succes_partie();
     test_pause_record();
+    test_toast_fin();
     printf("%d checks creatif ok, %d echecs\n", oks, fails);
     return fails ? 1 : 0;
 }

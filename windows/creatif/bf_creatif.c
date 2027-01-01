@@ -87,6 +87,17 @@ int bf_partie_commence(int phase_avant, int phase) {
     return phase == BF_PHASE_PLAY && phase_avant != BF_PHASE_PLAY && phase_avant != BF_PHASE_PAUSE;
 }
 
+float bf_toast_fin_y(float u) {
+    if (u < 0.7f) u = 0.7f;
+    return BF_TOAST_FIN_Y * u;
+}
+
+int bf_toast_fin_sans_chevauchement(void) {
+    return BF_TOAST_FIN_Y >= BF_COM_BANDE_Y1 &&
+           BF_TOAST_FIN_Y + BF_TOAST_FIN_H > BF_TOAST_FIN_Y &&
+           BF_COM_BANDE_Y1 > BF_COM_BANDE_Y0;
+}
+
 const char *bf_joual_code_fugeur(void) { return "FUGERE"; }
 const char *bf_joual_code_joual(void) { return "JOUAL"; }
 
