@@ -11,6 +11,35 @@ STAGE_NAME="Bloc-Fugere-3D-win64"
 STAGE="$OUT/$STAGE_NAME"
 ZIP="$OUT/$STAGE_NAME.zip"
 MINGW_CC="${MINGW_CC:-x86_64-w64-mingw32-gcc}"
+ALLOW_MISSING_MUSIC=0
+if [ "${BF_ALLOW_MISSING_MUSIC:-0}" = "1" ]; then
+    ALLOW_MISSING_MUSIC=1
+fi
+
+usage() {
+    echo "Usage : windows/pack-windows.sh [--allow-missing-music]"
+    echo "  défaut                 paquet strict : échoue si un FLAC attendu manque"
+    echo "  --allow-missing-music  développement seulement : avertit et continue"
+    echo "  BF_ALLOW_MISSING_MUSIC=1  équivalent du drapeau"
+}
+
+for arg in "$@"; do
+    case "$arg" in
+        --allow-missing-music) ALLOW_MISSING_MUSIC=1 ;;
+        -h|--help) usage; exit 0 ;;
+        *)
+            echo "option inconnue : $arg" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+done
+
+if [ "$ALLOW_MISSING_MUSIC" = "1" ]; then
+    export BF_ALLOW_MISSING_MUSIC=1
+else
+    unset BF_ALLOW_MISSING_MUSIC || true
+fi
 
 if [ ! -f core/Makefile ] || [ ! -d windows ]; then
     echo "mauvais dossier: $PWD (lancer depuis la racine du dépôt fugere3d)"
@@ -47,9 +76,16 @@ fi
 
 echo "=== client Windows MinGW ==="
 BUILD="$ROOT/windows/build"
+CMAKE_MUSIC_ARGS=()
+if [ "$ALLOW_MISSING_MUSIC" = "1" ]; then
+    CMAKE_MUSIC_ARGS+=(-DBF_ALLOW_MISSING_MUSIC=ON)
+else
+    CMAKE_MUSIC_ARGS+=(-DBF_ALLOW_MISSING_MUSIC=OFF)
+fi
 cmake -S "$ROOT/windows" -B "$BUILD" \
     -DCMAKE_TOOLCHAIN_FILE="$ROOT/windows/mingw64.cmake" \
-    -DCMAKE_BUILD_TYPE=Release
+    -DCMAKE_BUILD_TYPE=Release \
+    "${CMAKE_MUSIC_ARGS[@]}"
 cmake --build "$BUILD" --config Release -j"$(nproc 2>/dev/null || echo 2)"
 
 EXE="$BUILD/bin/BlocFugeur3D.exe"
@@ -115,6 +151,21 @@ copy_music_tree "$ROOT/macos/music" "$BUILD/bin/music"
 copy_music_tree "$ROOT/windows/music" "$BUILD/bin/music"
 copy_music_tree "$ROOT/macos/music-v4" "$BUILD/bin/music-v4"
 copy_music_tree "$ROOT/windows/music-v4" "$BUILD/bin/music-v4"
+# Contrôle du dossier portable : 96 FLAC v3 + 96 FLAC v4 + 13 FLAC hérités.
+STAGE_CHECK=(--dest "$STAGE")
+BIN_CHECK=(--dest "$BUILD/bin")
+if [ "$ALLOW_MISSING_MUSIC" = "1" ]; then
+    STAGE_CHECK+=(--allow-missing-music)
+    BIN_CHECK+=(--allow-missing-music)
+fi
+if ! python3 "$ROOT/windows/check_music_win.py" "${STAGE_CHECK[@]}"; then
+    echo "pack-windows.sh : paquet strict refusé, musique FLAC incomplète" >&2
+    exit 1
+fi
+if ! python3 "$ROOT/windows/check_music_win.py" "${BIN_CHECK[@]}"; then
+    echo "pack-windows.sh : windows/build/bin incomplet" >&2
+    exit 1
+fi
 cat > "$STAGE/LISEZMOI.txt" <<'EOF'
 Bloc Fugère 3D — version Windows 64 bits
 Krackhead Productions
