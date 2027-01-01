@@ -38,6 +38,8 @@ dossier utilisateur. Sous Windows, les chemins de migration sont en UTF-8 et
 passent par les API W. `bf_fopen_utf8` et `bf_rename_utf8` (`bf_fs_utf8.h`)
 ouvrent et renomment ces fichiers. Sous Windows natif, un chemin plus long
 que `MAX_PATH` reçoit le préfixe `\\?\`.
+Le script `windows/test-wine-unicode.sh` vérifie ces chemins sous Wine avec
+un profil et un dossier d'exécutable accentués.
 
 ## Ce qui a disparu du jeu
 
