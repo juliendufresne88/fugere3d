@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(BlocFugeur3D LANGUAGES C)
+project(BlocFugere3D LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -62,7 +62,7 @@ set_target_properties(blocfugeur PROPERTIES
     IMPORTED_LOCATION "${BF_DLL}"
     IMPORTED_IMPLIB "${BF_IMPLIB}")
 
-add_executable(BlocFugeur3D WIN32
+add_executable(BlocFugere3D WIN32
     src/main.c
     src/renderer_d3d11.c
     src/hud.c
@@ -84,7 +84,7 @@ add_executable(BlocFugeur3D WIN32
     creatif/bf_creatif.c
     creatif/textes_qc.c)
 
-target_include_directories(BlocFugeur3D PRIVATE
+target_include_directories(BlocFugere3D PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../core/include
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/creatif)
@@ -94,64 +94,64 @@ if(NOT MSVC)
 endif()
 
 if(MSVC)
-    target_compile_options(BlocFugeur3D PRIVATE /W3 /utf-8 /DUNICODE /D_UNICODE)
-    target_compile_definitions(BlocFugeur3D PRIVATE _CRT_SECURE_NO_WARNINGS)
+    target_compile_options(BlocFugere3D PRIVATE /W3 /utf-8 /DUNICODE /D_UNICODE)
+    target_compile_definitions(BlocFugere3D PRIVATE _CRT_SECURE_NO_WARNINGS)
 else()
-    target_compile_options(BlocFugeur3D PRIVATE -Wall -Wextra -Werror)
-    target_link_options(BlocFugeur3D PRIVATE -municode -static-libgcc)
+    target_compile_options(BlocFugere3D PRIVATE -Wall -Wextra -Werror)
+    target_link_options(BlocFugere3D PRIVATE -municode -static-libgcc)
 endif()
 
 # XAudio2 et XInput sont chargés par LoadLibrary : pas d'import xaudio2_8 / xinput1_4.
 # Media Foundation et SAPI : DLL système Windows, chargées pour musique fichiers et voix.
-target_link_libraries(BlocFugeur3D PRIVATE
-    blocfugeur d3d11 dxgi d3dcompiler gdi32 user32 ole32
+target_link_libraries(BlocFugere3D PRIVATE
+    blocfugeur d3d11 dxgi d3dcompiler gdi32 user32 ole32 shell32
     mfplat mfreadwrite mfuuid sapi winmm uuid)
 
-set_target_properties(BlocFugeur3D PROPERTIES
+set_target_properties(BlocFugere3D PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
 # Windows charge blocfugeur.dll à côté de l'exécutable. Copie du DLL existant.
-add_custom_command(TARGET BlocFugeur3D POST_BUILD
+add_custom_command(TARGET BlocFugere3D POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${BF_DLL}"
-        "$<TARGET_FILE_DIR:BlocFugeur3D>"
+        "$<TARGET_FILE_DIR:BlocFugere3D>"
     COMMAND ${CMAKE_COMMAND} -E make_directory
-        "$<TARGET_FILE_DIR:BlocFugeur3D>/fonts"
+        "$<TARGET_FILE_DIR:BlocFugere3D>/fonts"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/fonts/LiberationSans-Regular.ttf"
-        "$<TARGET_FILE_DIR:BlocFugeur3D>/LiberationSans-Regular.ttf"
+        "$<TARGET_FILE_DIR:BlocFugere3D>/LiberationSans-Regular.ttf"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/fonts/LiberationSans-Bold.ttf"
-        "$<TARGET_FILE_DIR:BlocFugeur3D>/LiberationSans-Bold.ttf"
+        "$<TARGET_FILE_DIR:BlocFugere3D>/LiberationSans-Bold.ttf"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/fonts/LiberationSans-Regular.ttf"
-        "$<TARGET_FILE_DIR:BlocFugeur3D>/fonts/LiberationSans-Regular.ttf"
+        "$<TARGET_FILE_DIR:BlocFugere3D>/fonts/LiberationSans-Regular.ttf"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/fonts/LiberationSans-Bold.ttf"
-        "$<TARGET_FILE_DIR:BlocFugeur3D>/fonts/LiberationSans-Bold.ttf"
+        "$<TARGET_FILE_DIR:BlocFugere3D>/fonts/LiberationSans-Bold.ttf"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/fonts/LICENSE-Liberation.txt"
-        "$<TARGET_FILE_DIR:BlocFugeur3D>/LICENSE-Liberation.txt"
+        "$<TARGET_FILE_DIR:BlocFugere3D>/LICENSE-Liberation.txt"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/fonts/OFL.txt"
-        "$<TARGET_FILE_DIR:BlocFugeur3D>/fonts/OFL.txt"
+        "$<TARGET_FILE_DIR:BlocFugere3D>/fonts/OFL.txt"
     COMMAND ${CMAKE_COMMAND} -E make_directory
-        "$<TARGET_FILE_DIR:BlocFugeur3D>/sounds"
+        "$<TARGET_FILE_DIR:BlocFugere3D>/sounds"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/../macos/sounds/intro-guitar-note.wav"
-        "$<TARGET_FILE_DIR:BlocFugeur3D>/sounds/intro-guitar-note.wav"
+        "$<TARGET_FILE_DIR:BlocFugere3D>/sounds/intro-guitar-note.wav"
     COMMAND ${CMAKE_COMMAND} -E make_directory
-        "$<TARGET_FILE_DIR:BlocFugeur3D>/assets/audio/sfx/commun"
+        "$<TARGET_FILE_DIR:BlocFugere3D>/assets/audio/sfx/commun"
     COMMAND ${CMAKE_COMMAND} -E make_directory
-        "$<TARGET_FILE_DIR:BlocFugeur3D>/assets/audio/sfx/blocs"
+        "$<TARGET_FILE_DIR:BlocFugere3D>/assets/audio/sfx/blocs"
     COMMAND ${CMAKE_COMMAND} -E make_directory
-        "$<TARGET_FILE_DIR:BlocFugeur3D>/voices"
+        "$<TARGET_FILE_DIR:BlocFugere3D>/voices"
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${CMAKE_CURRENT_SOURCE_DIR}/../assets/audio/sfx"
-        "$<TARGET_FILE_DIR:BlocFugeur3D>/assets/audio/sfx"
+        "$<TARGET_FILE_DIR:BlocFugere3D>/assets/audio/sfx"
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${CMAKE_CURRENT_SOURCE_DIR}/../macos/voices"
-        "$<TARGET_FILE_DIR:BlocFugeur3D>/voices"
+        "$<TARGET_FILE_DIR:BlocFugere3D>/voices"
     VERBATIM)
 
 string(STRIP "${BF_EXPORT_COUNT}" BF_EXPORT_COUNT)

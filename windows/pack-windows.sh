@@ -1,5 +1,5 @@
 #!/bin/bash
-# Compile blocfugeur.dll + BlocFugeur3D.exe, assemble un dossier portable
+# Compile blocfugeur.dll + BlocFugere3D.exe, assemble un dossier portable
 # et produit dist/Bloc-Fugere-3D-win64.zip.
 # Non destructif : toute livraison déjà présente est déplacée dans dist/.precedents/.
 set -euo pipefail
@@ -52,9 +52,9 @@ cmake -S "$ROOT/windows" -B "$BUILD" \
     -DCMAKE_BUILD_TYPE=Release
 cmake --build "$BUILD" --config Release -j"$(nproc 2>/dev/null || echo 2)"
 
-EXE="$BUILD/bin/BlocFugeur3D.exe"
+EXE="$BUILD/bin/BlocFugere3D.exe"
 if [ ! -f "$EXE" ]; then
-    echo "BlocFugeur3D.exe absent"
+    echo "BlocFugere3D.exe absent"
     exit 1
 fi
 
@@ -63,7 +63,7 @@ archive_aside "$STAGE"
 archive_aside "$ZIP"
 
 mkdir -p "$STAGE"
-cp "$EXE" "$STAGE/BlocFugeur3D.exe"
+cp "$EXE" "$STAGE/BlocFugere3D.exe"
 cp "$DLL" "$STAGE/blocfugeur.dll"
 mkdir -p "$STAGE/fonts" "$STAGE/voices" "$STAGE/assets/audio/sfx"
 cp -f "$ROOT/macos/voices/"*.mp3 "$STAGE/voices/"
@@ -76,8 +76,8 @@ cp "$ROOT/windows/fonts/LiberationSans-Bold.ttf" "$STAGE/LiberationSans-Bold.ttf
 if [ -f "$ROOT/windows/fonts/LICENSE-Liberation.txt" ]; then
     cp "$ROOT/windows/fonts/LICENSE-Liberation.txt" "$STAGE/LICENSE-Liberation.txt"
 fi
-if [ -f "$ROOT/windows/installer/BlocFugeur3D.iss" ]; then
-    cp "$ROOT/windows/installer/BlocFugeur3D.iss" "$STAGE/BlocFugeur3D.iss"
+if [ -f "$ROOT/windows/installer/BlocFugere3D.iss" ]; then
+    cp "$ROOT/windows/installer/BlocFugere3D.iss" "$STAGE/BlocFugere3D.iss"
 fi
 mkdir -p "$STAGE/fonts"
 cp "$ROOT/windows/fonts/LiberationSans-Regular.ttf" "$STAGE/fonts/"
@@ -112,7 +112,7 @@ cat > "$STAGE/LISEZMOI.txt" <<'EOF'
 Bloc Fugère 3D — version Windows 64 bits
 Krackhead Productions
 
-Lancer BlocFugeur3D.exe (blocfugeur.dll doit rester dans le même dossier).
+Lancer BlocFugere3D.exe (blocfugeur.dll doit rester dans le même dossier).
 Au démarrage : générique de glace (Krackhead Productions, puis Bloc Fugère 3D),
 note de guitare à l'assemblage. Une touche ou un clic passe le générique.
 BF_SKIP_INTRO=1 saute le générique.
@@ -133,8 +133,13 @@ manquant, repli synthèse du cœur. Voix : voices/{personnage}_{intro|quip|over}
 En pause, la sortie est coupée.
 Police : Liberation Sans (fonts/), licence OFL dans fonts/OFL.txt.
 Easter egg : taper FUGERE ou JOUAL pour le commentateur de chantier.
+L'ancien code FUGEUR reste accepté comme alias caché.
 
-Installeur : compiler windows/installer/BlocFugeur3D.iss avec Inno Setup.
+Sauvegardes : %APPDATA%\BlocFugere3D
+Au premier lancement, %APPDATA%\BlocFugeur3D (et les autres anciens dossiers)
+sont copiés si le nouveau fichier manque. Rien n'est écrasé ni supprimé.
+
+Installeur : compiler windows/installer/BlocFugere3D.iss avec Inno Setup.
 EOF
 
 if command -v zip >/dev/null 2>&1; then
@@ -146,4 +151,4 @@ fi
 
 echo "dossier portable : $STAGE"
 echo "archive : $ZIP"
-ls -l "$STAGE/BlocFugeur3D.exe" "$STAGE/blocfugeur.dll" "$ZIP"
+ls -l "$STAGE/BlocFugere3D.exe" "$STAGE/blocfugeur.dll" "$ZIP"

@@ -7,7 +7,7 @@
     <key>CFBundleExecutable</key>
     <string>Bloc-Fugere-3D</string>
     <key>CFBundleIdentifier</key>
-    <string>ca.blocfugeur.jeu</string>
+    <string>ca.krackhead.blocfugere3d</string>
     <key>CFBundleName</key>
     <string>Bloc Fugère 3D</string>
     <key>CFBundleDisplayName</key>

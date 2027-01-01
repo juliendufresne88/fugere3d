@@ -4,7 +4,7 @@
 # Ne touche PAS macos/Bloc Fugère 3D.app (ancien aperçu).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# Construit uniquement dans cette copie (~/BlocFugeur3D-retouches-20261130).
+# Construit uniquement dans cette copie (~/BlocFugere3D-retouches-20261130).
 # Ne touche jamais ~/bf-combined ni l'app principale.
 APP="macos/staging-retouches/Bloc Fugère 3D.app"
 swift build -c release --product BlocFugeur3D
@@ -22,13 +22,18 @@ if [ -d macos/music-v4 ]; then
 fi
 chmod +x "$APP/Contents/MacOS/Bloc-Fugere-3D"
 # Intro : nouvelle version si prête, sinon l'actuelle du dépôt.
-if [ -f /tmp/intro-blocfugeur-20s.mp4 ]; then
+if [ -f /tmp/intro-blocfugere-20s.mp4 ]; then
     # only use /tmp if it's newer and a complete remake — caller copies after success
     :
 fi
-if [ -f intro-blocfugeur-20s.mp4 ]; then
-    cp -f intro-blocfugeur-20s.mp4 "$APP/Contents/Resources/intro-blocfugeur-20s.mp4"
-    cp -f intro-blocfugeur-20s.mp4 "$APP/Contents/Resources/intro.mp4"
+INTRO=""
+if [ -f intro-blocfugere-20s.mp4 ]; then INTRO="intro-blocfugere-20s.mp4"
+elif [ -f macos/intro-blocfugere-20s.mp4 ]; then INTRO="macos/intro-blocfugere-20s.mp4"
+elif [ -f intro-blocfugeur-20s.mp4 ]; then INTRO="intro-blocfugeur-20s.mp4"
+fi
+if [ -n "$INTRO" ]; then
+    cp -f "$INTRO" "$APP/Contents/Resources/intro-blocfugere-20s.mp4"
+    cp -f "$INTRO" "$APP/Contents/Resources/intro.mp4"
 fi
 if [ -d macos/voices ]; then
     mkdir -p "$APP/Contents/Resources/voices"

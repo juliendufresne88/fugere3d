@@ -23,7 +23,7 @@ int main(void) {
     BfIntroChrome chrome;
     int n, i, saw_skip;
 
-    expect(bf_build_id() && strcmp(bf_build_id(), "bloc-fugeur-3d-nes") == 0, "build id");
+    expect(bf_build_id() && strcmp(bf_build_id(), "bloc-fugere-3d-nes") == 0, "build id");
 
     g = bf_game_create(1);
     expect(g != 0, "create");
