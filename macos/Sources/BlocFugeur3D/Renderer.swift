@@ -957,6 +957,9 @@ final class MetalRenderer {
             let slice = MemoryLayout<UIVertex>.stride * MetalRenderer.uiMax
             let off = (frame % frames) * slice
             let count = min(texts.count, MetalRenderer.uiMax)
+        if MetalRenderer.uiSommetsPerdus != 0 || bf_quads_perdus() != 0 || bf_logo_art_perdus() != 0 {
+            fputs("plafond interface Mac depasse\n", stderr)
+        }
         #if DEBUG
         assert(MetalRenderer.uiSommetsPerdus == 0)
         assert(bf_quads_perdus() == 0)
@@ -2248,6 +2251,10 @@ final class MetalRenderer {
     /// Sommets d'interface refusés faute de place (cumul depuis resetUiSommetsPerdus).
     static var uiSommetsPerdus = 0
     static func resetUiSommetsPerdus() { uiSommetsPerdus = 0 }
+    static func noterSommetsPerdus(_ n: Int) {
+        if uiSommetsPerdus > Int.max - n { uiSommetsPerdus = Int.max }
+        else { uiSommetsPerdus += n }
+    }
     private var artQuads = [BfArtQuad](repeating: BfArtQuad(), count: Int(BF_VOXEL_QUADS_MAX))
     private var uiTime: Float = 0
     private var uiRepelText = false
@@ -2334,7 +2341,7 @@ final class MetalRenderer {
     private func paintArtQuads(_ n: Int) {
         for i in 0..<min(n, artQuads.count) {
             if texts.count + 6 > MetalRenderer.uiMax - 6 {
-                MetalRenderer.uiSommetsPerdus += 6
+                MetalRenderer.noterSommetsPerdus(6)
                 continue
             }
             let q = artQuads[i]
@@ -2514,7 +2521,7 @@ final class MetalRenderer {
     private func quad(_ x: Float, _ y: Float, _ w: Float, _ h: Float, _ uv: PixelFont.UV, _ c: SIMD4<Float>) {
         if w <= 0 || h <= 0 { return }
         if texts.count + 6 > MetalRenderer.uiMax - 6 {
-            MetalRenderer.uiSommetsPerdus += 6
+            MetalRenderer.noterSommetsPerdus(6)
             return
         }
         texts.append(UIVertex(xy: SIMD2(x, y), uv: SIMD2(uv.u0, uv.v0), color: c))

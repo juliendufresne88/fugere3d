@@ -3,6 +3,7 @@
  * Hugo (mullet brun, chemise rayee) ; Sam (blond pale, toucan). */
 #include "blocfugeur.h"
 
+#include <limits.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -691,13 +692,17 @@ static float frac01(float x) { return x - floorf(x); }
 
 static int g_quads_perdus;
 
+static void noter_quad_perdu(void) {
+    if (g_quads_perdus < INT_MAX) g_quads_perdus++;
+}
+
 int bf_quads_perdus(void) { return g_quads_perdus; }
 void bf_quads_perdus_reset(void) { g_quads_perdus = 0; }
 
 static int emit(BfArtQuad *out, int n, int cap, const float *x, const float *y, float r, float g, float b, float a) {
     int i;
     if (n >= cap) {
-        g_quads_perdus++;
+        noter_quad_perdu();
         return n;
     }
     /* Les fondus de fumée peuvent passer légèrement sous 0 : un alpha négatif
@@ -1076,7 +1081,7 @@ static int emit_spin_piece(BfArtQuad *out, int n, int cap, float cx, float cy, f
     if (np <= 0 || cell < 0.4f) return n;
     if (n >= cap) {
         /* La pièce entière serait coupée : compter au moins un quad perdu. */
-        g_quads_perdus++;
+        noter_quad_perdu();
         return n;
     }
     if (squash < 0.55f) squash = 0.55f;

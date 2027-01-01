@@ -509,10 +509,13 @@ static void draw_hud(BfLinuxRenderer *r, BfGame *g, const BfView *view) {
     if (!r->hud) return;
     nv = bf_hud_build(g, view, (float)r->width, (float)r->height, r->hud, HUD_VERT_CAP);
     nv = bf_linux_creatif_draw(view, (float)r->width, (float)r->height, r->hud, HUD_VERT_CAP, nv);
-#ifndef NDEBUG
-    assert(bf_hud_sommets_perdus() == 0);
-    assert(bf_linux_creatif_sommets_perdus() == 0);
-#endif
+    /* Survit à -DNDEBUG : journalise, sans faire planter le jeu. */
+    (void)bf_hud_signaler_plafond();
+    (void)bf_linux_creatif_signaler_plafond();
+    if (bf_quads_perdus() != 0)
+        fprintf(stderr, "plafond chutes : %d quad(s) perdu(s)\n", bf_quads_perdus());
+    if (bf_logo_art_perdus() != 0)
+        fprintf(stderr, "plafond logo : %d rectangle(s) perdu(s)\n", bf_logo_art_perdus());
     bf_linux_draw_hud_quads(r, r->hud, nv);
 }
 

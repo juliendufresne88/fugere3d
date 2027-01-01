@@ -8,6 +8,7 @@
 #include "bf_creatif.h"
 #include "font_win.h"
 
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -25,11 +26,17 @@ static int g_sommets_perdus;
 int bf_win_creatif_sommets_perdus(void) { return g_sommets_perdus; }
 void bf_win_creatif_sommets_perdus_reset(void) { g_sommets_perdus = 0; }
 
+int bf_win_creatif_signaler_plafond(void) {
+    if (g_sommets_perdus == 0) return 1;
+    fprintf(stderr, "plafond overlay Windows : %d sommet(s) perdu(s)\n", g_sommets_perdus);
+    return 0;
+}
+
 static void emit(BfHudVert *out, int cap, int *nv, float x, float y, float u, float v,
                  float r, float g, float b, float a) {
     BfHudVert *p;
     if (*nv >= cap) {
-        g_sommets_perdus++;
+        if (g_sommets_perdus < INT_MAX) g_sommets_perdus++;
         return;
     }
     p = &out[(*nv)++];

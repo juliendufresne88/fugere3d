@@ -7,7 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#define VERT_CAP 180000
+#define VERT_CAP 300000
 
 static int g_fail;
 
@@ -100,8 +100,9 @@ static int compter_toasts(const BfHudVert *hud, int nv,
 
 int main(void) {
     static const float res[][2] = {
-        {640.0f, 480.0f}, {960.0f, 640.0f}, {1024.0f, 768.0f}, {1280.0f, 800.0f},
-        {1920.0f, 1080.0f}, {2560.0f, 1440.0f}, {3840.0f, 2160.0f}
+        {640.0f, 480.0f}, {800.0f, 600.0f}, {960.0f, 640.0f}, {1024.0f, 768.0f},
+        {1280.0f, 720.0f}, {1280.0f, 800.0f}, {1920.0f, 1080.0f}, {2560.0f, 1080.0f},
+        {2560.0f, 1440.0f}, {3440.0f, 1440.0f}, {3840.0f, 2160.0f}
     };
     BfHudVert *hud = (BfHudVert *)malloc(sizeof(BfHudVert) * VERT_CAP);
     BfGame *g = bf_game_create(3);
@@ -111,7 +112,7 @@ int main(void) {
     bf_linux_creatif_start("/tmp/bf-linux-toast-test");
     bf_debug_begin_play(g);
 
-    for (r = 0; r < 7; r++) {
+    for (r = 0; r < 11; r++) {
         float W = res[r][0], H = res[r][1];
         BfView v;
         BfPlayChrome pc;
@@ -198,12 +199,13 @@ int main(void) {
     /* Écran titre : le bandeau dessiné ne recouvre pas le logo. */
     {
         static const float titres[][2] = {
-            {640.0f, 480.0f}, {960.0f, 640.0f}, {1024.0f, 768.0f}, {1280.0f, 800.0f},
-            {1920.0f, 1080.0f}, {2560.0f, 1440.0f}, {3840.0f, 2160.0f}
+            {640.0f, 480.0f}, {800.0f, 600.0f}, {960.0f, 640.0f}, {1024.0f, 768.0f},
+            {1280.0f, 720.0f}, {1280.0f, 800.0f}, {1920.0f, 1080.0f}, {2560.0f, 1080.0f},
+            {2560.0f, 1440.0f}, {3440.0f, 1440.0f}, {3840.0f, 2160.0f}
         };
         int ti;
         check(nourrir("JOUAL", 80000.0) == 1, "JOUAL fait parler le commentateur");
-        for (ti = 0; ti < 7; ti++) {
+        for (ti = 0; ti < 11; ti++) {
             float W = titres[ti][0], H = titres[ti][1];
             BfView v;
             BfTitleChrome tc;
@@ -237,6 +239,53 @@ int main(void) {
                              tc.title.x, tc.title.y, tc.title.w, tc.title.h),
                   "bandeau titre hors du logo");
             check(by0 + 0.5f >= tc.title.y + tc.title.h, "bandeau titre sous le logo");
+            {
+                float sy0 = 1e9f, sy1 = -1e9f, sx0 = 1e9f, sx1 = -1e9f;
+                float fy0 = 1e9f, fy1 = -1e9f, fx0 = 1e9f, fx1 = -1e9f;
+                int ns = 0, nf = 0;
+                float u = tc.u > 0.4f ? tc.u : 1.0f;
+                float slogan_bas = tc.slogan2_y + 20.0f * u;
+                for (i = 0; i < nv; i++) {
+                    /* Glyphes des 3 slogans sous le logo : aplat bitmap, alpha plein. */
+                    if (hud[i].u < 0.0f && hud[i].a > 0.98f &&
+                        hud[i].y >= tc.slogan0_y - 1.0f && hud[i].y <= slogan_bas) {
+                        ns++;
+                        if (hud[i].x < sx0) sx0 = hud[i].x;
+                        if (hud[i].x > sx1) sx1 = hud[i].x;
+                        if (hud[i].y < sy0) sy0 = hud[i].y;
+                        if (hud[i].y > sy1) sy1 = hud[i].y;
+                    }
+                    /* Slogan du bas : même teinte, sous le bandeau. La carte
+                       réutilise un or proche, donc on ne garde que le bas. */
+                    if (hud[i].r > 0.90f && hud[i].r < 0.94f &&
+                        hud[i].g > 0.84f && hud[i].g < 0.88f &&
+                        hud[i].b > 0.60f && hud[i].b < 0.64f && hud[i].a > 0.98f &&
+                        hud[i].y > by1 + 1.0f) {
+                        nf++;
+                        if (hud[i].x < fx0) fx0 = hud[i].x;
+                        if (hud[i].x > fx1) fx1 = hud[i].x;
+                        if (hud[i].y < fy0) fy0 = hud[i].y;
+                        if (hud[i].y > fy1) fy1 = hud[i].y;
+                    }
+                }
+                if (ns < 6)
+                    fprintf(stderr, "slogans logo absents en %.0fx%.0f\n", W, H);
+                check(ns >= 6, "slogans du logo dessines");
+                check(sy0 + 0.5f >= tc.title.y + tc.title.h, "slogans sous le logo");
+                check(!chevauche(sx0, sy0, sx1 - sx0, sy1 - sy0,
+                                 tc.title.x, tc.title.y, tc.title.w, tc.title.h),
+                      "slogans hors du logo");
+                check(!chevauche(bx0, by0, bx1 - bx0, by1 - by0,
+                                 sx0, sy0, sx1 - sx0, sy1 - sy0),
+                      "bandeau titre hors des slogans du logo");
+                check(by0 + 0.5f >= sy1, "bandeau titre sous les slogans du logo");
+                if (nf < 6)
+                    fprintf(stderr, "slogan du bas absent en %.0fx%.0f\n", W, H);
+                check(nf >= 6, "slogan du bas dessine");
+                check(!chevauche(bx0, by0, bx1 - bx0, by1 - by0,
+                                 fx0, fy0, fx1 - fx0, fy1 - fy0),
+                      "bandeau titre hors du slogan du bas");
+            }
         }
     }
 

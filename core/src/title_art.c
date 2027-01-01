@@ -17,6 +17,7 @@
  * moteurs (Direct3D 11 et Metal). Animation basée sur le temps t (secondes). */
 #include "blocfugeur.h"
 
+#include <limits.h>
 #include <math.h>
 #include <string.h>
 
@@ -39,7 +40,7 @@ static void rect(Art *a, float x, float y, float w, float h, float r, float g, f
     BfArtRect *o;
     if (w <= 0.0f || h <= 0.0f || al <= 0.002f) return;
     if (a->n >= a->cap) {
-        g_title_art_perdus++;
+        if (g_title_art_perdus < INT_MAX) g_title_art_perdus++;
         return;
     }
     if (al > 1.0f) al = 1.0f;
