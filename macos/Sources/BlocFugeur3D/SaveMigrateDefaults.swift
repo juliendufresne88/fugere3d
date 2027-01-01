@@ -8,6 +8,8 @@ enum BlocFugereSaveMigrateDefaults {
     static let flagKey = "blocfugere.saveMigrateDefaults"
     static let failedPrefix = "blocfugere.saveMigrateFailed."
     static let failedListKey = "blocfugere.saveMigrateFailedKeys"
+    /// Marqueurs booléens laissés par l'essai ae43ce57. Ils ne sont plus lus.
+    static let legacyDonePrefix = "blocfugere.saveMigrateDone."
 
     static let keyMap: [(old: String, new: String)] = [
         ("blocfugeur.volume", "blocfugere.volume"),
@@ -43,7 +45,25 @@ enum BlocFugereSaveMigrateDefaults {
     }
 
     static func isInternalKey(_ key: String) -> Bool {
-        key == flagKey || key == failedListKey || key.hasPrefix(failedPrefix)
+        key == flagKey
+            || key == failedListKey
+            || key.hasPrefix(failedPrefix)
+            || key.hasPrefix(legacyDonePrefix)
+    }
+
+    static func isLegacyBoolMarker(_ value: Any) -> Bool {
+        value as? Bool != nil
+    }
+
+    /// Retire les marqueurs booléens de l'essai ae43ce57, sans toucher aux réglages.
+    static func purgeLegacyMarkers(_ standard: UserDefaults) {
+        for (key, value) in standard.dictionaryRepresentation() {
+            if key.hasPrefix(legacyDonePrefix) {
+                standard.removeObject(forKey: key)
+            } else if key.hasPrefix(failedPrefix), isLegacyBoolMarker(value) {
+                standard.removeObject(forKey: key)
+            }
+        }
     }
 
     static func failedMarker(_ key: String) -> String { failedPrefix + key }
@@ -222,6 +242,7 @@ enum BlocFugereSaveMigrateDefaults {
         read: (String) -> DomainRead,
         write: ((UserDefaults, Any, String) -> Bool)? = nil
     ) -> Bool {
+        purgeLegacyMarkers(standard)
         if standard.bool(forKey: flagKey) { return true }
 
         let baseWriter = write ?? persist
