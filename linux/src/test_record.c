@@ -247,8 +247,12 @@ int main(void) {
         check(ty0 > bf_toast_fin_y(u) - 0.5f && ty0 < bf_toast_fin_y(u) + 0.5f,
               "toast de fin a la hauteur partagee");
         check(ty0 >= by1, "toast de fin sous le bandeau du commentateur");
-        check(tx0 + 1.0f >= bf_toast_fin_x(1280.0f) && tx1 - 1.0f <= bf_toast_fin_x(1280.0f) + bf_toast_fin_w(1280.0f),
+        check(tx0 + 1.0f >= bf_toast_fin_x(1280.0f, 800.0f) &&
+              tx1 - 1.0f <= bf_toast_fin_x(1280.0f, 800.0f) + bf_toast_fin_w(1280.0f, 800.0f),
               "toast de fin dans la largeur partagee");
+        check(by1 > by0 && (by1 - by0) > BF_COM_BANDE_H * u - 0.5f &&
+              (by1 - by0) < BF_COM_BANDE_H * u + 0.5f,
+              "bandeau du commentateur a la hauteur partagee");
     }
 
     /* MILOU / TOURTE : easter egg (retour 2), joual reste eteint, une lettre = un feed. */

@@ -164,13 +164,15 @@ int bf_linux_creatif_letter(int letter, double now_ms) {
         bf_com_set_joual(&g_com, actif);
         bf_com_annonce_joual(&g_com);
         if (actif) bf_succes_unlock(&g_suc, BF_SUC_JOUAL);
-        bf_linux_hud_toast(bf_joual_annonce(actif), 3.2f);
+        /* Même file que Windows : un seul toast, celui du chantier créatif. */
         prendre_toast();
         sauver_si_besoin();
     } else if (hit == 2) {
         const char *surprise = bf_joual_surprise(&g_secret);
-        if (surprise && surprise[0])
-            bf_linux_hud_toast(surprise, 3.2f);
+        if (surprise && surprise[0]) {
+            snprintf(g_toast, sizeof(g_toast), "%s", surprise);
+            g_toast_vie = 3.2f;
+        }
     }
     return hit;
 }
@@ -279,7 +281,8 @@ int bf_linux_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, 
     if (bf_com_vie(&g_com) > 0.0f) {
         const char *texte = bf_com_texte(&g_com);
         if (texte && texte[0]) {
-            quad(out, cap, &nv, 16.0f * u, 18.0f * u, W - 32.0f * u, 28.0f * u, 0.08f, 0.07f, 0.05f, 0.72f);
+            quad(out, cap, &nv, 16.0f * u, BF_COM_BANDE_Y * u, W - 32.0f * u, BF_COM_BANDE_H * u,
+                 0.08f, 0.07f, 0.05f, 0.72f);
             text(out, cap, &nv, 24.0f * u, 22.0f * u, 1.15f, texte, 1.0f, 0.92f, 0.55f, W - 48.0f * u, 0);
         }
     }
@@ -290,10 +293,10 @@ int bf_linux_creatif_draw(const BfView *view, float W, float H, BfHudVert *out, 
             toast_y = bf_toast_fin_y(u);
         else if (view->phase == BF_PHASE_TITLE)
             toast_y = H - 16.0f * u - 22.0f * u - 8.0f * u - 22.0f * u - 10.0f * u - 26.0f * u;
-        quad(out, cap, &nv, bf_toast_fin_x(W), toast_y, bf_toast_fin_w(W), BF_TOAST_FIN_H * u,
+        quad(out, cap, &nv, bf_toast_fin_x(W, H), toast_y, bf_toast_fin_w(W, H), BF_TOAST_FIN_H * u,
              0.42f, 0.12f, 0.08f, 0.82f);
-        text(out, cap, &nv, bf_toast_fin_x(W) + 8.0f * u, toast_y + 6.0f * u, 1.1f, g_toast,
-             1.0f, 0.95f, 0.88f, bf_toast_fin_w(W) - 16.0f * u, 1);
+        text(out, cap, &nv, bf_toast_fin_x(W, H) + 8.0f * u, toast_y + 6.0f * u, 1.1f, g_toast,
+             1.0f, 0.95f, 0.88f, bf_toast_fin_w(W, H) - 16.0f * u, 1);
     }
     if (bf_joual_actif(&g_secret))
         text(out, cap, &nv, 16.0f * u, 14.0f * u, 1.0f, "JOUAL EN FEU", 1.0f, 0.45f, 0.18f, 180.0f * u, 0);
