@@ -3,6 +3,7 @@
 #define _GNU_SOURCE
 #endif
 #include "bf_save_migrate.h"
+#include "bf_fs_utf8.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -29,7 +30,7 @@
 #endif
 #endif
 
-#define BF_MIG_PATH 1200
+#define BF_MIG_PATH BF_FS_UTF8_PATH
 #define BF_MIG_OK 0
 #define BF_MIG_FAIL 1
 
@@ -41,13 +42,14 @@ int bf_save_migrate_test_fail_list;
 int bf_save_migrate_test_fail_list_end;
 /* Crochet de test : si non nul, la lecture d'une entrée interne échoue. */
 int bf_save_migrate_test_fail_entry;
+#ifdef _WIN32
+/* Crochet de test : tag de point d'analyse forcé (OneDrive / cloud). 0 = inactif. */
+unsigned long bf_save_migrate_test_force_reparse_tag;
+#endif
 
 #ifdef _WIN32
 static int utf8_to_wide(const char *in, wchar_t *out, int cap) {
-    int n;
-    if (!in || !out || cap < 2) return 0;
-    n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, in, -1, out, cap);
-    return n > 0 && n <= cap;
+    return bf_win_utf8_to_wide(in, out, cap);
 }
 
 static int wide_to_utf8(const wchar_t *in, char *out, int cap) {
@@ -99,6 +101,10 @@ static int win_query_nofollow(const char *path, DWORD *attr, DWORD *tag) {
         return -1;
     }
     FindClose(h);
+    if (bf_save_migrate_test_force_reparse_tag) {
+        fd.dwFileAttributes |= FILE_ATTRIBUTE_REPARSE_POINT;
+        fd.dwReserved0 = (DWORD)bf_save_migrate_test_force_reparse_tag;
+    }
     if (attr) *attr = fd.dwFileAttributes;
     if (tag) *tag = fd.dwReserved0;
     return 1;
@@ -480,6 +486,10 @@ int bf_save_migrate_dir(const char *old_dir, const char *new_dir) {
                 log_entry_error(src);
                 rc = BF_MIG_FAIL;
                 continue;
+            }
+            if (bf_save_migrate_test_force_reparse_tag) {
+                fd.dwFileAttributes |= FILE_ATTRIBUTE_REPARSE_POINT;
+                fd.dwReserved0 = (DWORD)bf_save_migrate_test_force_reparse_tag;
             }
             if (win_reparse_is_link(fd.dwFileAttributes, fd.dwReserved0)) {
                 if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || !path_followed_is_reg(src)) {

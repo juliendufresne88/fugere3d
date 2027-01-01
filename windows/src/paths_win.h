@@ -1,7 +1,10 @@
 #ifndef BF_WIN_PATHS_H
 #define BF_WIN_PATHS_H
 
-/* Dossier de BlocFugere3D.exe, sans slash final. */
+/* Tampon UTF-8 assez large pour un dossier d'exe accentué ou un chemin long. */
+#define BF_WIN_PATH 4096
+
+/* Dossier de BlocFugere3D.exe, sans slash final. Chemin UTF-8. */
 int bf_win_exe_dir(char *out, int cap);
 
 /* Concatène a\\b dans out. 1 = ok. */

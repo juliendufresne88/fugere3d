@@ -5,6 +5,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef _WIN32
+#include "bf_fs_utf8.h"
+#endif
+
 static unsigned rd_u16(const unsigned char *p) {
     return (unsigned)p[0] | ((unsigned)p[1] << 8);
 }
@@ -37,7 +41,11 @@ int bf_wav_load(const char *path, BfWavPcm *out) {
     if (!out) return 0;
     memset(out, 0, sizeof(*out));
     if (!path || !path[0]) return 0;
+#ifdef _WIN32
+    f = bf_fopen_utf8(path, "rb");
+#else
     f = fopen(path, "rb");
+#endif
     if (!f) return 0;
     if (fread(hdr, 1, 12, f) != 12 || memcmp(hdr, "RIFF", 4) != 0 || memcmp(hdr + 8, "WAVE", 4) != 0) {
         fclose(f);

@@ -23,6 +23,9 @@ extern void (*bf_save_migrate_test_before_rename)(const char *tmp_path, const ch
 extern int bf_save_migrate_test_fail_list;
 extern int bf_save_migrate_test_fail_list_end;
 extern int bf_save_migrate_test_fail_entry;
+#ifdef _WIN32
+extern unsigned long bf_save_migrate_test_force_reparse_tag;
+#endif
 
 static int fails;
 
@@ -216,7 +219,7 @@ static int posix_symlink(const char *target, const char *link) {
 #endif
 
 static unsigned long checksum_file(const char *path) {
-    FILE *f = fopen(path, "rb");
+    FILE *f = bf_fopen_utf8(path, "rb");
     unsigned long h = 5381;
     int c;
     if (!f) return 0;
@@ -658,6 +661,29 @@ int main(void) {
     }
 
 #ifdef _WIN32
+    /* Tag OneDrive / cloud : lu comme un fichier ordinaire, pas comme un lien. */
+    {
+        char cloud_old[400], cloud_new[400], cloud_src[440], cloud_dst[440], cloud_flag[440];
+        int mig_rc;
+        snprintf(cloud_old, sizeof(cloud_old), "%s/cloud-ancien", root);
+        snprintf(cloud_new, sizeof(cloud_new), "%s/cloud-nouveau", root);
+        expect(make_dir(cloud_old), "dossier tag cloud");
+        snprintf(cloud_src, sizeof(cloud_src), "%s/scores.txt", cloud_old);
+        snprintf(cloud_dst, sizeof(cloud_dst), "%s/scores.txt", cloud_new);
+        write_text(cloud_src, "onedrive\n");
+        /* IO_REPARSE_TAG_CLOUD : ni SYMLINK ni MOUNT_POINT. */
+        bf_save_migrate_test_force_reparse_tag = 0x9000001Aul;
+        mig_rc = bf_save_migrate_dir(cloud_old, cloud_new);
+        bf_save_migrate_test_force_reparse_tag = 0;
+        expect(mig_rc == 0, "tag cloud : migration réussie");
+        snprintf(cloud_flag, sizeof(cloud_flag), "%s/blocfugere-migre", cloud_new);
+        if (mig_rc == 0) write_text(cloud_flag, "");
+        expect(mig_rc == 0 && path_present_nofollow(cloud_flag), "tag cloud : drapeau posé");
+        expect(read_text(cloud_dst, buf, (int)sizeof(buf)) && strcmp(buf, "onedrive\n") == 0,
+               "tag cloud : contenu lu normalement");
+        expect(file_exists(cloud_src), "tag cloud : source conservée");
+    }
+
     /* UTF-8 invalide : la conversion échoue, la migration échoue, pas de drapeau. */
     {
         char bad_old[400], bad_new[400], bad_flag[440];
