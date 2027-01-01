@@ -4,6 +4,7 @@
 #include "paths_win.h"
 #include "audio_dev_win.h"
 #include "speech_qc_win.h"
+#include "bf_fs_utf8.h"
 
 #define WIN32_LEAN_AND_MEAN
 #define COBJMACROS
@@ -57,14 +58,14 @@ static int utf8_to_wide(const char *in, wchar_t *out, int cap) {
 static int load_mf_voice(const char *path, float **out, int *frames) {
     IMFSourceReader *reader = NULL;
     IMFMediaType *partial = NULL, *actual = NULL;
-    wchar_t wpath[MAX_PATH];
+    wchar_t wpath[BF_WIN_PATH];
     HRESULT hr;
     UINT32 nch = 0, sr = 0;
     float *acc = NULL;
     int acc_n = 0, acc_cap = 0, i, n, out_n;
     float *dst;
     double step, pos;
-    if (!g_mf_ok || !utf8_to_wide(path, wpath, MAX_PATH)) return 0;
+    if (!g_mf_ok || !bf_win_utf8_to_wide(path, wpath, BF_WIN_PATH)) return 0;
     hr = g_mf_reader(wpath, NULL, &reader);
     if (FAILED(hr) || !reader) return 0;
     if (FAILED(MFCreateMediaType(&partial))) goto fail;
@@ -168,7 +169,7 @@ fail:
 }
 
 static int clip_path(int who, int kind, int index, char *out, int cap) {
-    char dir[MAX_PATH], voices[MAX_PATH], name[80];
+    char dir[BF_WIN_PATH], voices[BF_WIN_PATH], name[80];
     static const char *exts[] = {"mp3", "wav", "m4a", "flac"};
     int i;
     if (who < 1 || who > 6 || kind < 1 || kind > 3) return 0;
@@ -299,7 +300,7 @@ int bf_win_voice_start(void) {
 
 void bf_win_voice_pump(BfGame *game) {
     BfView v;
-    char path[MAX_PATH];
+    char path[BF_WIN_PATH];
     float gain;
     int started = 0;
     if (!game) return;

@@ -7,25 +7,90 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <wchar.h>
-#include <io.h>
-#include <direct.h>
-#include <sys/stat.h>
 #else
-#include <sys/stat.h>
-#include <unistd.h>
+#include <stdio.h>
 #endif
 
 #ifdef _WIN32
-static int utf8_to_wide(const char *in, wchar_t *out, int cap) {
+#define BF_WIDE_CAP 4096
+
+static int wine_host(void) {
+    static int cached = -1;
+    HMODULE ntdll;
+    if (cached >= 0) return cached;
+    ntdll = GetModuleHandleW(L"ntdll.dll");
+    cached = (ntdll && GetProcAddress(ntdll, "wine_get_version")) ? 1 : 0;
+    return cached;
+}
+
+static void slash_to_backslash(wchar_t *path) {
+    wchar_t *p;
+    if (!path) return;
+    for (p = path; *p; p++) {
+        if (*p == L'/') *p = L'\\';
+    }
+}
+
+static int is_absolute_wide(const wchar_t *path) {
+    if (!path || !path[0]) return 0;
+    if (path[0] == L'\\' && path[1] == L'\\') return 1;
+    if (((path[0] >= L'A' && path[0] <= L'Z') || (path[0] >= L'a' && path[0] <= L'z'))
+        && path[1] == L':')
+        return 1;
+    return 0;
+}
+
+static int already_prefixed(const wchar_t *path) {
+    return path && path[0] == L'\\' && path[1] == L'\\'
+        && (path[2] == L'?' || path[2] == L'.') && path[3] == L'\\';
+}
+
+/* Copie src vers out en ajoutant \\?\ ou \\?\UNC\ si le chemin est long. */
+static int copy_with_long_prefix(const wchar_t *src, wchar_t *out, int cap) {
+    size_t len;
+    if (!src || !out || cap < 2) return 0;
+    len = wcslen(src);
+    if (wine_host() || already_prefixed(src) || len < (size_t)(MAX_PATH - 1)) {
+        if ((int)len + 1 > cap) return 0;
+        memcpy(out, src, (len + 1) * sizeof(wchar_t));
+        return 1;
+    }
+    if (src[0] == L'\\' && src[1] == L'\\') {
+        /* \\serveur\partage -> \\?\UNC\serveur\partage */
+        if ((int)len + 6 + 1 > cap) return 0;
+        memcpy(out, L"\\\\?\\UNC", 7 * sizeof(wchar_t));
+        memcpy(out + 7, src + 1, len * sizeof(wchar_t));
+        return 1;
+    }
+    if ((int)len + 4 + 1 > cap) return 0;
+    memcpy(out, L"\\\\?\\", 4 * sizeof(wchar_t));
+    memcpy(out + 4, src, (len + 1) * sizeof(wchar_t));
+    return 1;
+}
+
+int bf_win_utf8_to_wide(const char *utf8, wchar_t *out, int cap) {
+    wchar_t tmp[BF_WIDE_CAP];
+    wchar_t full[BF_WIDE_CAP];
+    const wchar_t *src;
     int n;
-    if (!in || !out || cap < 2) return 0;
-    n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, in, -1, out, cap);
-    return n > 0 && n <= cap;
+    DWORD m;
+    if (!utf8 || !out || cap < 2) return 0;
+    n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8, -1, tmp, BF_WIDE_CAP);
+    if (n <= 0) return 0;
+    slash_to_backslash(tmp);
+    src = tmp;
+    if (!wine_host() && wcslen(tmp) >= (size_t)(MAX_PATH - 1) && !is_absolute_wide(tmp)
+        && !already_prefixed(tmp)) {
+        m = GetFullPathNameW(tmp, (DWORD)BF_WIDE_CAP, full, NULL);
+        if (m == 0 || m >= (DWORD)BF_WIDE_CAP) return 0;
+        src = full;
+    }
+    return copy_with_long_prefix(src, out, cap);
 }
 
 static int mode_to_wide(const char *mode, wchar_t *out, int cap) {
     int i;
-    if (!mode || !out || cap < 2) return 0;
+    if (!mode || !mode[0] || !out || cap < 2) return 0;
     for (i = 0; mode[i] && i < cap - 1; i++)
         out[i] = (wchar_t)(unsigned char)mode[i];
     if (mode[i]) return 0;
@@ -36,8 +101,9 @@ static int mode_to_wide(const char *mode, wchar_t *out, int cap) {
 
 FILE *bf_fopen_utf8(const char *path, const char *mode) {
 #ifdef _WIN32
-    wchar_t wpath[1200], wmode[16];
-    if (!utf8_to_wide(path, wpath, 1200) || !mode_to_wide(mode, wmode, 16)) return NULL;
+    wchar_t wpath[BF_WIDE_CAP], wmode[16];
+    if (!bf_win_utf8_to_wide(path, wpath, BF_WIDE_CAP) || !mode_to_wide(mode, wmode, 16))
+        return NULL;
     return _wfopen(wpath, wmode);
 #else
     if (!path || !mode) return NULL;
@@ -47,58 +113,13 @@ FILE *bf_fopen_utf8(const char *path, const char *mode) {
 
 int bf_rename_utf8(const char *from, const char *to) {
 #ifdef _WIN32
-    wchar_t wfrom[1200], wto[1200];
-    if (!utf8_to_wide(from, wfrom, 1200) || !utf8_to_wide(to, wto, 1200)) return -1;
+    wchar_t wfrom[BF_WIDE_CAP], wto[BF_WIDE_CAP];
+    if (!bf_win_utf8_to_wide(from, wfrom, BF_WIDE_CAP) || !bf_win_utf8_to_wide(to, wto, BF_WIDE_CAP))
+        return -1;
     /* Les sauvegardes remplacent le fichier précédent, comme rename POSIX. */
     return MoveFileExW(wfrom, wto, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) ? 0 : -1;
 #else
     if (!from || !to) return -1;
     return rename(from, to);
-#endif
-}
-
-int bf_remove_utf8(const char *path) {
-#ifdef _WIN32
-    wchar_t wpath[1200];
-    if (!utf8_to_wide(path, wpath, 1200)) return -1;
-    return _wremove(wpath);
-#else
-    if (!path) return -1;
-    return remove(path);
-#endif
-}
-
-int bf_mkdir_utf8(const char *path) {
-#ifdef _WIN32
-    wchar_t wpath[1200];
-    if (!utf8_to_wide(path, wpath, 1200)) return -1;
-    return _wmkdir(wpath);
-#else
-    if (!path) return -1;
-    return mkdir(path, 0755);
-#endif
-}
-
-int bf_stat_utf8(const char *path) {
-#ifdef _WIN32
-    wchar_t wpath[1200];
-    struct _stat st;
-    if (!utf8_to_wide(path, wpath, 1200)) return -1;
-    return _wstat(wpath, &st);
-#else
-    struct stat st;
-    if (!path) return -1;
-    return stat(path, &st);
-#endif
-}
-
-int bf_access_utf8(const char *path) {
-#ifdef _WIN32
-    wchar_t wpath[1200];
-    if (!utf8_to_wide(path, wpath, 1200)) return -1;
-    return _waccess(wpath, 0);
-#else
-    if (!path) return -1;
-    return access(path, F_OK);
 #endif
 }

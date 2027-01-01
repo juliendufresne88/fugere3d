@@ -27,15 +27,16 @@ SRCS = src/game.c src/font.c src/mesh.c src/math3d.c src/music.c src/characters.
 HDRS = include/blocfugeur.h include/portraits_api.h include/gilligan.h include/bf_save_migrate.h include/bf_fs_utf8.h
 HDRS_CREATIF = include/bf_commentateur.h include/bf_succes.h include/bf_creatif.h
 
-.PHONY: test test-gilligan test-creatif test-chantier test-spawn-rotate test-save-migrate test-shared shared clean
+.PHONY: test test-gilligan test-creatif test-chantier test-spawn-rotate test-save-migrate test-fs-utf8 test-shared shared clean
 
-test: build/test_core build/test_gilligan build/test_creatif build/test_chantier build/test_spawn_rotate build/test_save_migrate test-shared
+test: build/test_core build/test_gilligan build/test_creatif build/test_chantier build/test_spawn_rotate build/test_save_migrate build/test_fs_utf8 test-shared
 	./build/test_core
 	./build/test_gilligan
 	./build/test_creatif
 	./build/test_chantier
 	./build/test_spawn_rotate
 	./build/test_save_migrate
+	./build/test_fs_utf8
 
 test-gilligan: build/test_gilligan
 	./build/test_gilligan
@@ -88,6 +89,13 @@ test-save-migrate: build/test_save_migrate
 build/test_save_migrate: tests/test_save_migrate.c $(SRCS) $(HDRS) $(HDRS_CREATIF) include/chantier.h
 	mkdir -p build
 	$(CC) $(CFLAGS) -o $@ tests/test_save_migrate.c $(SRCS) $(LDFLAGS)
+
+test-fs-utf8: build/test_fs_utf8
+	./build/test_fs_utf8
+
+build/test_fs_utf8: tests/test_fs_utf8.c $(SRCS) $(HDRS) $(HDRS_CREATIF) include/chantier.h
+	mkdir -p build
+	$(CC) $(CFLAGS) -o $@ tests/test_fs_utf8.c $(SRCS) $(LDFLAGS)
 
 build/test_shared: tests/test_shared.c $(SHARED_LIB) $(HDRS)
 	mkdir -p build

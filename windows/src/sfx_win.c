@@ -3,9 +3,7 @@
    continue (musique puce, tocs de menu, stingers). */
 #include "sfx_win.h"
 #include "wav_pcm.h"
-
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
+#include "paths_win.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -56,42 +54,17 @@ static const char *kIds[BF_SFX_MAX] = {
     "blocs/verrouillage_bloc",
     NULL};
 
-static int file_exists(const char *path) {
-    FILE *f = fopen(path, "rb");
-    if (!f) return 0;
-    fclose(f);
-    return 1;
-}
-
-static void exe_dir(char *out, int cap) {
-    DWORD n;
-    int i;
-    if (!out || cap < 4) return;
-    n = GetModuleFileNameA(NULL, out, (DWORD)cap);
-    if (n == 0 || n >= (DWORD)cap) {
-        snprintf(out, (size_t)cap, ".");
-        return;
-    }
-    for (i = (int)n - 1; i >= 0; i--) {
-        if (out[i] == '\\' || out[i] == '/') {
-            out[i] = 0;
-            return;
-        }
-    }
-    snprintf(out, (size_t)cap, ".");
-}
-
 static int try_load(SfxClip *clip, const char *path) {
-    if (!file_exists(path)) return 0;
+    if (!bf_win_file_exists(path)) return 0;
     return bf_wav_load(path, &clip->wav);
 }
 
 static int load_clip(SfxClip *clip, const char *id) {
-    char dir[MAX_PATH];
-    char path[MAX_PATH * 2];
+    char dir[BF_WIN_PATH];
+    char path[BF_WIN_PATH + 64];
     const char *roots[6];
-    int i;
-    exe_dir(dir, (int)sizeof(dir));
+    int i, n;
+    bf_win_exe_dir(dir, (int)sizeof(dir));
     roots[0] = dir;
     roots[1] = ".";
     roots[2] = "..";
@@ -100,13 +73,13 @@ static int load_clip(SfxClip *clip, const char *id) {
     roots[5] = NULL;
     snprintf(clip->id, sizeof(clip->id), "%s", id);
     for (i = 0; roots[i]; i++) {
-        snprintf(path, sizeof(path), "%s/assets/audio/sfx/%s.wav", roots[i], id);
-        if (try_load(clip, path)) return 1;
-        snprintf(path, sizeof(path), "%s/sfx/%s.wav", roots[i], id);
-        if (try_load(clip, path)) return 1;
+        n = snprintf(path, sizeof(path), "%s/assets/audio/sfx/%s.wav", roots[i], id);
+        if (n > 0 && n < (int)sizeof(path) && try_load(clip, path)) return 1;
+        n = snprintf(path, sizeof(path), "%s/sfx/%s.wav", roots[i], id);
+        if (n > 0 && n < (int)sizeof(path) && try_load(clip, path)) return 1;
     }
-    snprintf(path, sizeof(path), "assets/audio/sfx/%s.wav", id);
-    if (try_load(clip, path)) return 1;
+    n = snprintf(path, sizeof(path), "assets/audio/sfx/%s.wav", id);
+    if (n > 0 && n < (int)sizeof(path) && try_load(clip, path)) return 1;
     return 0;
 }
 

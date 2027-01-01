@@ -2,6 +2,7 @@
    Boucle : fenêtre, souris, clavier, tick du cœur, rendu D3D11. */
 #include "blocfugeur.h"
 #include "bf_save_migrate.h"
+#include "bf_fs_utf8.h"
 #include "platform.h"
 #include "audio_win.h"
 #include "pad_win.h"
@@ -101,7 +102,7 @@ static void save_dir(char *out, int cap) {
     }
     n = snprintf(flag, sizeof(flag), "%s\\blocfugere-migre", out);
     if (n > 0 && n < (int)sizeof(flag)
-        && MultiByteToWideChar(CP_UTF8, 0, flag, -1, wflag, BF_SAVE_PATH) > 0
+        && bf_win_utf8_to_wide(flag, wflag, BF_SAVE_PATH)
         && GetFileAttributesW(wflag) != INVALID_FILE_ATTRIBUTES) {
         /* Déjà migré : on ne relance pas la copie. */
     } else {
@@ -117,16 +118,16 @@ static void save_dir(char *out, int cap) {
             if (migrate_old_dir(local, "Bloc-Fugeur3D", out) != 0) mig = 1;
         }
         if (mig == 0 && n > 0 && n < (int)sizeof(flag)
-            && MultiByteToWideChar(CP_UTF8, 0, out, -1, wout, BF_SAVE_PATH) > 0) {
+            && bf_win_utf8_to_wide(out, wout, BF_SAVE_PATH)) {
             HANDLE h;
             CreateDirectoryW(wout, NULL);
-            if (MultiByteToWideChar(CP_UTF8, 0, flag, -1, wflag, BF_SAVE_PATH) > 0) {
+            if (bf_win_utf8_to_wide(flag, wflag, BF_SAVE_PATH)) {
                 h = CreateFileW(wflag, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
                 if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
             }
         }
     }
-    if (MultiByteToWideChar(CP_UTF8, 0, out, -1, wout, BF_SAVE_PATH) > 0)
+    if (bf_win_utf8_to_wide(out, wout, BF_SAVE_PATH))
         CreateDirectoryW(wout, NULL);
 }
 
