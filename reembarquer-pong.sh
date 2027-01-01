@@ -24,8 +24,24 @@ mkdir -p "$DIR/.precedents"
 if [ -e "$DST" ]; then mv "$DST" "$DIR/.precedents/Pong 3D-$(date +%Y%m%d-%H%M%S).app"; fi
 cp -R "$SRC" "$DST"
 P="$DST/Contents/Info.plist"
+# Identifiant embarqué : ca.krackhead.pong3d.embedded (PlistBuddy sur Mac, python3 ailleurs).
 if command -v /usr/libexec/PlistBuddy >/dev/null 2>&1; then
     /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier ca.krackhead.pong3d.embedded" -c "Set :CFBundleName Pong 3D" -c "Set :CFBundleDisplayName Pong 3D" "$P"
+elif command -v python3 >/dev/null 2>&1; then
+    python3 - "$P" <<'PY'
+import plistlib, sys
+path = sys.argv[1]
+with open(path, "rb") as fh:
+    data = plistlib.load(fh)
+data["CFBundleIdentifier"] = "ca.krackhead.pong3d.embedded"
+data["CFBundleName"] = "Pong 3D"
+data["CFBundleDisplayName"] = "Pong 3D"
+with open(path, "wb") as fh:
+    plistlib.dump(data, fh)
+PY
+else
+    echo "impossible de réécrire Info.plist : PlistBuddy et python3 absents" >&2
+    exit 1
 fi
 if command -v codesign >/dev/null 2>&1; then
     codesign --force --sign - "$DST" 2>&1 | tail -1

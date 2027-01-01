@@ -20,6 +20,7 @@ jobs:
           python3 macos/verifier-assets.py
           python3 tests-assets/test_integrite.py
           bash tests-assets/test_build_guards.sh
+          bash tests-reembarquer/test_bundle_id.sh
           gcc -std=c11 -Wall -Wextra -Werror -O1 -Iwindows/src -o /tmp/test_wav_pcm tests-assets/test_wav_pcm.c windows/src/wav_pcm.c
           /tmp/test_wav_pcm
 
