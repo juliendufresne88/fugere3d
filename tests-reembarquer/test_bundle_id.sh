@@ -328,6 +328,228 @@ else
     fail=$((fail + 1))
 fi
 
+# PATH restreint : python3 et realpath réellement absents, pas seulement en échec.
+PATH_RESTREINT="$TMP/path-restreint"
+mkdir -p "$PATH_RESTREINT"
+for outil in bash dirname uname stat mkdir cp mv chmod cat grep readlink ln rm; do
+    if command -v "$outil" >/dev/null 2>&1; then
+        ln -s "$(command -v "$outil")" "$PATH_RESTREINT/$outil"
+    fi
+done
+
+refuser_racine_build() {
+    local label="$1"
+    local dir="$2"
+    local out rc
+    set +e
+    out=$(
+        cd "$ROOT"
+        PATH="$PATH_RESTREINT" PONG_EMB_DIR="$dir" ./build-complet.sh 2>&1
+    )
+    rc=$?
+    set -e
+    if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -q 'racine du système de fichiers' && ! printf '%s' "$out" | grep -q 'tests du cœur' && racine_intact; then
+        echo "  OK     $label"
+        ok=$((ok + 1))
+    else
+        echo "  ÉCHEC  $label (code $rc)"
+        printf '%s\n' "$out"
+        fail=$((fail + 1))
+    fi
+}
+
+refuser_racine_build "repli cd -P seul : // reconnu comme /" "//"
+refuser_racine_build "repli cd -P seul : /// reconnu comme /" "///"
+
+MANQUANT="$TMP/dossier-pas-encore-cree"
+set +e
+out_manquant=$(
+    cd "$ROOT"
+    PATH="$PATH_RESTREINT" PONG_WIP_SRC="$SRC" PONG_EMB_DIR="$MANQUANT" ./reembarquer-pong.sh --dry-run 2>&1
+)
+rc_manquant=$?
+set -e
+if [ "$rc_manquant" -eq 0 ] && ! printf '%s' "$out_manquant" | grep -q 'PONG_EMB_DIR refuse'; then
+    echo "  OK     sans python3 : dossier inexistant valide accepté"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  sans python3 : dossier inexistant valide accepté (code $rc_manquant)"
+    printf '%s\n' "$out_manquant"
+    fail=$((fail + 1))
+fi
+
+set +e
+out_sous=$(
+    cd "$ROOT"
+    PATH="$PATH_RESTREINT" PONG_WIP_SRC="$SRC" PONG_EMB_DIR="$SRC/pas-encore" ./build-complet.sh 2>&1
+)
+rc_sous=$?
+set -e
+if [ "$rc_sous" -ne 0 ] && printf '%s' "$out_sous" | grep -q 'PONG_EMB_DIR refuse' && ! printf '%s' "$out_sous" | grep -q 'tests du cœur'; then
+    echo "  OK     sans python3 : dossier inexistant sous la source refusé"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  sans python3 : dossier inexistant sous la source refusé (code $rc_sous)"
+    printf '%s\n' "$out_sous"
+    fail=$((fail + 1))
+fi
+
+refuser_racine_build "sans python3 : /chemin-inexistant/.. résolu en /" "/chemin-inexistant-reembarquer/.."
+
+TIRET_TMP=$(mktemp -d "$TMP/tiret.XXXXXX")
+mkdir -- "$TIRET_TMP/-embarque"
+set +e
+out_tiret=$(
+    cd "$ROOT"
+    PATH="$PATH_RESTREINT" PONG_WIP_SRC="$SRC" PONG_EMB_DIR="$TIRET_TMP/-embarque" ./reembarquer-pong.sh --dry-run 2>&1
+)
+rc_tiret=$?
+set -e
+if [ "$rc_tiret" -eq 0 ] && ! printf '%s' "$out_tiret" | grep -q 'refuse'; then
+    echo "  OK     chemin dont un élément commence par - accepté grâce à --"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  chemin dont un élément commence par - accepté grâce à -- (code $rc_tiret)"
+    printf '%s\n' "$out_tiret"
+    fail=$((fail + 1))
+fi
+
+# Lien suivi de .. : le lien est résolu avant la remontée.
+LIEN_VERS_RACINE="$TMP/lien-vers-slash"
+ln -s / "$LIEN_VERS_RACINE"
+set +e
+out_lien_racine=$(
+    cd "$ROOT"
+    PATH="$PATH_RESTREINT" PONG_WIP_SRC="$SRC" PONG_EMB_DIR="$LIEN_VERS_RACINE/.." ./reembarquer-pong.sh --dry-run 2>&1
+)
+rc_lien_racine=$?
+set -e
+if [ "$rc_lien_racine" -ne 0 ] && printf '%s' "$out_lien_racine" | grep -q 'racine du système de fichiers' && racine_intact; then
+    echo "  OK     lien vers / suivi de .. : refusé"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  lien vers / suivi de .. : refusé (code $rc_lien_racine)"
+    printf '%s\n' "$out_lien_racine"
+    fail=$((fail + 1))
+fi
+
+PARENT_LIEN="$TMP/parent-lien"
+mkdir -p "$PARENT_LIEN/sous"
+ln -s "$PARENT_LIEN" "$PARENT_LIEN/sous/lien-parent"
+set +e
+out_lien_parent=$(
+    cd "$ROOT"
+    PATH="$PATH_RESTREINT" PONG_WIP_SRC="$SRC" PONG_EMB_DIR="$PARENT_LIEN/sous/lien-parent/.." ./reembarquer-pong.sh --dry-run 2>&1
+)
+rc_lien_parent=$?
+set -e
+# lien-parent -> PARENT_LIEN, puis .. remonte à TMP, qui contient la source.
+if [ "$rc_lien_parent" -ne 0 ] && printf '%s' "$out_lien_parent" | grep -q 'PONG_EMB_DIR refuse'; then
+    echo "  OK     lien vers un parent suivi de .. : refusé car il vise un parent de la source"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  lien vers un parent suivi de .. : refusé car il vise un parent de la source (code $rc_lien_parent)"
+    printf '%s\n' "$out_lien_parent"
+    fail=$((fail + 1))
+fi
+
+AUTRE_PARENT=$(mktemp -d /var/tmp/reembarquer-lien.XXXXXX)
+mkdir -p "$AUTRE_PARENT/sous"
+ln -s "$AUTRE_PARENT" "$AUTRE_PARENT/sous/lien-ailleurs"
+set +e
+out_lien_ailleurs=$(
+    cd "$ROOT"
+    PATH="$PATH_RESTREINT" PONG_WIP_SRC="$SRC" PONG_EMB_DIR="$AUTRE_PARENT/sous/lien-ailleurs/.." ./reembarquer-pong.sh --dry-run 2>&1
+)
+rc_lien_ailleurs=$?
+set -e
+rm -rf -- "$AUTRE_PARENT"
+if [ "$rc_lien_ailleurs" -eq 0 ] && ! printf '%s' "$out_lien_ailleurs" | grep -q 'refuse'; then
+    echo "  OK     lien vers un parent suivi de .. : résolu avant la remontée"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  lien vers un parent suivi de .. : résolu avant la remontée (code $rc_lien_ailleurs)"
+    printf '%s\n' "$out_lien_ailleurs"
+    fail=$((fail + 1))
+fi
+
+# Boucle de liens : la limite globale doit faire échouer la résolution.
+BOUCLE_A="$TMP/boucle-a"
+BOUCLE_B="$TMP/boucle-b"
+ln -s "$BOUCLE_B" "$BOUCLE_A"
+ln -s "$BOUCLE_A" "$BOUCLE_B"
+set +e
+out_boucle=$(
+    cd "$ROOT"
+    PATH="$PATH_RESTREINT" PONG_WIP_SRC="$SRC" PONG_EMB_DIR="$BOUCLE_A" ./reembarquer-pong.sh --dry-run 2>&1
+)
+rc_boucle=$?
+set -e
+if [ "$rc_boucle" -ne 0 ] && printf '%s' "$out_boucle" | grep -q 'impossible de résoudre'; then
+    echo "  OK     boucle de liens : résolution refusée"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  boucle de liens : résolution refusée (code $rc_boucle)"
+    printf '%s\n' "$out_boucle"
+    fail=$((fail + 1))
+fi
+
+# Source irrésoluble : build-complet refuse au lieu de sauter le contrôle.
+set +e
+out_src_boucle=$(
+    cd "$ROOT"
+    PATH="$PATH_RESTREINT" PONG_WIP_SRC="$BOUCLE_A" PONG_EMB_DIR="$TMP/embarque-src-boucle" ./build-complet.sh 2>&1
+)
+rc_src_boucle=$?
+set -e
+if [ "$rc_src_boucle" -ne 0 ] && printf '%s' "$out_src_boucle" | grep -q 'impossible de résoudre la source' && ! printf '%s' "$out_src_boucle" | grep -q 'tests du cœur'; then
+    echo "  OK     build-complet refuse une source irrésoluble"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  build-complet refuse une source irrésoluble (code $rc_src_boucle)"
+    printf '%s\n' "$out_src_boucle"
+    fail=$((fail + 1))
+fi
+
+# Lien, même cassé, sur Pong 3D.app ou .precedents : refus avant écriture.
+EMB_LIEN="$TMP/embarque-lien-casse"
+mkdir -p "$EMB_LIEN"
+ln -s "$TMP/cible-absente" "$EMB_LIEN/Pong 3D.app"
+set +e
+out_lien_casse=$(
+    cd "$ROOT"
+    PONG_WIP_SRC="$SRC" PONG_EMB_DIR="$EMB_LIEN" ./reembarquer-pong.sh 2>&1
+)
+rc_lien_casse=$?
+set -e
+if [ "$rc_lien_casse" -ne 0 ] && printf '%s' "$out_lien_casse" | grep -q 'lien symbolique' && [ ! -e "$TMP/cible-absente" ]; then
+    echo "  OK     lien cassé Pong 3D.app : refus avant cp -R"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  lien cassé Pong 3D.app : refus avant cp -R (code $rc_lien_casse)"
+    printf '%s\n' "$out_lien_casse"
+    fail=$((fail + 1))
+fi
+
+EMB_PREC="$TMP/embarque-precedents-lien"
+mkdir -p "$EMB_PREC"
+ln -s "$TMP/precedents-ailleurs" "$EMB_PREC/.precedents"
+set +e
+out_prec=$(
+    cd "$ROOT"
+    PONG_WIP_SRC="$SRC" PONG_EMB_DIR="$EMB_PREC" ./reembarquer-pong.sh 2>&1
+)
+rc_prec=$?
+set -e
+if [ "$rc_prec" -ne 0 ] && printf '%s' "$out_prec" | grep -q 'lien symbolique' && [ ! -e "$TMP/precedents-ailleurs" ]; then
+    echo "  OK     lien cassé .precedents : refus avant écriture"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  lien cassé .precedents : refus avant écriture (code $rc_prec)"
+    printf '%s\n' "$out_prec"
+    fail=$((fail + 1))
+fi
+
 # Copie présente avec plist illisible : build-complet refuse.
 EMB_ILLISIBLE="$TMP/embarque-plist-illisible"
 ecrire_app_factice "$EMB_ILLISIBLE/Pong 3D.app" "$ATTENDU"
