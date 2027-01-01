@@ -545,7 +545,8 @@ void bf_linux_renderer_frame(BfLinuxRenderer *r, BfGame *g, const BfView *view, 
         return;
     }
     bf_linux_draw_begin(r, 0.04f + rgb[0] * 0.05f, 0.045f + rgb[1] * 0.05f, 0.07f + rgb[2] * 0.06f);
-    if (r->fx && (view->phase == BF_PHASE_TITLE || view->phase == BF_PHASE_INTRO))
+    /* Le Mac ne dessine pas le globe de l'île sur l'écran titre. On le garde en intro. */
+    if (r->fx && view->phase == BF_PHASE_INTRO)
         bf_fx_draw_globe(r->fx, r, view->time_sec, r->width, r->height);
     bf_glUseProgram(r->prog3);
     bf_glBindVertexArray(r->vao3);

@@ -148,8 +148,21 @@ static void button(const BfView *v, const BfRect *r, int id, const char *label,
         fill_g = fill_g * 0.7f + g_look.frame[1] * 0.3f;
         fill_b = fill_b * 0.7f + g_look.frame[2] * 0.3f;
     }
+    /* Niveau choisi : même fond mélangé que Mac Hud.swift:220 et :230, plus le halo. */
+    if (selected && id >= BF_HIT_LEVEL0 && id < BF_HIT_LEVEL0 + 10) {
+        float glow = bf_ui_glow(v ? v->time_sec : 0.0f);
+        float e = 2.0f + 2.0f * glow;
+        quad(r->x - e, r->y - e, r->w + 2.0f * e, r->h + 2.0f * e, 1.0f, 0.86f, 0.18f, 0.18f + 0.16f * glow);
+    }
     quad(r->x, r->y, r->w, r->h, fill_r, fill_g, fill_b, 0.96f);
     frame_rect(r->x, r->y, r->w, r->h, thick, 0, 0, 0, 1);
+    if (selected && id >= BF_HIT_LEVEL0 && id < BF_HIT_LEVEL0 + 10) {
+        float k = 3.0f;
+        quad(r->x - 1.0f, r->y - 1.0f, r->w + 2.0f, k, 1.0f, 0.90f, 0.25f, 0.85f);
+        quad(r->x - 1.0f, r->y + r->h - k + 1.0f, r->w + 2.0f, k, 1.0f, 0.90f, 0.25f, 0.85f);
+        quad(r->x - 1.0f, r->y - 1.0f, k, r->h + 2.0f, 1.0f, 0.90f, 0.25f, 0.85f);
+        quad(r->x + r->w - k + 1.0f, r->y - 1.0f, k, r->h + 2.0f, 1.0f, 0.90f, 0.25f, 0.85f);
+    }
     sc = bf_pixel_scale(19.0f, 1.0f);
     ty = r->y + r->h * 0.5f - 6.5f * sc;
     bf_pixel_draw(label, r->x + thick + 4.0f, ty, sc, r->w - (thick + 4.0f) * 2.0f, 1,
@@ -199,8 +212,18 @@ static void hud_title(const BfGame *g, const BfView *v, float W, float H) {
     quad(tc.card.x, tc.card.y, tc.card.w, tc.card.h, panel[0], panel[1], panel[2], 0.90f);
     frame_rect(tc.card.x, tc.card.y, tc.card.w, tc.card.h, BF_BRICK_THICK_U * u, 0.72f, 0.52f, 0.38f, 1.0f);
 
-    draw_text(tc.card.x + 16.0f * u, tc.hint_y, 1.2f, bf_ui(BF_UI_MODE_HINT),
-              text[0], text[1], text[2], tc.card.w - 32.0f * u, 1);
+    {
+        /* Mac Hud.swift:805-818 : 17 pt, centré entre le cadre intérieur et STYLE.
+           La chaîne cœur est « Gauche… » ; le G 5×7 reste celui de PixelFont.swift. */
+        float hint_s = bf_pixel_scale(17.0f, u);
+        float band_top = tc.card.y + BF_BRICK_THICK_U * u;
+        float band_bot = tc.drop.y;
+        float hint_y = (band_top + band_bot) * 0.5f - 6.5f * hint_s;
+        if (hint_y + 3.0f * hint_s < band_top) hint_y = band_top - 3.0f * hint_s;
+        if (hint_y + 10.0f * hint_s > band_bot) hint_y = band_bot - 10.0f * hint_s;
+        bf_pixel_draw(bf_ui(BF_UI_MODE_HINT), tc.card.x + 16.0f * u, hint_y, hint_s,
+                      tc.card.w - 32.0f * u, 1, text[0], text[1], text[2], look_emit, NULL);
+    }
 
     bf_title_style_label(g, v, buf, (int)sizeof(buf));
     button(v, &tc.drop, BF_HIT_STYLE_MENU, buf, accent, text, v->style_dd_open);

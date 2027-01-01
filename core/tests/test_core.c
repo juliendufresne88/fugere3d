@@ -1654,6 +1654,8 @@ static void test_hud_look(void) {
     char buf[96];
     int n;
     CHECK(strcmp(bf_ui_start_level_label(), "NIVEAU DE DÉPART") == 0);
+    CHECK(strcmp(bf_ui(BF_UI_MODE_HINT), "Gauche et droite : niveau de départ") == 0);
+    CHECK(bf_ui(BF_UI_MODE_HINT)[0] == 'G');
     CHECK(bf_pixel_has_accent(0xC9)); /* É */
     CHECK(bf_pixel_has_accent(0xE9)); /* é */
     CHECK(!bf_pixel_has_accent('A'));
