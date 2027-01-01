@@ -3,6 +3,7 @@
 #include "music_file_win.h"
 #include "paths_win.h"
 #include "audio_dev_win.h"
+#include "bf_fs_utf8.h"
 
 #define WIN32_LEAN_AND_MEAN
 #define COBJMACROS
@@ -47,10 +48,10 @@ typedef struct Slot {
     int index;
 } Slot;
 
-static char g_music[MAX_PATH];
-static char g_music_v4[MAX_PATH];
-static char g_paths[BF_MUSIC_MAX_LOOPS][MAX_PATH];
-static char g_paths_v4[BF_MUSIC_MAX_LOOPS][MAX_PATH];
+static char g_music[BF_WIN_PATH];
+static char g_music_v4[BF_WIN_PATH];
+static char g_paths[BF_MUSIC_MAX_LOOPS][BF_WIN_PATH];
+static char g_paths_v4[BF_MUSIC_MAX_LOOPS][BF_WIN_PATH];
 static int g_catalog_n;
 
 static HMODULE g_xa_dll, g_mf_dll, g_mfread_dll;
@@ -85,7 +86,7 @@ static int find_loop_file(const char *root, const char *rel_no_ext, char *out, i
 }
 
 static int scan_catalog(void) {
-    char dir[MAX_PATH];
+    char dir[BF_WIN_PATH];
     int id, n = 0, v4 = 0;
     bf_win_exe_dir(dir, (int)sizeof(dir));
     bf_win_join(g_music, (int)sizeof(g_music), dir, "music");
@@ -98,7 +99,7 @@ static int scan_catalog(void) {
     for (id = 0; id < BF_MUSIC_MAX_LOOPS; id++) {
         char rel[160];
         if (!bf_music_v3_relpath(id, rel, (int)sizeof(rel))) continue;
-        if (find_loop_file(g_music, rel, g_paths[id], MAX_PATH)) {
+        if (find_loop_file(g_music, rel, g_paths[id], BF_WIN_PATH)) {
             bf_music_catalog_add(id);
             n++;
         }
@@ -110,7 +111,7 @@ static int scan_catalog(void) {
             char rel[160];
             int loop = nn * 4;
             if (!bf_music_legacy_relpath(nn, rel, (int)sizeof(rel))) continue;
-            if (find_loop_file(g_music, rel, g_paths[loop], MAX_PATH)) {
+            if (find_loop_file(g_music, rel, g_paths[loop], BF_WIN_PATH)) {
                 bf_music_catalog_add_legacy(nn);
                 n++;
             }
@@ -119,7 +120,7 @@ static int scan_catalog(void) {
     for (id = 0; id < BF_MUSIC_MAX_LOOPS; id++) {
         char rel[160];
         if (!bf_music_v4_relpath(id, rel, (int)sizeof(rel))) continue;
-        if (find_loop_file(g_music_v4, rel, g_paths_v4[id], MAX_PATH)) {
+        if (find_loop_file(g_music_v4, rel, g_paths_v4[id], BF_WIN_PATH)) {
             bf_music_catalog_add_v4(id);
             v4++;
         }
@@ -180,7 +181,7 @@ static int load_wav(const char *path, float **out, int *frames, int *ch, int *ra
     unsigned char *raw = NULL;
     float *pcm = NULL;
     int i, n, bytes_per;
-    f = fopen(path, "rb");
+    f = bf_fopen_utf8(path, "rb");
     if (!f) return 0;
     if (fread(hdr, 1, 12, f) != 12 || memcmp(hdr, "RIFF", 4) || memcmp(hdr + 8, "WAVE", 4)) {
         fclose(f);
@@ -258,22 +259,16 @@ static int load_wav(const char *path, float **out, int *frames, int *ch, int *ra
     return 1;
 }
 
-static int utf8_to_wide(const char *in, wchar_t *out, int cap) {
-    int n = MultiByteToWideChar(CP_UTF8, 0, in, -1, out, cap);
-    if (n <= 0) n = MultiByteToWideChar(CP_ACP, 0, in, -1, out, cap);
-    return n > 0;
-}
-
 static int load_mf(const char *path, float **out, int *frames, int *ch, int *rate) {
     IMFSourceReader *reader = NULL;
     IMFMediaType *partial = NULL, *actual = NULL;
-    wchar_t wpath[MAX_PATH];
+    wchar_t wpath[BF_WIN_PATH];
     HRESULT hr;
     UINT32 nch = 0, sr = 0, bits = 0;
     float *acc = NULL;
     int acc_n = 0, acc_cap = 0;
     if (!g_mf_ok || !g_mf_reader) return 0;
-    if (!utf8_to_wide(path, wpath, MAX_PATH)) return 0;
+    if (!bf_win_utf8_to_wide(path, wpath, BF_WIN_PATH)) return 0;
     hr = g_mf_reader(wpath, NULL, &reader);
     if (FAILED(hr) || !reader) return 0;
     hr = MFCreateMediaType(&partial);

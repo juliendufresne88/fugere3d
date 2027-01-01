@@ -25,7 +25,7 @@ static float g_msg_vie;
 static char g_msg[220];
 
 static int file_here(const char *rel) {
-    char dir[MAX_PATH], path[MAX_PATH];
+    char dir[BF_WIN_PATH], path[BF_WIN_PATH];
     bf_win_exe_dir(dir, (int)sizeof(dir));
     if (!bf_win_join(path, (int)sizeof(path), dir, rel)) return 0;
     return bf_win_file_exists(path);
