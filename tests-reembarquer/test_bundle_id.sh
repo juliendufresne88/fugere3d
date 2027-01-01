@@ -208,6 +208,60 @@ else
     fail=$((fail + 1))
 fi
 
+racine_intact() {
+    [ ! -e "/Pong 3D.app" ] && [ ! -e "/.precedents" ]
+}
+
+refuser_racine() {
+    local label="$1"
+    local dir="$2"
+    local out rc
+    if ! racine_intact; then
+        echo "  ÉCHEC  $label : la racine était déjà touchée avant le test"
+        fail=$((fail + 1))
+        return
+    fi
+    set +e
+    out=$(
+        cd "$ROOT"
+        PONG_WIP_SRC="$SRC" PONG_EMB_DIR="$dir" ./reembarquer-pong.sh 2>&1
+    )
+    rc=$?
+    set -e
+    if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -q 'racine du système de fichiers' && racine_intact; then
+        echo "  OK     $label"
+        ok=$((ok + 1))
+    else
+        echo "  ÉCHEC  $label (code $rc)"
+        printf '%s\n' "$out"
+        fail=$((fail + 1))
+    fi
+}
+
+refuser_racine "PONG_EMB_DIR=/ : refus, racine intacte" "/"
+refuser_racine "PONG_EMB_DIR=/./ : refus, racine intacte" "/./"
+refuser_racine "PONG_EMB_DIR=/tmp/.. : refus, racine intacte" "/tmp/.."
+
+LIEN_RACINE="$TMP/lien-vers-racine"
+ln -s / "$LIEN_RACINE"
+refuser_racine "PONG_EMB_DIR lien symbolique vers / : refus, racine intacte" "$LIEN_RACINE"
+
+set +e
+out_build_racine=$(
+    cd "$ROOT"
+    PONG_EMB_DIR="/" ./build-complet.sh 2>&1
+)
+rc_build_racine=$?
+set -e
+if [ "$rc_build_racine" -ne 0 ] && printf '%s' "$out_build_racine" | grep -q 'racine du système de fichiers' && racine_intact; then
+    echo "  OK     build-complet refuse PONG_EMB_DIR=/"
+    ok=$((ok + 1))
+else
+    echo "  ÉCHEC  build-complet refuse PONG_EMB_DIR=/ (code $rc_build_racine)"
+    printf '%s\n' "$out_build_racine"
+    fail=$((fail + 1))
+fi
+
 # Copie présente avec plist illisible : build-complet refuse.
 EMB_ILLISIBLE="$TMP/embarque-plist-illisible"
 ecrire_app_factice "$EMB_ILLISIBLE/Pong 3D.app" "$ATTENDU"

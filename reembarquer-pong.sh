@@ -20,6 +20,28 @@ chemin_reel() {
     python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$1"
 }
 
+# Motif des enfants d'un dossier. Une racine donne /* et non //*.
+motif_enfants() {
+    local parent="$1"
+    if [ "$parent" = "/" ]; then
+        printf '%s\n' '/*'
+    else
+        printf '%s\n' "$parent"'/*'
+    fi
+}
+
+chemin_est_sous() {
+    local enfant="$1"
+    local parent="$2"
+    local motif
+    [ "$enfant" = "$parent" ] && return 1
+    motif=$(motif_enfants "$parent")
+    case "$enfant" in
+        $motif) return 0 ;;
+    esac
+    return 1
+}
+
 lire_cfbundleidentifier() {
     local plist="$1" id=""
     if [ ! -f "$plist" ]; then
@@ -101,22 +123,22 @@ precedent_unique() {
 
 SRC_REEL=$(chemin_reel "$SRC")
 DIR_REEL=$(chemin_reel "$DIR")
+if [ "$DIR_REEL" = "/" ]; then
+    echo "PONG_EMB_DIR refuse : la cible résolue est la racine du système de fichiers (/)." >&2
+    exit 1
+fi
 if [ "$DIR_REEL" = "$SRC_REEL" ]; then
     echo "PONG_EMB_DIR refuse : la cible résolue pointe sur la source ($SRC_REEL)." >&2
     exit 1
 fi
-case "$DIR_REEL" in
-    "$SRC_REEL"/*)
-        echo "PONG_EMB_DIR refuse : la cible résolue est dans la source ($DIR_REEL)." >&2
-        exit 1
-        ;;
-esac
-case "$SRC_REEL" in
-    "$DIR_REEL"/*)
-        echo "PONG_EMB_DIR refuse : la cible résolue contient la source ($DIR_REEL)." >&2
-        exit 1
-        ;;
-esac
+if chemin_est_sous "$DIR_REEL" "$SRC_REEL"; then
+    echo "PONG_EMB_DIR refuse : la cible résolue est dans la source ($DIR_REEL)." >&2
+    exit 1
+fi
+if chemin_est_sous "$SRC_REEL" "$DIR_REEL"; then
+    echo "PONG_EMB_DIR refuse : la cible résolue contient la source ($DIR_REEL)." >&2
+    exit 1
+fi
 
 if stat -f %Sm "$SRC/Contents/MacOS/Pong-3D" >/dev/null 2>&1; then
     echo "source : $SRC ($(stat -f %Sm "$SRC/Contents/MacOS/Pong-3D"), $(stat -f %z "$SRC/Contents/MacOS/Pong-3D") octets)"
