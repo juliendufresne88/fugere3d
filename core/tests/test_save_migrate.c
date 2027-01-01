@@ -524,6 +524,28 @@ int main(void) {
         expect(path_present_nofollow(end_flag), "reprise réussie : drapeau posé");
     }
 
+#ifndef _WIN32
+    /* macOS : /tmp est un lien. Un parent lié doit encore permettre de créer la destination. */
+    {
+        char real_parent[400], link_parent[400], via_old[448], via_new[448];
+        char via_src[480], via_dst[480];
+        snprintf(real_parent, sizeof(real_parent), "%s/parent-reel", root);
+        snprintf(link_parent, sizeof(link_parent), "%s/parent-lien", root);
+        expect(make_dir(real_parent), "parent réel");
+        expect(symlink(real_parent, link_parent) == 0, "parent lié");
+        snprintf(via_old, sizeof(via_old), "%s/ancien", link_parent);
+        snprintf(via_new, sizeof(via_new), "%s/nouveau", link_parent);
+        expect(make_dir(via_old), "ancien sous parent lié");
+        snprintf(via_src, sizeof(via_src), "%s/scores.txt", via_old);
+        snprintf(via_dst, sizeof(via_dst), "%s/scores.txt", via_new);
+        write_text(via_src, "via lien\n");
+        expect(bf_save_migrate_dir(via_old, via_new) == 0, "migration sous parent lié");
+        expect(read_text(via_dst, buf, (int)sizeof(buf)) && strcmp(buf, "via lien\n") == 0,
+               "fichier migré sous parent lié");
+        expect(file_exists(via_src), "source sous parent lié conservée");
+    }
+#endif
+
 #ifdef _WIN32
     /* UTF-8 invalide : la conversion échoue, la migration échoue, pas de drapeau. */
     {

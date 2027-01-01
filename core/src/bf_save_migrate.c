@@ -121,21 +121,32 @@ static int path_is_file(const char *path) {
 #endif
 }
 
+/* Création de la destination : un ancêtre comme /tmp sous macOS peut être un lien.
+ * On accepte un répertoire déjà résolu. La source, elle, reste inspectée par lstat. */
+static int path_is_resolved_dir(const char *path) {
+#ifdef _WIN32
+    wchar_t w[BF_MIG_PATH];
+    DWORD attr;
+    if (!path || !path[0] || !utf8_to_wide(path, w, BF_MIG_PATH)) return 0;
+    attr = GetFileAttributesW(w);
+    return attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY);
+#else
+    struct stat st;
+    return path && path[0] && stat(path, &st) == 0 && S_ISDIR(st.st_mode);
+#endif
+}
+
 static int make_dir(const char *path) {
 #ifdef _WIN32
     wchar_t w[BF_MIG_PATH];
 #endif
     if (!path || !path[0]) return 0;
-    {
-        int is_dir = path_is_dir(path);
-        if (is_dir < 0) return 0;
-        if (is_dir) return 1;
-    }
+    if (path_is_resolved_dir(path)) return 1;
 #ifdef _WIN32
     if (!utf8_to_wide(path, w, BF_MIG_PATH)) return 0;
     return CreateDirectoryW(w, NULL) || GetLastError() == ERROR_ALREADY_EXISTS;
 #else
-    return mkdir(path, 0755) == 0 || path_is_dir(path) > 0;
+    return mkdir(path, 0755) == 0 || path_is_resolved_dir(path);
 #endif
 }
 
