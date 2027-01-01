@@ -632,19 +632,10 @@ static void test_pause_record(void) {
     bf_game_destroy(g);
 }
 
-static int rects_chevauchent(float ax, float ay, float aw, float ah,
-                             float bx, float by, float bw, float bh) {
-    if (aw <= 0.0f || ah <= 0.0f || bw <= 0.0f || bh <= 0.0f) return 0;
-    if (ax + aw <= bx || bx + bw <= ax) return 0;
-    if (ay + ah <= by || by + bh <= ay) return 0;
-    return 1;
-}
-
 static void test_toast_fin(void) {
-    static const float res[][2] = {
-        {1280.0f, 800.0f}, {1920.0f, 1080.0f}, {1024.0f, 768.0f}, {2560.0f, 1440.0f}
-    };
-    int i;
+    /* Les sommets réellement dessinés sont vérifiés par linux/src/test_toast.c.
+       Linux, dans cette branche, ne dessine pas le bandeau du commentateur :
+       la zone 18u..50u reste réservée pour Mac et Windows, qui le dessinent. */
     CHECK(bf_toast_fin_sans_chevauchement() == 1);
     CHECK(BF_COM_BANDE_Y == 18.0f);
     CHECK(BF_COM_BANDE_H == 32.0f);
@@ -654,46 +645,6 @@ static void test_toast_fin(void) {
     CHECK(BF_TOAST_FIN_W_FRAC == 0.64f);
     CHECK(bf_toast_fin_y(1.0f) == 56.0f);
     CHECK(bf_toast_fin_y(0.5f) == 56.0f * 0.7f);
-
-    for (i = 0; i < 4; i++) {
-        float W = res[i][0], H = res[i][1];
-        float u = bf_ui_unit(W, H);
-        float tx, ty, tw, th;
-        float bx, by, bw, bh;
-        BfPlayChrome pc;
-        BfOverChrome oc;
-        if (u < 0.7f) u = 0.7f;
-        tx = bf_toast_fin_x(W);
-        ty = bf_toast_fin_y(u);
-        tw = bf_toast_fin_w(W);
-        th = BF_TOAST_FIN_H * u;
-        bx = 16.0f * u;
-        by = BF_COM_BANDE_Y * u;
-        bw = W - 32.0f * u;
-        bh = BF_COM_BANDE_H * u;
-        if (rects_chevauchent(tx, ty, tw, th, bx, by, bw, bh))
-            fprintf(stderr, "toast chevauche le bandeau en %.0fx%.0f\n", W, H);
-        CHECK(!rects_chevauchent(tx, ty, tw, th, bx, by, bw, bh));
-
-        bf_play_chrome(W, H, &pc);
-        if (rects_chevauchent(tx, ty, tw, th, pc.left.x, pc.left.y, pc.left.w, pc.left.h))
-            fprintf(stderr, "toast chevauche le panneau gauche en %.0fx%.0f\n", W, H);
-        if (rects_chevauchent(tx, ty, tw, th, pc.right.x, pc.right.y, pc.right.w, pc.right.h))
-            fprintf(stderr, "toast chevauche le panneau droit en %.0fx%.0f\n", W, H);
-        CHECK(!rects_chevauchent(tx, ty, tw, th, pc.left.x, pc.left.y, pc.left.w, pc.left.h));
-        CHECK(!rects_chevauchent(tx, ty, tw, th, pc.right.x, pc.right.y, pc.right.w, pc.right.h));
-
-        bf_over_chrome(W, H, &oc);
-        if (rects_chevauchent(tx, ty, tw, th, oc.card.x, oc.card.y, oc.card.w, oc.card.h))
-            fprintf(stderr, "toast chevauche la boîte de fin en %.0fx%.0f\n", W, H);
-        if (rects_chevauchent(tx, ty, tw, th, oc.line.x, oc.line.y, oc.line.w, oc.line.h))
-            fprintf(stderr, "toast chevauche la ligne d'Hélène en %.0fx%.0f\n", W, H);
-        CHECK(!rects_chevauchent(tx, ty, tw, th, oc.card.x, oc.card.y, oc.card.w, oc.card.h));
-        CHECK(!rects_chevauchent(tx, ty, tw, th, oc.line.x, oc.line.y, oc.line.w, oc.line.h));
-        CHECK(!rects_chevauchent(tx, ty, tw, th, oc.narration.x, oc.narration.y, oc.narration.w, oc.narration.h));
-        CHECK(tx >= 0.0f && tx + tw <= W);
-        CHECK(ty + th <= H);
-    }
 }
 
 int main(void) {

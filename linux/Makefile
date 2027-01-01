@@ -42,11 +42,16 @@ LIBS := $(SDL_LIBS) $(PHYSX_LIBS) -lm -ldl -pthread -lstdc++
 
 all: $(BUILD)/bloc-fugere-3d $(BUILD)/pong-3d $(BUILD)/nibbles-3d $(BUILD)/tetris-gilligan
 
-test: $(BUILD)/test-secret
+test: $(BUILD)/test-secret $(BUILD)/test-toast
 	$(BUILD)/test-secret
+	$(BUILD)/test-toast
 
 $(BUILD)/test-secret: src/test_secret.c src/secret.c src/secret.h | $(BUILD)
 	$(CC) $(CFLAGS) -I$(ROOT)/core/include -Isrc -o $@ src/test_secret.c src/secret.c
+
+$(BUILD)/test-toast: src/test_toast.c src/hud.c src/hud.h src/font_linux.c src/paths_linux.c $(BF_CORE) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(ROOT)/core/include -Isrc -o $@ src/test_toast.c \
+		src/hud.c src/font_linux.c src/paths_linux.c $(BF_CORE) -lm
 
 pong:
 	$(MAKE) -C pong3d
