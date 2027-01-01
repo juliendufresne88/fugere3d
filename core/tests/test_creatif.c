@@ -732,6 +732,58 @@ static void test_toast_fin(void) {
     }
 }
 
+static void test_title_footer(void) {
+    static const float res[][2] = {
+        {640.0f, 400.0f}, {800.0f, 500.0f}, {960.0f, 640.0f}, {1024.0f, 640.0f},
+        {1280.0f, 720.0f}, {1280.0f, 800.0f}, {1440.0f, 900.0f}, {1920.0f, 1080.0f},
+        {2560.0f, 1440.0f}, {720.0f, 900.0f}, {500.0f, 800.0f}, {400.0f, 700.0f},
+        {3840.0f, 2160.0f}
+    };
+    int i;
+    /* NULL : aucun plantage. */
+    bf_title_mode_rect(1280.0f, 800.0f, 0);
+    bf_title_theme_rect(1280.0f, 800.0f, 0);
+    bf_title_slogan_band(1280.0f, 800.0f, 0);
+
+    for (i = 0; i < 13; i++) {
+        float W = res[i][0], H = res[i][1];
+        float u = bf_title_footer_u(W, H);
+        BfRect slogan, mode, theme;
+        float toast_y, toast_h;
+        bf_title_slogan_band(W, H, &slogan);
+        bf_title_mode_rect(W, H, &mode);
+        bf_title_theme_rect(W, H, &theme);
+        CHECK(u + 0.0001f >= BF_TITLE_FOOTER_U_MIN);
+        CHECK(slogan.w > 8.0f && slogan.h > 8.0f);
+        CHECK(mode.w > 8.0f && mode.h > 8.0f);
+        CHECK(theme.w > 8.0f && theme.h > 8.0f);
+        CHECK(slogan.x >= -0.01f && slogan.y >= -0.01f);
+        CHECK(slogan.x + slogan.w <= W + 0.75f);
+        CHECK(slogan.y + slogan.h <= H + 0.75f);
+        CHECK(mode.x >= -0.01f && mode.y >= -0.01f);
+        CHECK(mode.x + mode.w <= W + 0.75f);
+        CHECK(mode.y + mode.h <= H + 0.75f);
+        CHECK(theme.x + theme.w <= W + 0.75f);
+        CHECK(theme.y + theme.h <= H + 0.75f);
+        /* La bande slogan reste entièrement au-dessus de MODE et de THÈME. */
+        CHECK(slogan.y + slogan.h <= mode.y + 0.01f);
+        CHECK(slogan.y + slogan.h <= theme.y + 0.01f);
+        CHECK(!rects_chevauchent(slogan.x, slogan.y, slogan.w, slogan.h,
+                                 mode.x, mode.y, mode.w, mode.h));
+        CHECK(!rects_chevauchent(slogan.x, slogan.y, slogan.w, slogan.h,
+                                 theme.x, theme.y, theme.w, theme.h));
+        CHECK(fabsf((slogan.y + slogan.h) - (mode.y - BF_TITLE_FOOTER_GAP * u)) < 0.05f ||
+              slogan.y <= 8.0f * u + 0.05f);
+        toast_y = bf_title_toast_y(W, H);
+        toast_h = BF_TOAST_FIN_H * u;
+        CHECK(toast_y + toast_h <= slogan.y + 0.05f);
+        CHECK(!rects_chevauchent(bf_toast_fin_x(W, H), toast_y, bf_toast_fin_w(W, H), toast_h,
+                                 slogan.x, slogan.y, slogan.w, slogan.h));
+        CHECK(!rects_chevauchent(bf_toast_fin_x(W, H), toast_y, bf_toast_fin_w(W, H), toast_h,
+                                 mode.x, mode.y, mode.w, mode.h));
+    }
+}
+
 int main(void) {
     test_bios_et_textes();
     test_commentateur();
@@ -741,6 +793,7 @@ int main(void) {
     test_succes_partie();
     test_pause_record();
     test_toast_fin();
+    test_title_footer();
     printf("%d checks creatif ok, %d echecs\n", oks, fails);
     return fails ? 1 : 0;
 }
