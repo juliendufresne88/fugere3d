@@ -20,7 +20,10 @@ const char *bf_ui(int id) {
         "Gauche droite : bouger   Haut ou X : tourner   Z : l'autre sens",
         "Bas : descente lente   Espace : chute   P : pause",
         "Musique",
-        "Voix"};
+        "Voix",
+        "© Krackhead Productions",
+        "P : reprendre     F11 : plein écran",
+        "Succès"};
     if (id < 0 || id >= BF_UI_COUNT) return "";
     return ui[id];
 }

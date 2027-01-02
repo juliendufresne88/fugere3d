@@ -134,6 +134,9 @@ enum {
     BF_UI_CTRL2,
     BF_UI_MORPH,
     BF_UI_CHAIN,
+    BF_UI_COPYRIGHT,
+    BF_UI_PAUSE_HELP,
+    BF_UI_SUCCES,
     BF_UI_COUNT
 };
 

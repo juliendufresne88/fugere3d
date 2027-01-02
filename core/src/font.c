@@ -87,6 +87,7 @@ static int base_glyph(uint32_t cp, uint8_t rows[8]) {
     static const uint8_t RAQUO[8] = {0, 0x22, 0x14, 0x08, 0x14, 0x22, 0, 0};
     static const uint8_t CED[8] = {0, 0x1C, 0x22, 0x02, 0x02, 0x22, 0x1C, 0x0C};
     static const uint8_t LIG[8] = {0, 0x1C, 0x22, 0x22, 0x2E, 0x22, 0x22, 0x2E};
+    static const uint8_t COPY[8] = {0x1C, 0x22, 0x4D, 0x51, 0x4D, 0x22, 0x1C, 0};
     switch (cp) {
     case ' ': clear_rows(rows); return 1;
     case 'A': put(rows, A); return 1;
@@ -141,6 +142,7 @@ static int base_glyph(uint32_t cp, uint8_t rows[8]) {
     case 0xBB: put(rows, RAQUO); return 1;
     case 0xC7: put(rows, CED); return 1;
     case 0x152: put(rows, LIG); return 1;
+    case 0xA9: put(rows, COPY); return 1;
     default: break;
     }
     if (cp == 0xC9 || cp == 0xC8 || cp == 0xCA || cp == 0xCB) {
@@ -180,7 +182,7 @@ int bf_glyph_rows(uint32_t cp, uint8_t rows[8]) {
 static const uint32_t kAtlas[] = {
     ' ', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R',
     'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.',
-    ',', '!', '?', '\'', '-', ':', ';', '(', ')', '+', '/', 0xAB, 0xBB, 0xC0, 0xC2, 0xC7, 0xC8,
+    ',', '!', '?', '\'', '-', ':', ';', '(', ')', '+', '/', 0xAB, 0xBB, 0xA9, 0xC0, 0xC2, 0xC7, 0xC8,
     0xC9, 0xCA, 0xCB, 0xCE, 0xCF, 0xD4, 0xD9, 0xDB, 0x152};
 
 int bf_font_codepoint_count(void) { return (int)(sizeof(kAtlas) / sizeof(kAtlas[0])); }
